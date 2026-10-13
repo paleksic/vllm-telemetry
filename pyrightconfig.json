@@ -1,0 +1,17 @@
+{
+  "include": [
+    "bench"
+  ],
+  "extraPaths": [
+    "bench/analyze",
+    "bench/run",
+    "bench/sample"
+  ],
+  "stubPath": "typings",
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.12",
+  "pythonPlatform": "Linux",
+  "typeCheckingMode": "strict",
+  "reportUnnecessaryTypeIgnoreComment": "error"
+}

@@ -1,0 +1,8 @@
+[project]
+name = "vllm-telemetry"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["nvidia-ml-py==13.615.71"]
