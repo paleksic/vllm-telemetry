@@ -1,6 +1,7 @@
 {
   "include": [
-    "bench"
+    "bench",
+    "serving"
   ],
   "extraPaths": [
     "bench/analyze",
