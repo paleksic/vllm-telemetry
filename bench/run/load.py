@@ -52,6 +52,9 @@ CALIBRATION_FIELDS = [
     "completion_tokens", "finish_reason", "http_status", "error"]
 
 
+type CsvRow = dict[str, str | int | None]
+
+
 @dataclass(frozen=True)
 class Server:
     host: str
@@ -62,9 +65,10 @@ class Server:
 
 
 @dataclass(frozen=True)
-class Plan:
+class LevelPlan:
     """What a client process needs to send the requests of one level."""
     server: Server
+    level: int
     max_tokens: int
     filler_words: int
     first_number: int
@@ -96,7 +100,7 @@ class CsvFile:
         self.writer.writeheader()
         self.handle.flush()
 
-    def write(self, row: dict[str, str]) -> None:
+    def write(self, row: CsvRow) -> None:
         self.writer.writerow(row)
         self.handle.flush()
 
@@ -146,20 +150,19 @@ def stream_chat(server: Server, prompt: str, max_tokens: int) -> Result:
 
 
 def read_stream(response: http.client.HTTPResponse, result: Result, errors: list[str]) -> None:
-    done = False
-    while not done:
+    while True:
         raw = response.readline()
         now = time.monotonic()
-        line = raw.decode(errors="replace").strip()
         if not raw:
             errors.append("stream ended without data: [DONE]")
             return
+        line = raw.decode(errors="replace").strip()
         if not line.startswith("data: "):
             continue
-        if line == "data: [DONE]":
-            done = True
-            continue
-        event: dict[str, Any] = json.loads(line[6:])
+        data = line.removeprefix("data: ")
+        if data == "[DONE]":
+            break
+        event: dict[str, Any] = json.loads(data)
         if event.get("error"):
             errors.append(f"stream error event: {json.dumps(event['error'])[:300]}")
         usage = event.get("usage")
@@ -180,40 +183,51 @@ def read_stream(response: http.client.HTTPResponse, result: Result, errors: list
         errors.append("no usage chunk in stream")
 
 
-def blank(value: object) -> str:
-    return "" if value is None else str(value)
+def format_time(timestamp: float | None) -> str | None:
+    return None if timestamp is None else f"{timestamp:.6f}"
 
 
-def mono(t: float | None) -> str:
-    return "" if t is None else f"{t:.6f}"
+def result_fields(result: Result) -> CsvRow:
+    return {
+        "t_send": format_time(result.t_send),
+        "t_end": format_time(result.t_end),
+        "prompt_tokens": result.prompt_tokens,
+        "completion_tokens": result.completion_tokens,
+        "finish_reason": result.finish_reason,
+        "http_status": result.http_status,
+        "error": result.error,
+    }
 
 
-def request_row(level: int, worker: int, rid: str, warmup: bool, r: Result) -> dict[str, str]:
-    ttft = None if r.t_first_content is None else (r.t_first_content - r.t_send) * 1000
-    return {"request_id": rid, "level": str(level), "worker": str(worker),
-            "warmup": str(int(warmup)), "t_send": mono(r.t_send),
-            "t_first_content": mono(r.t_first_content), "t_last_content": mono(r.t_last_content),
-            "t_end": mono(r.t_end), "ttft_ms": "" if ttft is None else f"{ttft:.3f}",
-            "prompt_tokens": blank(r.prompt_tokens),
-            "completion_tokens": blank(r.completion_tokens),
-            "finish_reason": blank(r.finish_reason), "http_status": blank(r.http_status),
-            "error": r.error}
+def request_row(level: int, worker: int, rid: str, warmup: bool, result: Result) -> CsvRow:
+    first_content = result.t_first_content
+    ttft_ms = None if first_content is None else (first_content - result.t_send) * 1000
+    return {
+        "request_id": rid,
+        "level": level,
+        "worker": worker,
+        "warmup": int(warmup),
+        "t_first_content": format_time(first_content),
+        "t_last_content": format_time(result.t_last_content),
+        "ttft_ms": None if ttft_ms is None else f"{ttft_ms:.3f}",
+        **result_fields(result),
+    }
 
 
-def probe(server: Server, log: CsvFile, step: int, purpose: str, number: int,
-          words: int) -> int:
-    """One calibration request (max_tokens=1), logged; returns the server's prompt_tokens."""
+def probe(server: Server, log: CsvFile, step: int, purpose: str, number: int, words: int) -> int:
+    """Send and log one calibration request, then return its prompt token count."""
     rid = request_id(number)
-    r = stream_chat(server, make_prompt(rid, words), 1)
-    log.write({"step": str(step), "purpose": purpose, "request_id": rid,
-               "filler_words": str(words), "t_send": mono(r.t_send), "t_end": mono(r.t_end),
-               "prompt_tokens": blank(r.prompt_tokens),
-               "completion_tokens": blank(r.completion_tokens),
-               "finish_reason": blank(r.finish_reason), "http_status": blank(r.http_status),
-               "error": r.error})
-    if r.error or r.prompt_tokens is None:
-        sys.exit(f"calibration request {rid} failed: {r.error or 'no prompt_tokens'}")
-    return r.prompt_tokens
+    result = stream_chat(server, make_prompt(rid, words), max_tokens=1)
+    log.write({
+        "step": step,
+        "purpose": purpose,
+        "request_id": rid,
+        "filler_words": words,
+        **result_fields(result),
+    })
+    if result.error or result.prompt_tokens is None:
+        sys.exit(f"calibration request {rid} failed: {result.error or 'no prompt_tokens'}")
+    return result.prompt_tokens
 
 
 def calibrate(server: Server, target: int, log: CsvFile) -> int:
@@ -237,9 +251,9 @@ def calibrate(server: Server, target: int, log: CsvFile) -> int:
     return words
 
 
-def client_process(plan: Plan, level: int, first_worker: int, threads: int,
-                   counter: "Synchronized[int]",
-                   rows: "Queue[dict[str, str]]", ready: Barrier, go: Event) -> None:
+def client_process(plan: LevelPlan, first_worker: int, threads: int,
+                   counter: "Synchronized[int]", rows: "Queue[CsvRow]",
+                   ready: Barrier, go: Event) -> None:
     """One client process: `threads` workers, started together on `go`, until the level is sent."""
     start = threading.Event()
 
@@ -253,7 +267,7 @@ def client_process(plan: Plan, level: int, first_worker: int, threads: int,
                 return
             rid = request_id(plan.first_number + seq)
             result = stream_chat(plan.server, make_prompt(rid, plan.filler_words), plan.max_tokens)
-            rows.put(request_row(level, worker_id, rid, seq < plan.warmup, result))
+            rows.put(request_row(plan.level, worker_id, rid, seq < plan.warmup, result))
 
     workers = [threading.Thread(target=worker, args=(first_worker + i,)) for i in range(threads)]
     for thread in workers:
@@ -265,16 +279,21 @@ def client_process(plan: Plan, level: int, first_worker: int, threads: int,
         thread.join()
 
 
-def run_level(plan: Plan, level: int, requests: CsvFile) -> tuple[float, float]:
+def run_level(plan: LevelPlan, requests: CsvFile) -> tuple[float, float]:
     """Send one level; returns the monotonic start and end of its load phase."""
     ctx = multiprocessing.get_context("spawn")
     counter = ctx.Value("q", 0)
-    rows: Queue[dict[str, str]] = ctx.Queue()
-    firsts = range(0, level, THREADS_PER_PROCESS)
-    ready, go = ctx.Barrier(len(firsts) + 1), ctx.Event()
-    procs = [ctx.Process(target=client_process,
-                         args=(plan, level, first, min(THREADS_PER_PROCESS, level - first),
-                               counter, rows, ready, go)) for first in firsts]
+    rows: Queue[CsvRow] = ctx.Queue()
+    first_workers = range(0, plan.level, THREADS_PER_PROCESS)
+    ready, go = ctx.Barrier(len(first_workers) + 1), ctx.Event()
+    procs = [
+        ctx.Process(
+            target=client_process,
+            args=(plan, first, min(THREADS_PER_PROCESS, plan.level - first),
+                  counter, rows, ready, go),
+        )
+        for first in first_workers
+    ]
     for proc in procs:
         proc.start()
     try:
@@ -290,7 +309,7 @@ def run_level(plan: Plan, level: int, requests: CsvFile) -> tuple[float, float]:
     return start, end
 
 
-def next_row(rows: "Queue[dict[str, str]]", procs: Sequence[BaseProcess]) -> dict[str, str]:
+def next_row(rows: "Queue[CsvRow]", procs: Sequence[BaseProcess]) -> CsvRow:
     while True:
         try:
             return rows.get(timeout=1)
@@ -344,9 +363,17 @@ def main() -> None:
     next_number = 1
     for level in (int(c) for c in args.levels.split(",")):
         total = args.warmup + level * args.per_client
-        plan = Plan(server, args.max_tokens, filler_words, next_number, total, args.warmup)
+        plan = LevelPlan(
+            server=server,
+            level=level,
+            max_tokens=args.max_tokens,
+            filler_words=filler_words,
+            first_number=next_number,
+            total=total,
+            warmup=args.warmup,
+        )
         next_number += total
-        start, end = run_level(plan, level, requests)
+        start, end = run_level(plan, requests)
         phase("load", level, start, end)
         time.sleep(args.idle_s)
         phase("idle", level, end, time.monotonic())
