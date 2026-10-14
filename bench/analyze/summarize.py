@@ -2,8 +2,9 @@
 
 Client side, per concurrency level: the measured requests that returned HTTP 200 without
 error ("all"), and the "steady" ones among them, which ended by the last dispatch of the
-level and so ran at full concurrency. TTFT and TPOT are nearest-rank percentiles over
-steady requests (TPOT also over all, suffix _all). TPOT is
+level; this cuts the tail of the level, when no new requests are sent. Whether C requests
+really stayed in flight is checked by validate.py, not here. TTFT and TPOT are
+nearest-rank percentiles over steady requests (TPOT also over all, suffix _all). TPOT is
 (t_last_content - t_first_content) / (completion_tokens - 1), tokens from server usage.
 
 Server side: agg_tok_s is the delta of vllm:generation_tokens_total between the first and
@@ -84,11 +85,15 @@ def agg_tok_s(series: Series, steady: Sequence[Row], t_last: float,
     """Generated tokens per second between the first and last sample in the steady window."""
     if not steady:
         return ""
-    start = to_wall(min(float(r["t_send"]) for r in steady))
-    inside = [(t, v) for t, v in series[GENERATED] if start <= t <= to_wall(t_last)]
-    if len(inside) < 2 or inside[-1][0] <= inside[0][0]:
+    window_start = to_wall(min(float(r["t_send"]) for r in steady))
+    window_end = to_wall(t_last)
+    inside = [(t, v) for t, v in series[GENERATED] if window_start <= t <= window_end]
+    if len(inside) < 2:
         return ""
-    return f"{(inside[-1][1] - inside[0][1]) / (inside[-1][0] - inside[0][0]):.3f}"
+    (first_ts, first_count), (last_ts, last_count) = inside[0], inside[-1]
+    if last_ts <= first_ts:
+        return ""
+    return f"{(last_count - first_count) / (last_ts - first_ts):.3f}"
 
 
 def summarize_level(level: str, requests: Sequence[Row], phases: Sequence[Row],
@@ -96,9 +101,9 @@ def summarize_level(level: str, requests: Sequence[Row], phases: Sequence[Row],
                     ) -> tuple[dict[str, str], str | None]:
     rows = [r for r in requests if r["level"] == level]
     t_last = max(float(r["t_send"]) for r in rows if r["t_send"])
-    ok = [r for r in rows if r["warmup"] == "0" and r["http_status"] == "200"
-          and not r["error"] and r["ttft_ms"] and r["completion_tokens"]]
-    steady = [r for r in ok if float(r["t_end"]) <= t_last]
+    successful_measured = [r for r in rows if r["warmup"] == "0" and r["http_status"] == "200"
+                           and not r["error"] and r["ttft_ms"] and r["completion_tokens"]]
+    steady = [r for r in successful_measured if float(r["t_end"]) <= t_last]
     warning = None
     if len(steady) < MIN_STEADY:
         warning = f"WARNING: C={level} n_steady={len(steady)} (< {MIN_STEADY})"
@@ -125,7 +130,7 @@ def summarize_level(level: str, requests: Sequence[Row], phases: Sequence[Row],
         "ttft_p95_ms": nearest_rank(ttft, 0.95),
         "tpot_p50_ms": nearest_rank(tpot, 0.50),
         "tpot_p95_ms": nearest_rank(tpot, 0.95),
-        "tpot_p95_ms_all": nearest_rank(tpot_ms(ok), 0.95),
+        "tpot_p95_ms_all": nearest_rank(tpot_ms(successful_measured), 0.95),
         "agg_tok_s": agg_tok_s(series, steady, t_last, to_wall),
         "load_phase_s": f"{load_end - load_start:.3f}",
         "kv_cache_usage_perc_peak": peak("vllm:kv_cache_usage_perc", 4),
