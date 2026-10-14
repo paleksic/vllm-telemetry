@@ -4,7 +4,8 @@ One loop, many sources. Each source is a function that returns the rows of one t
 loop writes them every --interval-s until SIGTERM or SIGINT, then exits 0.
   metrics  vLLM's /metrics (--base-url), every sample except the *_created series
   host     cgroup memory and CPU, /proc meminfo and vmstat, and the CPU time of the processes
-           (with their children) whose pid is in each --pid-file LABEL=PATH
+           (with their children) whose pid is in each --pid-file LABEL=PATH, and of their
+           main threads
   dcgm     `dcgmi dmon` over --dcgm-fields, one row per GPU and field
   nvlink   NVLink throughput and error counters of every GPU, through NVML (pynvml)
 Linux only; dcgm and nvlink need the GPU pod. Run nvlink with the venv's python (nvidia-ml-py).
@@ -69,14 +70,20 @@ def own_cgroup() -> Path:
 
 
 def cgroup_values(cgroup: Path) -> dict[str, str]:
-    memory = read_pairs(cgroup / "memory.stat")
-    quota, period = (cgroup / "cpu.max").read_text().split()
-    values = {"memory.current": (cgroup / "memory.current").read_text().strip(),
-              "memory.max": (cgroup / "memory.max").read_text().strip(),
-              "cpu.max.quota": quota, "cpu.max.period": period}
-    values.update({f"memory.stat.{key}": memory[key] for key in CGROUP_STAT_KEYS})
-    for key, value in read_pairs(cgroup / "cpu.stat").items():
-        values[f"cpu.stat.{key}"] = value
+    """The cgroup's memory and CPU files; a controller the cgroup lacks is left out."""
+    values: dict[str, str] = {}
+    for name in ("memory.current", "memory.max"):
+        if (cgroup / name).is_file():
+            values[name] = (cgroup / name).read_text().strip()
+    if (cgroup / "cpu.max").is_file():
+        quota, period = (cgroup / "cpu.max").read_text().split()
+        values.update({"cpu.max.quota": quota, "cpu.max.period": period})
+    if (cgroup / "memory.stat").is_file():
+        memory = read_pairs(cgroup / "memory.stat")
+        values.update({f"memory.stat.{key}": memory[key] for key in CGROUP_STAT_KEYS})
+    if (cgroup / "cpu.stat").is_file():
+        cpu = read_pairs(cgroup / "cpu.stat")
+        values.update({f"cpu.stat.{key}": value for key, value in cpu.items()})
     return values
 
 
@@ -90,18 +97,30 @@ def machine_values() -> dict[str, str]:
     return values
 
 
+def stat_fields(text: str) -> tuple[str, int, str, str]:
+    """(comm, ppid, utime ticks, stime ticks) of one proc_pid_stat(5) line."""
+    after = text[text.rindex(")") + 2:].split()
+    return text[text.index("(") + 1:text.rindex(")")], int(after[1]), after[11], after[12]
+
+
 def read_processes() -> dict[int, tuple[str, int, str, str]]:
-    """pid -> (comm, ppid, utime ticks, stime ticks) of every process (proc_pid_stat(5))."""
+    """pid -> stat_fields of every process."""
     table: dict[int, tuple[str, int, str, str]] = {}
     for entry in PROC.iterdir():
         try:
-            text = (entry / "stat").read_text()
-        except OSError:  # not a pid, or the process ended meanwhile
+            table[int(entry.name)] = stat_fields((entry / "stat").read_text())
+        except (OSError, ValueError):  # not a pid, or the process ended meanwhile
             continue
-        after = text[text.rindex(")") + 2:].split()
-        table[int(entry.name)] = (text[text.index("(") + 1:text.rindex(")")],
-                                  int(after[1]), after[11], after[12])
     return table
+
+
+def main_thread_ticks(pid: int) -> tuple[str, str] | None:
+    """utime and stime of the main thread (tid == pid); a process total hides one busy thread."""
+    try:
+        _, _, utime, stime = stat_fields((PROC / f"{pid}/task/{pid}/stat").read_text())
+    except OSError:
+        return None
+    return utime, stime
 
 
 def tree_pids(root: int, table: dict[int, tuple[str, int, str, str]]) -> list[int]:
@@ -127,6 +146,10 @@ def process_rows(wall_ts: float, pid_files: dict[str, Path]) -> list[Row]:
             labels = f'label="{label}",pid="{pid}",comm="{comm}"'
             rows.append((wall_ts, "process.utime_ticks", labels, utime))
             rows.append((wall_ts, "process.stime_ticks", labels, stime))
+            main = main_thread_ticks(pid)
+            if main:
+                rows.append((wall_ts, "main_thread.utime_ticks", labels, main[0]))
+                rows.append((wall_ts, "main_thread.stime_ticks", labels, main[1]))
     return rows
 
 
