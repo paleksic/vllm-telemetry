@@ -1,0 +1,269 @@
+"""Sample one source of the server or the machine into a long CSV: wall_ts, metric, labels, value.
+
+One loop, many sources. Each source is a function that returns the rows of one tick; the
+loop writes them every --interval-s until SIGTERM or SIGINT, then exits 0.
+  metrics  vLLM's /metrics (--base-url), every sample except the *_created series
+  host     cgroup memory and CPU, /proc meminfo and vmstat, and the CPU time of the processes
+           (with their children) whose pid is in each --pid-file LABEL=PATH
+  dcgm     `dcgmi dmon` over --dcgm-fields, one row per GPU and field
+  nvlink   NVLink throughput and error counters of every GPU, through NVML (pynvml)
+Linux only; dcgm and nvlink need the GPU pod. Run nvlink with the venv's python (nvidia-ml-py).
+
+Usage: python3 bench/sample/sample.py --source metrics --out FILE --base-url http://127.0.0.1:8000
+"""
+
+import argparse
+import atexit
+import csv
+import os
+import pty
+import re
+import signal
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+from collections.abc import Callable
+from pathlib import Path
+
+Row = tuple[float, str, str, str]  # wall_ts, metric, labels, value
+Source = Callable[[], list[Row]]
+
+PROC = Path("/proc")
+CGROUP_ROOT = Path("/sys/fs/cgroup")
+SAMPLE_LINE = re.compile(r"([^\s{]+)(?:\{(.*)\})?\s+(\S+)")
+MEMINFO_KEYS = ("MemTotal", "MemFree", "MemAvailable")
+VMSTAT_KEYS = ("pswpin", "pswpout")
+CGROUP_STAT_KEYS = ("anon", "file", "pgmajfault")
+# the fields of the old DCGM runs: clocks, clock event reasons, temperature, power, utilisation
+DCGM_FIELDS = "100,101,112,150,155,203,204,252"
+ALL_LINKS = 0xFFFFFFFF
+
+
+def metrics_source(base_url: str) -> Source:
+    def read() -> list[Row]:
+        wall_ts = time.time()
+        with urllib.request.urlopen(f"{base_url.rstrip('/')}/metrics", timeout=5) as response:
+            text = response.read().decode(errors="replace")
+        rows: list[Row] = []
+        for line in text.splitlines():
+            sample = None if line.startswith("#") else SAMPLE_LINE.match(line)
+            if sample and not sample[1].endswith("_created"):
+                rows.append((wall_ts, sample[1], sample[2] or "", sample[3]))
+        return rows
+
+    return read
+
+
+def read_pairs(path: Path) -> dict[str, str]:
+    """A file of 'key value' lines, as cgroup's memory.stat and cpu.stat and /proc/vmstat."""
+    return dict(line.split(None, 1) for line in path.read_text().splitlines() if " " in line)
+
+
+def own_cgroup() -> Path:
+    for line in (PROC / "self/cgroup").read_text().splitlines():
+        if line.startswith("0::"):
+            return CGROUP_ROOT / line[3:].lstrip("/")
+    sys.exit("no cgroup v2 entry in /proc/self/cgroup")
+
+
+def cgroup_values(cgroup: Path) -> dict[str, str]:
+    memory = read_pairs(cgroup / "memory.stat")
+    quota, period = (cgroup / "cpu.max").read_text().split()
+    values = {"memory.current": (cgroup / "memory.current").read_text().strip(),
+              "memory.max": (cgroup / "memory.max").read_text().strip(),
+              "cpu.max.quota": quota, "cpu.max.period": period}
+    values.update({f"memory.stat.{key}": memory[key] for key in CGROUP_STAT_KEYS})
+    for key, value in read_pairs(cgroup / "cpu.stat").items():
+        values[f"cpu.stat.{key}"] = value
+    return values
+
+
+def machine_values() -> dict[str, str]:
+    meminfo = {line.split(":")[0]: line.split()[1]
+               for line in (PROC / "meminfo").read_text().splitlines()}
+    vmstat = read_pairs(PROC / "vmstat")
+    values = {f"meminfo.{key}_kB": meminfo[key] for key in MEMINFO_KEYS}
+    values.update({f"vmstat.{key}": vmstat[key] for key in VMSTAT_KEYS})
+    values["clk_tck"] = str(os.sysconf("SC_CLK_TCK"))
+    return values
+
+
+def read_processes() -> dict[int, tuple[str, int, str, str]]:
+    """pid -> (comm, ppid, utime ticks, stime ticks) of every process (proc_pid_stat(5))."""
+    table: dict[int, tuple[str, int, str, str]] = {}
+    for entry in PROC.iterdir():
+        try:
+            text = (entry / "stat").read_text()
+        except OSError:  # not a pid, or the process ended meanwhile
+            continue
+        after = text[text.rindex(")") + 2:].split()
+        table[int(entry.name)] = (text[text.index("(") + 1:text.rindex(")")],
+                                  int(after[1]), after[11], after[12])
+    return table
+
+
+def tree_pids(root: int, table: dict[int, tuple[str, int, str, str]]) -> list[int]:
+    found: list[int] = []
+    todo = [root]
+    while todo:
+        pid = todo.pop()
+        found.append(pid)
+        todo += [child for child, (_, ppid, _, _) in table.items() if ppid == pid]
+    return found
+
+
+def process_rows(wall_ts: float, pid_files: dict[str, Path]) -> list[Row]:
+    table = read_processes()
+    rows: list[Row] = []
+    for label, pid_file in pid_files.items():
+        try:
+            root = int(pid_file.read_text())
+        except (OSError, ValueError):  # the process is not started yet
+            continue
+        for pid in tree_pids(root, table) if root in table else []:
+            comm, _, utime, stime = table[pid]
+            labels = f'label="{label}",pid="{pid}",comm="{comm}"'
+            rows.append((wall_ts, "process.utime_ticks", labels, utime))
+            rows.append((wall_ts, "process.stime_ticks", labels, stime))
+    return rows
+
+
+def host_source(pid_files: dict[str, Path]) -> Source:
+    cgroup = own_cgroup()
+
+    def read() -> list[Row]:
+        wall_ts = time.time()
+        values = {**cgroup_values(cgroup), **machine_values()}
+        return [(wall_ts, key, "", value) for key, value in values.items()] + \
+            process_rows(wall_ts, pid_files)
+
+    return read
+
+
+def dcgm_source(fields: str) -> Source:
+    """dcgmi dmon runs for the whole sampling on a pty: dcgmi may block-buffer into a pipe."""
+    master, slave = pty.openpty()
+    try:
+        dmon = subprocess.Popen(["dcgmi", "dmon", "-e", fields], stdin=subprocess.DEVNULL,
+                                stdout=slave, stderr=subprocess.DEVNULL)
+    except OSError as error:
+        sys.exit(f"cannot start dcgmi: {error}; install it with serving/install.sh --dcgm")
+    os.close(slave)
+    atexit.register(dmon.terminate)
+    pending: list[Row] = []
+    lock = threading.Lock()
+
+    def collect() -> None:
+        field_ids: list[str] = []
+        try:
+            with os.fdopen(master, errors="replace") as lines:
+                for line in lines:
+                    tokens = line.split()
+                    if tokens[:1] == ["#Entity"]:
+                        field_ids = tokens[1:]
+                    elif tokens[:1] == ["GPU"]:
+                        rows = [(time.time(), f"dcgm_field_{field}", f'gpu="{tokens[1]}"', value)
+                                for field, value in zip(field_ids, tokens[2:])
+                                if re.fullmatch(r"-?[\d.]+", value)]
+                        with lock:
+                            pending.extend(rows)
+        except OSError:  # EIO when dcgmi ended and the pty closed
+            pass
+
+    threading.Thread(target=collect, daemon=True).start()
+
+    def read() -> list[Row]:
+        with lock:
+            rows, pending[:] = list(pending), []
+        return rows
+
+    return read
+
+
+def nvlink_source() -> Source:
+    import pynvml
+
+    pynvml.nvmlInit()
+    atexit.register(pynvml.nvmlShutdown)
+    devices = [pynvml.nvmlDeviceGetHandleByIndex(i) for i in range(pynvml.nvmlDeviceGetCount())]
+    throughput = {"nvlink_throughput_data_tx": pynvml.NVML_FI_DEV_NVLINK_THROUGHPUT_DATA_TX,
+                  "nvlink_throughput_data_rx": pynvml.NVML_FI_DEV_NVLINK_THROUGHPUT_DATA_RX,
+                  "nvlink_throughput_raw_tx": pynvml.NVML_FI_DEV_NVLINK_THROUGHPUT_RAW_TX,
+                  "nvlink_throughput_raw_rx": pynvml.NVML_FI_DEV_NVLINK_THROUGHPUT_RAW_RX}
+    errors = {"nvlink_crc_flit_errors": pynvml.NVML_FI_DEV_NVLINK_CRC_FLIT_ERROR_COUNT_TOTAL,
+              "nvlink_crc_data_errors": pynvml.NVML_FI_DEV_NVLINK_CRC_DATA_ERROR_COUNT_TOTAL,
+              "nvlink_replay_errors": pynvml.NVML_FI_DEV_NVLINK_REPLAY_ERROR_COUNT_TOTAL,
+              "nvlink_recovery_errors": pynvml.NVML_FI_DEV_NVLINK_RECOVERY_ERROR_COUNT_TOTAL,
+              "nvlink_ecc_data_errors": pynvml.NVML_FI_DEV_NVLINK_ECC_DATA_ERROR_COUNT_TOTAL,
+              "pcie_replay_count": pynvml.NVML_FI_DEV_PCIE_REPLAY_COUNTER,
+              "pcie_replay_rollover_count": pynvml.NVML_FI_DEV_PCIE_REPLAY_ROLLOVER_COUNTER}
+    names = [*throughput, *errors]
+    requests: list[int | tuple[int, int]] = [(field, ALL_LINKS) for field in throughput.values()]
+    requests += errors.values()
+    value_member = ("dVal", "uiVal", "ulVal", "ullVal", "sllVal", "siVal", "usVal")
+
+    def read() -> list[Row]:
+        wall_ts = time.time()
+        rows: list[Row] = []
+        for gpu, device in enumerate(devices):
+            for name, item in zip(names, pynvml.nvmlDeviceGetFieldValues(device, requests)):
+                if item.nvmlReturn == 0:
+                    value = getattr(item.value, value_member[item.valueType])
+                    rows.append((wall_ts, name, f'gpu="{gpu}"', str(value)))
+        return rows
+
+    return read
+
+
+def run_loop(read: Source, out: Path, interval_s: float) -> None:
+    stop = threading.Event()
+
+    def request_stop(*_: object) -> None:
+        stop.set()
+
+    signal.signal(signal.SIGINT, request_stop)
+    signal.signal(signal.SIGTERM, request_stop)
+    with out.open("x", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["wall_ts", "metric", "labels", "value"])
+        next_tick = time.monotonic()
+        while not stop.is_set():
+            try:
+                writer.writerows((f"{ts:.6f}", metric, labels, value)
+                                 for ts, metric, labels, value in read())
+            except Exception as error:  # a failed tick leaves a gap; the sampling goes on
+                print(f"tick failed: {type(error).__name__}: {error}", file=sys.stderr)
+            handle.flush()
+            next_tick += interval_s
+            stop.wait(max(0.0, next_tick - time.monotonic()))
+
+
+def parse_pid_files(items: list[str]) -> dict[str, Path]:
+    label_and_path = [item.partition("=") for item in items]
+    return {label: Path(path) for label, _, path in label_and_path}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Sample one source into a long CSV.")
+    parser.add_argument("--source", required=True, choices=["metrics", "host", "dcgm", "nvlink"])
+    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--interval-s", type=float, default=1.0)
+    parser.add_argument("--base-url", default="http://127.0.0.1:8000", help="metrics: the server")
+    parser.add_argument("--pid-file", action="append", default=[], metavar="LABEL=PATH",
+                        help="host: file with the pid of a process to follow, with its children")
+    parser.add_argument("--dcgm-fields", default=DCGM_FIELDS, help="dcgm: field ids, comma list")
+    args = parser.parse_args()
+
+    if args.out.exists():
+        sys.exit(f"{args.out} already exists; choose another --out")
+    source = {"metrics": lambda: metrics_source(args.base_url),
+              "host": lambda: host_source(parse_pid_files(args.pid_file)),
+              "dcgm": lambda: dcgm_source(args.dcgm_fields),
+              "nvlink": nvlink_source}[args.source]()
+    run_loop(source, args.out, args.interval_s)
+
+
+if __name__ == "__main__":
+    main()
