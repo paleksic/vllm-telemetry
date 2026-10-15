@@ -8,9 +8,11 @@ loop writes them every --interval-s until SIGTERM or SIGINT, then exits 0.
            main threads
   dcgm     `dcgmi dmon` over --dcgm-fields, one row per GPU and field
   nvlink   NVLink throughput and error counters of every GPU, through NVML (pynvml)
+Each source writes its own file in the run directory: metrics/metrics.csv, system/host.csv,
+system/dcgm.csv, system/nvlink.csv.
 Linux only; dcgm and nvlink need the GPU pod. Run nvlink with the venv's python (nvidia-ml-py).
 
-Usage: python3 bench/sample/sample.py --source metrics --out FILE --base-url http://127.0.0.1:8000
+Usage: python3 bench/sample/sample.py --source metrics --run-dir DIR
 """
 
 import argparse
@@ -39,6 +41,8 @@ VMSTAT_KEYS = ("pswpin", "pswpout")
 CGROUP_STAT_KEYS = ("anon", "file", "pgmajfault")
 # the fields of the old DCGM runs: clocks, clock event reasons, temperature, power, utilisation
 DCGM_FIELDS = "100,101,112,150,155,203,204,252"
+OUTPUT = {"metrics": "metrics/metrics.csv", "host": "system/host.csv",
+          "dcgm": "system/dcgm.csv", "nvlink": "system/nvlink.csv"}
 ALL_LINKS = 0xFFFFFFFF
 
 
@@ -310,8 +314,8 @@ def parse_pid_files(items: list[str]) -> dict[str, Path]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Sample one source into a long CSV.")
-    parser.add_argument("--source", required=True, choices=["metrics", "host", "dcgm", "nvlink"])
-    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--source", required=True, choices=list(OUTPUT))
+    parser.add_argument("--run-dir", required=True, type=Path)
     parser.add_argument("--interval-s", type=float, default=1.0)
     parser.add_argument("--base-url", default="http://127.0.0.1:8000", help="metrics: the server")
     parser.add_argument("--pid-file", action="append", default=[], metavar="LABEL=PATH",
@@ -319,13 +323,15 @@ def main() -> None:
     parser.add_argument("--dcgm-fields", default=DCGM_FIELDS, help="dcgm: field ids, comma list")
     args = parser.parse_args()
 
-    if args.out.exists():
-        sys.exit(f"{args.out} already exists; choose another --out")
+    out: Path = args.run_dir / OUTPUT[args.source]
+    if out.exists():
+        sys.exit(f"{out} already exists; choose another --run-dir")
+    out.parent.mkdir(parents=True, exist_ok=True)
     source = {"metrics": lambda: metrics_source(args.base_url),
               "host": lambda: host_source(parse_pid_files(args.pid_file)),
               "dcgm": lambda: dcgm_source(args.dcgm_fields),
               "nvlink": nvlink_source}[args.source]()
-    run_loop(source, args.out, args.interval_s)
+    run_loop(source, out, args.interval_s)
 
 
 if __name__ == "__main__":
