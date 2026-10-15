@@ -42,6 +42,10 @@ DCGM_FIELDS = "100,101,112,150,155,203,204,252"
 ALL_LINKS = 0xFFFFFFFF
 
 
+class SourceEnded(RuntimeError):
+    """A source stopped and future ticks cannot produce samples."""
+
+
 def metrics_source(base_url: str) -> Source:
     def read() -> list[Row]:
         wall_ts = time.time()
@@ -123,25 +127,34 @@ def main_thread_ticks(pid: int) -> tuple[str, str] | None:
     return utime, stime
 
 
-def tree_pids(root: int, table: dict[int, tuple[str, int, str, str]]) -> list[int]:
+def tree_pids(root: int, children: dict[int, list[int]]) -> list[int]:
     found: list[int] = []
     todo = [root]
     while todo:
         pid = todo.pop()
         found.append(pid)
-        todo += [child for child, (_, ppid, _, _) in table.items() if ppid == pid]
+        todo.extend(children.get(pid, []))
     return found
 
 
 def process_rows(wall_ts: float, pid_files: dict[str, Path]) -> list[Row]:
+    if not pid_files:
+        return []
+
     table = read_processes()
+    children: dict[int, list[int]] = {}
+    for pid, (_, parent_pid, _, _) in table.items():
+        children.setdefault(parent_pid, []).append(pid)
+
     rows: list[Row] = []
     for label, pid_file in pid_files.items():
         try:
             root = int(pid_file.read_text())
         except (OSError, ValueError):  # the process is not started yet
             continue
-        for pid in tree_pids(root, table) if root in table else []:
+        if root not in table:
+            continue
+        for pid in tree_pids(root, children):
             comm, _, utime, stime = table[pid]
             labels = f'label="{label}",pid="{pid}",comm="{comm}"'
             rows.append((wall_ts, "process.utime_ticks", labels, utime))
@@ -169,14 +182,27 @@ def dcgm_source(fields: str) -> Source:
     """dcgmi dmon runs for the whole sampling on a pty: dcgmi may block-buffer into a pipe."""
     master, slave = pty.openpty()
     try:
-        dmon = subprocess.Popen(["dcgmi", "dmon", "-e", fields], stdin=subprocess.DEVNULL,
-                                stdout=slave, stderr=subprocess.DEVNULL)
+        dmon = subprocess.Popen(
+            ["dcgmi", "dmon", "-e", fields], stdin=subprocess.DEVNULL, stdout=slave,
+        )
     except OSError as error:
+        os.close(master)
         sys.exit(f"cannot start dcgmi: {error}; install it with serving/install.sh --dcgm")
-    os.close(slave)
-    atexit.register(dmon.terminate)
+    finally:
+        os.close(slave)
+
+    def stop_dmon() -> None:
+        dmon.terminate()
+        try:
+            dmon.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            dmon.kill()
+            dmon.wait()
+
+    atexit.register(stop_dmon)
     pending: list[Row] = []
     lock = threading.Lock()
+    finished = threading.Event()
 
     def collect() -> None:
         field_ids: list[str] = []
@@ -186,20 +212,28 @@ def dcgm_source(fields: str) -> Source:
                     tokens = line.split()
                     if tokens[:1] == ["#Entity"]:
                         field_ids = tokens[1:]
-                    elif tokens[:1] == ["GPU"]:
+                    elif len(tokens) >= 2 and tokens[0] == "GPU":
                         rows = [(time.time(), f"dcgm_field_{field}", f'gpu="{tokens[1]}"', value)
                                 for field, value in zip(field_ids, tokens[2:])
                                 if re.fullmatch(r"-?[\d.]+", value)]
                         with lock:
                             pending.extend(rows)
-        except OSError:  # EIO when dcgmi ended and the pty closed
+        except OSError:  # The pty can raise EIO when dcgmi closes its output.
             pass
+        finally:
+            finished.set()
 
     threading.Thread(target=collect, daemon=True).start()
 
     def read() -> list[Row]:
         with lock:
-            rows, pending[:] = list(pending), []
+            if not pending and finished.is_set():
+                status = dmon.poll()
+                if status is None:
+                    raise SourceEnded("dcgmi dmon closed its output")
+                raise SourceEnded(f"dcgmi dmon stopped with exit code {status}")
+            rows = pending.copy()
+            pending.clear()
         return rows
 
     return read
@@ -254,10 +288,16 @@ def run_loop(read: Source, out: Path, interval_s: float) -> None:
         next_tick = time.monotonic()
         while not stop.is_set():
             try:
-                writer.writerows((f"{ts:.6f}", metric, labels, value)
-                                 for ts, metric, labels, value in read())
-            except Exception as error:  # a failed tick leaves a gap; the sampling goes on
+                rows = read()
+            except SourceEnded as error:
+                if stop.is_set():
+                    break
+                sys.exit(str(error))
+            except Exception as error:  # A failed tick leaves a gap.
                 print(f"tick failed: {type(error).__name__}: {error}", file=sys.stderr)
+            else:
+                writer.writerows((f"{ts:.6f}", metric, labels, value)
+                                 for ts, metric, labels, value in rows)
             handle.flush()
             next_tick += interval_s
             stop.wait(max(0.0, next_tick - time.monotonic()))
