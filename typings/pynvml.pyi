@@ -6,6 +6,7 @@ version (the venv's site-packages). Only these names: pyright reports any other 
 
 from collections.abc import Sequence
 
+NVML_FI_DEV_NVLINK_LINK_COUNT: int
 NVML_FI_DEV_NVLINK_THROUGHPUT_DATA_TX: int
 NVML_FI_DEV_NVLINK_THROUGHPUT_DATA_RX: int
 NVML_FI_DEV_NVLINK_THROUGHPUT_RAW_TX: int
@@ -17,6 +18,9 @@ NVML_FI_DEV_NVLINK_RECOVERY_ERROR_COUNT_TOTAL: int
 NVML_FI_DEV_NVLINK_ECC_DATA_ERROR_COUNT_TOTAL: int
 NVML_FI_DEV_PCIE_REPLAY_COUNTER: int
 NVML_FI_DEV_PCIE_REPLAY_ROLLOVER_COUNTER: int
+
+class NVMLError(Exception):
+    value: int  # the NVML return code
 
 class c_nvmlDevice_t:
     """An opaque handle: the sampler only hands it back to NVML."""
@@ -42,6 +46,8 @@ def nvmlInit() -> None: ...
 def nvmlShutdown() -> None: ...
 def nvmlDeviceGetCount() -> int: ...
 def nvmlDeviceGetHandleByIndex(index: int) -> c_nvmlDevice_t: ...
+def nvmlDeviceGetUUID(handle: c_nvmlDevice_t) -> str: ...
+def nvmlDeviceGetNvLinkState(device: c_nvmlDevice_t, link: int) -> int: ...
 def nvmlDeviceGetFieldValues(
     handle: c_nvmlDevice_t, fieldIds: Sequence[int | tuple[int, int]]
 ) -> Sequence[c_nvmlFieldValue_t]: ...
