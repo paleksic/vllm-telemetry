@@ -7,10 +7,14 @@ are warm-up, then C x --per-client measured ones follow; --idle-s of rest ends t
 The parent starts every process together, and is the only one writing results.
 
 Before the first level a calibration sets the filler words after the fixed-width request id
-so that the server reports prompt_tokens == --target-prompt-tokens. Output:
-  metrics/requests.csv  one row per request, with the clock anchors in the '# key: value' header
-  metrics/phases.csv    wall-clock start and end of every load and idle phase
-  config/calibration.csv  every calibration request
+so that the server reports prompt_tokens == --target-prompt-tokens. One clock anchor, taken
+before the calibration, is in the '# key: value' header of every CSV. Output:
+  metrics/requests.csv          one row per request
+  metrics/phases.csv            start and end of the calibration and of every idle and load phase
+  metrics/client_processes.csv  one row per client process and level, with its start offset
+  config/calibration.csv        every calibration request
+  logs/load.pid                 the pid of this process
+With --profile the server's profiler runs from before the first level to after the last load.
 
 Usage: python3 bench/run/load.py --model M --run-dir DIR --levels 4,16,64 --per-client 4
 """
@@ -19,20 +23,24 @@ import argparse
 import csv
 import http.client
 import json
+import math
 import multiprocessing
+import os
 import queue
+import statistics
 import sys
 import threading
 import time
 import urllib.parse
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from multiprocessing.process import BaseProcess
 from multiprocessing.queues import Queue
 from multiprocessing.sharedctypes import Synchronized
 from multiprocessing.synchronize import Barrier, Event
 from pathlib import Path
-from typing import IO, Any
+from typing import IO, Any, NamedTuple
 
 THREADS_PER_PROCESS = 32
 START_TIMEOUT_S = 120
@@ -43,10 +51,18 @@ FILLER = ("river stone garden window paper candle forest bridge morning silver "
           "harbor lantern meadow pencil valley thunder orchard compass blanket mirror").split()
 
 REQUEST_FIELDS = [
-    "request_id", "level", "worker", "warmup", "t_send", "t_first_content", "t_last_content",
-    "t_end", "ttft_ms", "prompt_tokens", "completion_tokens", "finish_reason", "http_status",
-    "error"]
-PHASE_FIELDS = ["phase", "level", "wall_start_unix", "wall_end_unix"]
+    "level", "worker", "seq", "request_id", "warmup", "t_send", "t_first_content",
+    "t_last_content", "t_end", "ttft_ms", "e2e_ms", "prompt_tokens", "completion_tokens",
+    "finish_reason", "http_status", "reasoning_chunks", "error", "content_chunks",
+    "max_gap_ms", "median_gap_ms"]
+PHASE_FIELDS = [
+    "phase", "level", "t_start", "t_end", "wall_start_unix", "wall_end_unix",
+    "wall_start_utc", "wall_end_utc"]
+PROCESS_FIELDS = [
+    "level", "process", "pid", "workers", "first_worker", "last_worker", "t_ready", "t_go",
+    "t_go_seen", "go_offset_ms", "exitcode"]
+TOKEN_COUNT_METHOD = ("server usage.prompt_tokens / usage.completion_tokens via "
+                      "stream_options.include_usage; stream chunks are never counted as tokens")
 CALIBRATION_FIELDS = [
     "step", "purpose", "request_id", "filler_words", "t_send", "t_end", "prompt_tokens",
     "completion_tokens", "finish_reason", "http_status", "error"]
@@ -79,14 +95,50 @@ class LevelPlan:
 @dataclass
 class Result:
     t_send: float = 0.0
-    t_first_content: float | None = None
-    t_last_content: float | None = None
     t_end: float = 0.0
+    content_times: list[float] = field(default_factory=list[float])
+    reasoning_chunks: int = 0
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
     finish_reason: str | None = None
     http_status: int | None = None
     error: str = ""
+
+    @property
+    def t_first_content(self) -> float | None:
+        return self.content_times[0] if self.content_times else None
+
+    @property
+    def t_last_content(self) -> float | None:
+        return self.content_times[-1] if self.content_times else None
+
+    @property
+    def gaps_ms(self) -> list[float]:
+        """The spacing of consecutive content chunks."""
+        return [(b - a) * 1000 for a, b in zip(self.content_times, self.content_times[1:])]
+
+
+class ProcessReport(NamedTuple):
+    """What a client process tells the parent about its start."""
+    process: int
+    pid: int
+    workers: int
+    first_worker: int
+    t_ready: float
+    t_go_seen: float
+
+
+@dataclass(frozen=True)
+class Clock:
+    """The one anchor of the run: a wall time and the monotonic time taken together."""
+    wall_anchor: float
+    mono_anchor: float
+
+    def wall(self, t: float) -> float:
+        return self.wall_anchor + (t - self.mono_anchor)
+
+    def utc(self, t: float) -> str:
+        return datetime.fromtimestamp(self.wall(t), UTC).isoformat(timespec="microseconds")
 
 
 class CsvFile:
@@ -106,6 +158,31 @@ class CsvFile:
 
     def close(self) -> None:
         self.handle.close()
+
+
+class Phases:
+    """phases.csv: when each phase started and ended, on the monotonic and the wall clock."""
+
+    def __init__(self, log: CsvFile, clock: Clock) -> None:
+        self.log = log
+        self.clock = clock
+
+    def record(self, phase: str, level: int | None, start: float, end: float) -> None:
+        self.log.write({
+            "phase": phase,
+            "level": level,
+            "t_start": format_time(start),
+            "t_end": format_time(end),
+            "wall_start_unix": f"{self.clock.wall(start):.6f}",
+            "wall_end_unix": f"{self.clock.wall(end):.6f}",
+            "wall_start_utc": self.clock.utc(start),
+            "wall_end_utc": self.clock.utc(end),
+        })
+
+    def rest(self, level: int | None, idle_s: float) -> None:
+        start = time.monotonic()
+        time.sleep(idle_s)
+        self.record("idle", level, start, time.monotonic())
 
 
 def request_id(number: int) -> str:
@@ -137,23 +214,26 @@ def stream_chat(server: Server, prompt: str, max_tokens: int) -> Result:
         result.http_status = response.status
         if response.status != 200:
             text = response.read()[:300].decode(errors="replace")
+            result.t_end = time.monotonic()
             errors.append(f"HTTP {response.status}: {text}")
         else:
             read_stream(response, result, errors)
     except Exception as exc:  # recorded per request; the level goes on
+        result.t_end = time.monotonic()
         errors.append(f"{type(exc).__name__}: {exc}")
     finally:
         connection.close()
-    result.t_end = time.monotonic()
     result.error = "; ".join(errors)
     return result
 
 
 def read_stream(response: http.client.HTTPResponse, result: Result, errors: list[str]) -> None:
+    """Read the event stream; t_end is the time of `data: [DONE]`, or of the end of the stream."""
     while True:
         raw = response.readline()
         now = time.monotonic()
         if not raw:
+            result.t_end = now
             errors.append("stream ended without data: [DONE]")
             return
         line = raw.decode(errors="replace").strip()
@@ -161,6 +241,7 @@ def read_stream(response: http.client.HTTPResponse, result: Result, errors: list
             continue
         data = line.removeprefix("data: ")
         if data == "[DONE]":
+            result.t_end = now
             break
         event: dict[str, Any] = json.loads(data)
         if event.get("error"):
@@ -172,11 +253,10 @@ def read_stream(response: http.client.HTTPResponse, result: Result, errors: list
         choices: list[dict[str, Any]] = event.get("choices") or []
         for choice in choices:
             delta: dict[str, Any] = choice.get("delta") or {}
-            content = delta.get("content")
-            if isinstance(content, str) and content:
-                if result.t_first_content is None:
-                    result.t_first_content = now
-                result.t_last_content = now
+            if delta.get("content"):
+                result.content_times.append(now)
+            if delta.get("reasoning_content"):
+                result.reasoning_chunks += 1
             if choice.get("finish_reason") is not None:
                 result.finish_reason = choice["finish_reason"]
     if result.completion_tokens is None:
@@ -185,6 +265,10 @@ def read_stream(response: http.client.HTTPResponse, result: Result, errors: list
 
 def format_time(timestamp: float | None) -> str | None:
     return None if timestamp is None else f"{timestamp:.6f}"
+
+
+def format_ms(milliseconds: float | None) -> str | None:
+    return None if milliseconds is None else f"{milliseconds:.3f}"
 
 
 def result_fields(result: Result) -> CsvRow:
@@ -199,17 +283,25 @@ def result_fields(result: Result) -> CsvRow:
     }
 
 
-def request_row(level: int, worker: int, rid: str, warmup: bool, result: Result) -> CsvRow:
+def request_row(level: int, worker: int, seq: int, rid: str, warmup: bool,
+                result: Result) -> CsvRow:
     first_content = result.t_first_content
-    ttft_ms = None if first_content is None else (first_content - result.t_send) * 1000
+    gaps = result.gaps_ms
     return {
-        "request_id": rid,
         "level": level,
         "worker": worker,
+        "seq": seq,
+        "request_id": rid,
         "warmup": int(warmup),
         "t_first_content": format_time(first_content),
         "t_last_content": format_time(result.t_last_content),
-        "ttft_ms": None if ttft_ms is None else f"{ttft_ms:.3f}",
+        "ttft_ms": format_ms(None if first_content is None
+                             else (first_content - result.t_send) * 1000),
+        "e2e_ms": format_ms((result.t_end - result.t_send) * 1000),
+        "reasoning_chunks": result.reasoning_chunks,
+        "content_chunks": len(result.content_times),
+        "max_gap_ms": format_ms(max(gaps)) if gaps else None,
+        "median_gap_ms": format_ms(statistics.median(gaps)) if gaps else None,
         **result_fields(result),
     }
 
@@ -251,9 +343,9 @@ def calibrate(server: Server, target: int, log: CsvFile) -> int:
     return words
 
 
-def client_process(plan: LevelPlan, first_worker: int, threads: int,
+def client_process(plan: LevelPlan, process: int, first_worker: int, threads: int,
                    counter: "Synchronized[int]", rows: "Queue[CsvRow]",
-                   ready: Barrier, go: Event) -> None:
+                   reports: "Queue[ProcessReport]", ready: Barrier, go: Event) -> None:
     """One client process: `threads` workers, started together on `go`, until the level is sent."""
     start = threading.Event()
 
@@ -267,46 +359,73 @@ def client_process(plan: LevelPlan, first_worker: int, threads: int,
                 return
             rid = request_id(plan.first_number + seq)
             result = stream_chat(plan.server, make_prompt(rid, plan.filler_words), plan.max_tokens)
-            rows.put(request_row(plan.level, worker_id, rid, seq < plan.warmup, result))
+            rows.put(request_row(plan.level, worker_id, seq, rid, seq < plan.warmup, result))
 
     workers = [threading.Thread(target=worker, args=(first_worker + i,)) for i in range(threads)]
     for thread in workers:
         thread.start()
+    t_ready = time.monotonic()
     ready.wait()
     go.wait()
+    t_go_seen = time.monotonic()
+    reports.put(ProcessReport(process, os.getpid(), threads, first_worker, t_ready, t_go_seen))
     start.set()
     for thread in workers:
         thread.join()
 
 
-def run_level(plan: LevelPlan, requests: CsvFile) -> tuple[float, float]:
+def record_processes(log: CsvFile, level: int, t_go: float, reports: Sequence[ProcessReport],
+                     procs: Sequence[BaseProcess]) -> None:
+    for report in sorted(reports):
+        log.write({
+            "level": level,
+            "process": report.process,
+            "pid": report.pid,
+            "workers": report.workers,
+            "first_worker": report.first_worker,
+            "last_worker": report.first_worker + report.workers - 1,
+            "t_ready": format_time(report.t_ready),
+            "t_go": format_time(t_go),
+            "t_go_seen": format_time(report.t_go_seen),
+            "go_offset_ms": format_ms((report.t_go_seen - t_go) * 1000),
+            "exitcode": procs[report.process].exitcode,
+        })
+
+
+def run_level(plan: LevelPlan, requests: CsvFile, processes: CsvFile) -> tuple[float, float]:
     """Send one level; returns the monotonic start and end of its load phase."""
     ctx = multiprocessing.get_context("spawn")
     counter = ctx.Value("q", 0)
     rows: Queue[CsvRow] = ctx.Queue()
+    reports: Queue[ProcessReport] = ctx.Queue()
     first_workers = range(0, plan.level, THREADS_PER_PROCESS)
     ready, go = ctx.Barrier(len(first_workers) + 1), ctx.Event()
     procs = [
         ctx.Process(
             target=client_process,
-            args=(plan, first, min(THREADS_PER_PROCESS, plan.level - first),
-                  counter, rows, ready, go),
+            args=(plan, index, first, min(THREADS_PER_PROCESS, plan.level - first),
+                  counter, rows, reports, ready, go),
         )
-        for first in first_workers
+        for index, first in enumerate(first_workers)
     ]
     for proc in procs:
         proc.start()
     try:
         ready.wait(START_TIMEOUT_S)
-        start = time.monotonic()
+        t_go = time.monotonic()
         go.set()
         for _ in range(plan.total):
             requests.write(next_row(rows, procs))
-    finally:
+        end = time.monotonic()
+        process_reports = [reports.get(timeout=START_TIMEOUT_S) for _ in procs]
+        for proc in procs:
+            proc.join()
+    except BaseException:
         for proc in procs:
             proc.terminate()
-    end = time.monotonic()
-    return start, end
+        raise
+    record_processes(processes, plan.level, t_go, process_reports, procs)
+    return t_go, end
 
 
 def next_row(rows: "Queue[CsvRow]", procs: Sequence[BaseProcess]) -> CsvRow:
@@ -319,7 +438,24 @@ def next_row(rows: "Queue[CsvRow]", procs: Sequence[BaseProcess]) -> CsvRow:
                 sys.exit(f"client process exited with {dead[0].exitcode}")
 
 
-def main() -> None:
+def post_profile(server: Server, name: str, out: Path, timeout_s: float) -> None:
+    """POST /<name> to the server; the status and the body go to `out`. Not 200 ends the run."""
+    connection = http.client.HTTPConnection(server.host, server.port, timeout=timeout_s)
+    try:
+        connection.request("POST", f"{server.path}/{name}")
+        response = connection.getresponse()
+        status = response.status
+        out.write_text(f"HTTP {status}\n{response.read().decode(errors='replace')}")
+    except OSError as error:
+        out.write_text(f"{type(error).__name__}: {error}\n")
+        sys.exit(f"POST /{name} failed: {error}; see {out}")
+    finally:
+        connection.close()
+    if status != 200:
+        sys.exit(f"POST /{name} returned HTTP {status}, expected 200; see {out}")
+
+
+def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Closed-loop streaming load, one run.")
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
     parser.add_argument("--model", required=True, help="served model name")
@@ -333,35 +469,72 @@ def main() -> None:
     parser.add_argument("--target-prompt-tokens", type=int, default=512)
     parser.add_argument("--timeout-s", type=float, default=600.0,
                         help="per-request socket timeout")
-    args = parser.parse_args()
+    parser.add_argument("--profile", action="store_true",
+                        help="profile the server from before the first level to after the last")
+    return parser.parse_args()
 
+
+def common_header(clock: Clock, args: argparse.Namespace) -> dict[str, str]:
+    return {
+        "wall_anchor_unix": f"{clock.wall_anchor:.6f}",
+        "wall_anchor_utc": clock.utc(clock.mono_anchor),
+        "monotonic_anchor": f"{clock.mono_anchor:.6f}",
+        "base_url": args.base_url,
+        "model": args.model,
+    }
+
+
+def requests_header(args: argparse.Namespace, filler_words: int) -> dict[str, str]:
+    levels = [int(c) for c in args.levels.split(",")]
+    processes = ",".join(f"{level}:{math.ceil(level / THREADS_PER_PROCESS)}" for level in levels)
+    return {
+        "token_count_method": TOKEN_COUNT_METHOD,
+        "request": f"max_tokens={args.max_tokens} ignore_eos=true temperature=0 "
+                   "chat_template_kwargs.enable_thinking=false stream=true",
+        "levels": args.levels,
+        "warmup_per_level": str(args.warmup),
+        "measured_per_client": str(args.per_client),
+        "idle_s": str(args.idle_s),
+        "target_prompt_tokens": str(args.target_prompt_tokens),
+        "filler_words": str(filler_words),
+        "client_processes_per_level": processes,
+    }
+
+
+def main() -> None:
+    args = parse_args()
     base_url: str = args.base_url
     url = urllib.parse.urlsplit(base_url)
     if url.hostname is None:
         sys.exit(f"--base-url {base_url} has no host")
     server = Server(url.hostname, url.port, url.path.rstrip("/"), args.model, args.timeout_s)
-    for folder in ("metrics", "config"):
-        (args.run_dir / folder).mkdir(parents=True, exist_ok=True)
+    levels = [int(c) for c in args.levels.split(",")]
+    run_dir: Path = args.run_dir
+    for folder in ("metrics", "config", "logs"):
+        (run_dir / folder).mkdir(parents=True, exist_ok=True)
+    (run_dir / "logs/load.pid").write_text(f"{os.getpid()}\n")
 
-    calibration = CsvFile(args.run_dir / "config/calibration.csv", CALIBRATION_FIELDS)
+    clock = Clock(time.time(), time.monotonic())
+    header = common_header(clock, args)
+    phases = Phases(CsvFile(run_dir / "metrics/phases.csv", PHASE_FIELDS, header), clock)
+    processes = CsvFile(run_dir / "metrics/client_processes.csv", PROCESS_FIELDS, header)
+    calibration = CsvFile(
+        run_dir / "config/calibration.csv", CALIBRATION_FIELDS,
+        {**header, "target_prompt_tokens": str(args.target_prompt_tokens)})
+
+    calibration_start = time.monotonic()
     filler_words = calibrate(server, args.target_prompt_tokens, calibration)
+    phases.record("calibration", None, calibration_start, time.monotonic())
     calibration.close()
 
-    wall_anchor, mono_anchor = time.time(), time.monotonic()
-    header = {"wall_anchor_unix": f"{wall_anchor:.6f}", "monotonic_anchor": f"{mono_anchor:.6f}",
-              "target_prompt_tokens": str(args.target_prompt_tokens),
-              "request": f"max_tokens={args.max_tokens} ignore_eos=true temperature=0 "
-                         "chat_template_kwargs.enable_thinking=false stream=true"}
-    requests = CsvFile(args.run_dir / "metrics/requests.csv", REQUEST_FIELDS, header)
-    phases = CsvFile(args.run_dir / "metrics/phases.csv", PHASE_FIELDS)
+    requests = CsvFile(run_dir / "metrics/requests.csv", REQUEST_FIELDS,
+                       {**header, **requests_header(args, filler_words)})
 
-    def phase(name: str, level: int, start: float, end: float) -> None:
-        phases.write({"phase": name, "level": str(level),
-                      "wall_start_unix": f"{wall_anchor + start - mono_anchor:.6f}",
-                      "wall_end_unix": f"{wall_anchor + end - mono_anchor:.6f}"})
-
+    phases.rest(None, args.idle_s)
+    if args.profile:
+        post_profile(server, "start_profile", run_dir / "logs/start_profile.txt", 60)
     next_number = 1
-    for level in (int(c) for c in args.levels.split(",")):
+    for level in levels:
         total = args.warmup + level * args.per_client
         plan = LevelPlan(
             server=server,
@@ -373,12 +546,14 @@ def main() -> None:
             warmup=args.warmup,
         )
         next_number += total
-        start, end = run_level(plan, requests)
-        phase("load", level, start, end)
-        time.sleep(args.idle_s)
-        phase("idle", level, end, time.monotonic())
+        start, end = run_level(plan, requests, processes)
+        phases.record("load", level, start, end)
+        if args.profile and level == levels[-1]:
+            post_profile(server, "stop_profile", run_dir / "logs/stop_profile.txt", 300)
+        phases.rest(level, args.idle_s)
     requests.close()
-    phases.close()
+    processes.close()
+    phases.log.close()
 
 
 if __name__ == "__main__":
