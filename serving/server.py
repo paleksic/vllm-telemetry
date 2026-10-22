@@ -3,28 +3,50 @@
 start() launches `vllm serve` from the venv of runtime.env with everything after `--`
 passed through as it is, waits for /health and records the server in the run directory:
 logs/server.log, logs/server.pid, config/server_argv.txt, config/server_env.txt,
-config/num_gpu_blocks.txt, metrics/metrics_at_start.txt. stop() sends SIGTERM to that pid.
+config/num_gpu_blocks.txt, metrics/metrics_at_start.txt, and once it is healthy
+config/env.json (harness, server processes, versions, machine, GPUs; a command that fails is
+recorded with its exit code and error), config/model_config.json, config/vllm_version.py.
+stop() sends SIGTERM to that pid, then writes system/after_stop_<s>s.txt: what the GPUs, /dev/shm
+and the venv's processes look like <s> seconds after the server is gone.
 
 Usage: python3 serving/server.py start --run-dir DIR [--port 8000] [--env KEY=VALUE ...]
-           -- <vllm flags>
-       python3 serving/server.py stop --run-dir DIR
+           [--nccl-log] -- <vllm flags>
+       python3 serving/server.py stop --run-dir DIR [--after-stop 5,30]
 """
 
 import argparse
+import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import Any
 
+ROOT = Path(__file__).resolve().parents[1]
 HOST = "127.0.0.1"
 HEALTH_TIMEOUT_S = 600
 STOP_TIMEOUT_S = 60
+COMMAND_TIMEOUT_S = 60
+ENV_PREFIXES = ("NCCL_", "VLLM_", "CUDA_", "HF_", "TORCH_", "PYTORCH_")
+SECRET_WORDS = ("TOKEN", "KEY", "SECRET", "PASSWORD")
+# the variables that change how the all-reduce and NCCL behave: recorded even when unset
+WATCHED_ENV = (
+    "VLLM_ALLREDUCE_USE_FLASHINFER", "VLLM_ALLREDUCE_USE_SYMM_MEM",
+    "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC", "VLLM_FLASHINFER_ALLREDUCE_BACKEND",
+    "VLLM_USE_NCCL_SYMM_MEM", "VLLM_DISABLE_PYNCCL", "VLLM_SKIP_P2P_CHECK", "VLLM_NCCL_SO_PATH",
+    "VLLM_BATCH_INVARIANT", "VLLM_WORKER_MULTIPROC_METHOD", "NCCL_DEBUG", "NCCL_DEBUG_SUBSYS",
+    "NCCL_DEBUG_FILE", "NCCL_P2P_DISABLE", "NCCL_P2P_LEVEL", "NCCL_SHM_DISABLE",
+    "NCCL_CUMEM_ENABLE", "NCCL_ALGO", "NCCL_PROTO")
+NVIDIA_SMI_QUERIES = (
+    "--query-gpu=index,uuid,name,driver_version,pci.bus_id,memory.total,memory.used",
+    "--query-compute-apps=pid,gpu_uuid,used_memory")
 
 
 class ServerError(Exception):
@@ -74,35 +96,151 @@ def wait_healthy(proc: subprocess.Popen[bytes], port: int, timeout_s: float) -> 
         time.sleep(2)
 
 
-def start(run_dir: Path, port: int = 8000, env: Sequence[str] = (),
-          flags: Sequence[str] = (), health_timeout_s: float = HEALTH_TIMEOUT_S) -> None:
-    runtime = read_runtime()
-    argv = [f"{runtime['venv']}/bin/vllm", "serve", runtime["model"],
+def capture(command: Sequence[str | Path]) -> dict[str, Any]:
+    """Run a command and keep what it said; one that cannot run or fails is data, not an error."""
+    words = [str(word) for word in command]
+    try:
+        done = subprocess.run(words, capture_output=True, text=True, timeout=COMMAND_TIMEOUT_S)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return {"command": " ".join(words), "exit_code": None, "output": "",
+                "error": f"{type(error).__name__}: {error}"}
+    return {"command": " ".join(words), "exit_code": done.returncode,
+            "output": done.stdout, "error": done.stderr}
+
+
+def server_argv(runtime: Mapping[str, str], port: int, flags: Sequence[str]) -> list[str]:
+    return [f"{runtime['venv']}/bin/vllm", "serve", runtime["model"],
             "--revision", runtime["revision"], "--served-model-name", runtime["model"],
             "--gpu-memory-utilization", runtime["gpu_memory_utilization"],
             "--host", HOST, "--port", str(port), *flags]
-    server_env = {"VLLM_NO_USAGE_STATS": "1", "VLLM_DO_NOT_TRACK": "1", "DO_NOT_TRACK": "1",
-                  "HF_HUB_DISABLE_TELEMETRY": "1", "HF_HUB_OFFLINE": "1",
-                  "HF_HOME": runtime["hf_home"]}
+
+
+def server_settings(runtime: Mapping[str, str], run_dir: Path, env: Sequence[str],
+                    nccl_log: bool) -> dict[str, str]:
+    """The variables this script sets for the server; --env comes last and wins."""
+    settings = {"VLLM_NO_USAGE_STATS": "1", "VLLM_DO_NOT_TRACK": "1", "DO_NOT_TRACK": "1",
+                "HF_HUB_DISABLE_TELEMETRY": "1", "HF_HUB_OFFLINE": "1",
+                "HF_HOME": runtime["hf_home"]}
+    if nccl_log:
+        settings.update({"NCCL_DEBUG": "INFO", "NCCL_DEBUG_SUBSYS": "INIT",
+                         "NCCL_DEBUG_FILE": f"{run_dir.resolve()}/logs/nccl/nccl.%h.%p.log"})
     for pair in env:
         key, _, value = pair.partition("=")
-        server_env[key] = value
+        settings[key] = value
+    return settings
 
-    for folder in ("logs", "config", "metrics"):
-        (run_dir / folder).mkdir(parents=True, exist_ok=True)
-    (run_dir / "config/server_argv.txt").write_text("\n".join(argv) + "\n")
-    (run_dir / "config/server_env.txt").write_text(
-        "".join(f"{key}={value}\n" for key, value in server_env.items()))
 
-    with (run_dir / "logs/server.log").open("ab") as log:
-        try:
-            proc = subprocess.Popen(argv, env={**os.environ, **server_env}, stdout=log,
-                                    stderr=subprocess.STDOUT, start_new_session=True)
-        except OSError as error:
-            raise ServerError(f"cannot run {argv[0]}: {error}; run serving/install.sh") from error
-    (run_dir / "logs/server.pid").write_text(f"{proc.pid}\n")
-    wait_healthy(proc, port, health_timeout_s)
+def shown(name: str, value: str) -> str:
+    """The value to record; a secret such as HF_TOKEN is never written."""
+    return "<redacted>" if any(word in name for word in SECRET_WORDS) else value
 
+
+def server_env_text(settings: Mapping[str, str], seen: Mapping[str, str]) -> str:
+    """What this script sets, every variable of the usual prefixes the server sees, and the
+    watched ones with their value or <unset>."""
+    lines = [f"{key}={shown(key, value)}" for key, value in settings.items()]
+    lines += [f"server sees: {key}={shown(key, value)}" for key, value in sorted(seen.items())
+              if key.startswith(ENV_PREFIXES)]
+    lines += [f"server gets: {name}={shown(name, seen.get(name, '<unset>'))}"
+              for name in WATCHED_ENV]
+    return "\n".join(lines) + "\n"
+
+
+def read_proc(pid: int, name: str) -> str:
+    try:
+        return (Path("/proc") / str(pid) / name).read_text(errors="replace")
+    except OSError:  # the process ended meanwhile
+        return ""
+
+
+def process_info(pid: int) -> dict[str, Any]:
+    rss = re.search(r"^VmRSS:\s+(\d+) kB", read_proc(pid, "status"), re.M)
+    return {"pid": pid, "command": read_proc(pid, "cmdline").replace("\0", " ").strip(),
+            "rss_kib": int(rss[1]) if rss else None}
+
+
+def parent_pids() -> dict[int, int]:
+    parents: dict[int, int] = {}
+    for entry in Path("/proc").iterdir():
+        if entry.name.isdigit():
+            parent = re.search(r"^PPid:\s+(\d+)", read_proc(int(entry.name), "status"), re.M)
+            if parent:
+                parents[int(entry.name)] = int(parent[1])
+    return parents
+
+
+def descendants(root: int) -> list[int]:
+    parents = parent_pids()
+    found: list[int] = []
+    todo = [root]
+    while todo:
+        current = todo.pop()
+        children = [pid for pid, parent in parents.items() if parent == current]
+        found += children
+        todo += children
+    return found
+
+
+def package_version(venv: str, package: str) -> dict[str, Any]:
+    return capture([f"{venv}/bin/python", "-I", "-c",
+                    f"import importlib.metadata as m; print(m.version('{package}'))"])
+
+
+def own_cgroup() -> Path:
+    for line in Path("/proc/self/cgroup").read_text().splitlines():
+        if line.startswith("0::"):
+            return Path("/sys/fs/cgroup") / line[3:].lstrip("/")
+    return Path("/sys/fs/cgroup")
+
+
+def machine_info(volume: str) -> dict[str, Any]:
+    cgroup = own_cgroup()
+    return {"os_release": capture(["cat", "/etc/os-release"]), "uname": capture(["uname", "-a"]),
+            "cgroup_path": str(cgroup),
+            "memory_max": capture(["cat", cgroup / "memory.max"]),
+            "memory_current": capture(["cat", cgroup / "memory.current"]),
+            "mem_total": capture(["grep", "^MemTotal", "/proc/meminfo"]),
+            "boot_time": capture(["grep", "^btime", "/proc/stat"]),
+            "uptime": capture(["uptime"]), "volume_df": capture(["df", "-h", volume])}
+
+
+def environment(runtime: Mapping[str, str], pid: int) -> dict[str, Any]:
+    git = ["git", "-C", ROOT]
+    tracked = capture([*git, "status", "--porcelain", "--untracked-files=no"])
+    return {
+        "harness": {
+            "git_commit": capture([*git, "rev-parse", "HEAD"]),
+            "git_status_porcelain": capture([*git, "status", "--porcelain"]),
+            "tracked_files_modified": bool(tracked["output"].strip()),
+            "command": sys.argv},
+        "server": {**process_info(pid), "children": [process_info(c) for c in descendants(pid)]},
+        "versions": {name: package_version(runtime["venv"], name) for name in ("vllm", "torch")},
+        "machine": machine_info(runtime["volume"]),
+        "gpu": {"nvidia_smi": capture(["nvidia-smi"]),
+                "query_gpu": capture(["nvidia-smi", NVIDIA_SMI_QUERIES[0], "--format=csv"]),
+                "query_compute_apps": capture(["nvidia-smi", NVIDIA_SMI_QUERIES[1],
+                                               "--format=csv"])}}
+
+
+def copy_for_the_record(source: Path | None, target: Path) -> None:
+    if source is None or not source.is_file():
+        print(f"warning: nothing to copy to {target}", file=sys.stderr)
+        return
+    shutil.copy(source, target)
+
+
+def record_environment(run_dir: Path, runtime: Mapping[str, str], pid: int) -> None:
+    config = run_dir / "config"
+    (config / "env.json").write_text(json.dumps(environment(runtime, pid), indent=2) + "\n")
+    snapshot = (Path(runtime["hf_home"]) / "hub" / f"models--{runtime['model'].replace('/', '--')}"
+                / "snapshots" / runtime["revision"])
+    copy_for_the_record(snapshot / "config.json", config / "model_config.json")
+    site_packages = Path(runtime["venv"]).glob("lib/python3*/site-packages")
+    version_files = sorted(path / "vllm/_version.py" for path in site_packages)
+    copy_for_the_record(version_files[0] if version_files else None, config / "vllm_version.py")
+
+
+def record_metrics_at_start(run_dir: Path, port: int) -> None:
     with urllib.request.urlopen(f"http://{HOST}:{port}/metrics", timeout=10) as response:
         metrics = response.read().decode()
     (run_dir / "metrics/metrics_at_start.txt").write_text(metrics)
@@ -113,7 +251,55 @@ def start(run_dir: Path, port: int = 8000, env: Sequence[str] = (),
     (run_dir / "config/num_gpu_blocks.txt").write_text(blocks[1] + "\n")
 
 
-def stop(run_dir: Path, timeout_s: float = STOP_TIMEOUT_S) -> None:
+def start(run_dir: Path, port: int = 8000, env: Sequence[str] = (), flags: Sequence[str] = (),
+          nccl_log: bool = False, health_timeout_s: float = HEALTH_TIMEOUT_S) -> None:
+    runtime = read_runtime()
+    argv = server_argv(runtime, port, flags)
+    settings = server_settings(runtime, run_dir, env, nccl_log)
+    server_env = {**os.environ, **settings}
+
+    for folder in ("logs", "config", "metrics"):
+        (run_dir / folder).mkdir(parents=True, exist_ok=True)
+    if nccl_log:
+        (run_dir / "logs/nccl").mkdir(exist_ok=True)
+    (run_dir / "config/server_argv.txt").write_text("\n".join(argv) + "\n")
+    (run_dir / "config/server_env.txt").write_text(server_env_text(settings, server_env))
+
+    with (run_dir / "logs/server.log").open("ab") as log:
+        try:
+            proc = subprocess.Popen(argv, env=server_env, stdout=log, stderr=subprocess.STDOUT,
+                                    start_new_session=True)
+        except OSError as error:
+            raise ServerError(f"cannot run {argv[0]}: {error}; run serving/install.sh") from error
+    (run_dir / "logs/server.pid").write_text(f"{proc.pid}\n")
+    wait_healthy(proc, port, health_timeout_s)
+
+    record_metrics_at_start(run_dir, port)
+    record_environment(run_dir, runtime, proc.pid)
+
+
+def after_stop_text(venv: str) -> str:
+    """The state of the GPUs, /dev/shm and the venv's processes, each command with its status."""
+    commands = [
+        ["nvidia-smi", "--query-gpu=index,uuid,memory.used", "--format=csv"],
+        ["nvidia-smi", NVIDIA_SMI_QUERIES[1], "--format=csv"],
+        ["ls", "-la", "/dev/shm"],
+        ["pgrep", "-fa", f"^({re.escape(venv)}/bin/|VLLM::)"]]
+    results = [capture(command) for command in commands]
+    return "".join(f"=== {r['command']} (exit {r['exit_code']})\n{r['output']}{r['error']}"
+                   for r in results)
+
+
+def record_after_stop(run_dir: Path, venv: str, seconds: Sequence[int]) -> None:
+    stopped = time.monotonic()
+    (run_dir / "system").mkdir(parents=True, exist_ok=True)
+    for after_s in sorted(seconds):
+        time.sleep(max(0.0, stopped + after_s - time.monotonic()))
+        (run_dir / f"system/after_stop_{after_s}s.txt").write_text(after_stop_text(venv))
+
+
+def stop(run_dir: Path, after_stop: Sequence[int] = (5, 30),
+         timeout_s: float = STOP_TIMEOUT_S) -> None:
     pid_file = run_dir / "logs/server.pid"
     if not pid_file.exists():
         raise ServerError(f"no {pid_file}; was the server started with this --run-dir?")
@@ -121,12 +307,13 @@ def stop(run_dir: Path, timeout_s: float = STOP_TIMEOUT_S) -> None:
     try:
         os.kill(pid, signal.SIGTERM)
     except ProcessLookupError:
-        return
+        pass
     deadline = time.monotonic() + timeout_s
     while not has_exited(pid):
         if time.monotonic() > deadline:
             raise ServerError(f"pid {pid} still running {timeout_s:.0f} s after SIGTERM")
         time.sleep(1)
+    record_after_stop(run_dir, read_runtime()["venv"], after_stop)
 
 
 def main() -> None:
@@ -138,18 +325,23 @@ def main() -> None:
     start_parser.add_argument("--port", type=int, default=8000)
     start_parser.add_argument("--env", action="append", default=[], metavar="KEY=VALUE",
                               help="environment variable for the server (repeatable)")
+    start_parser.add_argument("--nccl-log", action="store_true",
+                              help="NCCL_DEBUG=INFO into logs/nccl/")
     start_parser.add_argument("flags", nargs="*", help="vllm serve flags, after --")
     stop_parser = commands.add_parser("stop", help="SIGTERM the server and wait for it to exit")
     stop_parser.add_argument("--run-dir", required=True, type=Path)
+    stop_parser.add_argument("--after-stop", default="5,30", metavar="SECONDS",
+                             help="seconds after the stop to record the GPUs (default: 5,30)")
     args = parser.parse_args()
 
     try:
         if args.command == "start":
             flags: list[str] = args.flags
-            start(args.run_dir, args.port, args.env, flags[1:] if flags[:1] == ["--"] else flags)
+            start(args.run_dir, args.port, args.env,
+                  flags[1:] if flags[:1] == ["--"] else flags, args.nccl_log)
             print(f"server healthy; pid in {args.run_dir}/logs/server.pid")
         else:
-            stop(args.run_dir)
+            stop(args.run_dir, [int(s) for s in args.after_stop.split(",") if s])
             print("server stopped")
     except ServerError as error:
         sys.exit(f"error: {error}")
