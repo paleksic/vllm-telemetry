@@ -106,7 +106,8 @@ capture_machine() {
   capture tools.txt bash -c "$which_tools" _ "${tools[@]}"
   capture nvcc_version.txt nvcc --version
   capture nccl_h.txt find "$venv" /usr/include /usr/local -name nccl.h
-  capture libnccl.txt find "$venv" /usr/include /usr/local -name 'libnccl.so*'
+  capture libnccl.txt find "$venv" /usr/lib /usr/local -name 'libnccl.so*'
+  capture python3_version.txt python3 --version
   capture pip_freeze.txt uv pip freeze --python "$venv/bin/python"
   capture python_facts.txt "$venv/bin/python" -I -c "$python_facts"
   if [[ "$dcgm" == yes ]]; then capture dcgm_version.txt dcgmi --version; fi
