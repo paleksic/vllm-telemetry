@@ -22,6 +22,7 @@ Usage: .venv/bin/python bench/run/run.py --config FILE --pod-dir results/<date>-
 """
 
 import argparse
+import csv
 import os
 import re
 import shutil
@@ -98,9 +99,11 @@ def served_model() -> str:
     return found[1]
 
 
-def start_sampler(programs: Programs, source: str, interval_s: float) -> None:
+def start_sampler(programs: Programs, source: str, interval_s: float, port: int) -> None:
     args = ["--source", source, "--run-dir", str(programs.run_dir),
             "--interval-s", str(interval_s)]
+    if source == "metrics":
+        args += ["--base-url", f"http://127.0.0.1:{port}"]
     if source == "host":
         for label, pid_file in (("server", "server.pid"), ("client", "load.pid")):
             args += ["--pid-file", f"{label}={programs.run_dir / 'logs' / pid_file}"]
@@ -163,7 +166,12 @@ def wait_until(programs: Programs, ready: Callable[[], bool], what: str, timeout
 
 
 def has_first_sample(metrics_csv: Path) -> bool:
-    return metrics_csv.exists() and "sampler.read_seconds" in metrics_csv.read_text()
+    """A whole /metrics row; the sampler's own rows (sampler.*) are there even when it fails."""
+    if not metrics_csv.exists():
+        return False
+    with metrics_csv.open(newline="") as handle:
+        return any(row["value"] is not None and not row["metric"].startswith("sampler.")
+                   for row in csv.DictReader(handle))
 
 
 def measure_settings(config: dict[str, Any]) -> tuple[list[str], float]:
@@ -178,14 +186,14 @@ def measure_settings(config: dict[str, Any]) -> tuple[list[str], float]:
 
 def execute(programs: Programs, config: dict[str, Any], sources: list[str],
             interval_s: float) -> None:
-    run_dir = programs.run_dir
+    run_dir, port = programs.run_dir, config["server"]["port"]
     for source in sources:
-        start_sampler(programs, source, interval_s)
+        start_sampler(programs, source, interval_s, port)
     wait_until(programs, lambda: all((run_dir / f"system/{source}.csv").exists()
                                      for source in sources),
                "the system samplers' files", SAMPLER_START_TIMEOUT_S)
     start_server(programs, config["server"], config["measure"]["nccl_log"])
-    start_sampler(programs, "metrics", interval_s)
+    start_sampler(programs, "metrics", interval_s, port)
     wait_until(programs, lambda: has_first_sample(run_dir / "metrics/metrics.csv"),
                "the first /metrics sample", FIRST_SAMPLE_TIMEOUT_S)
     send_load(programs, config)

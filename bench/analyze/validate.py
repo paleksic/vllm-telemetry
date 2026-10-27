@@ -113,7 +113,8 @@ def check_client_load(requests: Sequence[Row],
 
 def check_metrics_cover(metrics: Path, phases: Sequence[Row]) -> list[str]:
     with metrics.open(newline="") as handle:
-        stamps = [float(row["wall_ts"]) for row in csv.DictReader(handle)]
+        stamps = [float(row["wall_ts"]) for row in csv.DictReader(handle)
+                  if not row["metric"].startswith("sampler.")]  # the sampler's own rows
     first_phase = min(float(p["wall_start_unix"]) for p in phases)
     last_phase = max(float(p["wall_end_unix"]) for p in phases)
     fails: list[str] = []
