@@ -2,36 +2,44 @@
 
 Every program (sampler, server.py, load.py, summarize.py, validate.py) is its own process,
 started with this interpreter, with stdout and stderr in <run>/logs/<name>.log. Steps:
-  1. copy the config and write config/env.json (harness commit, Python, host, GPUs)
-  2. start the system samplers, then the server, then the metrics sampler
-  3. send the load, then stop the metrics sampler, the server and the system samplers
+  1. copy the config into config/
+  2. start the system samplers and wait until each has begun its file in system/ (dcgm probes
+     its fields for about 30 s first, and may wait up to 600 s for the host engine), then the
+     server (which writes config/env.json), then the metrics sampler, and wait for its first
+     sample: validate.py wants a /metrics sample from before the first phase
+  3. send the load (its first phase starts with load.py), then stop the metrics sampler, the
+     server and the system samplers
   4. write summary/summary.csv and summary/VALIDATION.txt
 Whatever fails, everything started is stopped and the exit status is not 0, as for an INVALID run.
 
-Config keys: name; [server] port, env, flags; [load] levels, per_client, warmup, idle_s,
-max_tokens, target_prompt_tokens; [samplers] sources, interval_s. Source `metrics` is always
-sampled, `sources` lists the others (host, dcgm, nvlink).
+Config keys, all required: name; [server] port, env, flags; [load] levels, per_client, warmup,
+idle_s, max_tokens, target_prompt_tokens; [measure] sources, interval_s, nccl_log, profile.
+`sources` lists any of host, nvsmi, dcgm, nvlink; metrics is always sampled. nccl_log is passed
+to `server.py start --nccl-log`, profile to `load.py --profile`. The copy of the config is the
+record of what was measured.
 
 Usage: .venv/bin/python bench/run/run.py --config FILE --pod-dir results/<date>-<pod>
 """
 
 import argparse
-import json
 import os
 import re
 import shutil
 import signal
-import socket
 import subprocess
 import sys
 import time
 import tomllib
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDERS = ("config", "metrics", "system", "logs", "summary")
 STOP_TIMEOUT_S = 60
+SYSTEM_SOURCES = ("host", "nvsmi", "dcgm", "nvlink")
+SAMPLER_START_TIMEOUT_S = 700  # dcgm: the probe, and up to 600 s for the host engine
+FIRST_SAMPLE_TIMEOUT_S = 60
 
 
 class RunError(Exception):
@@ -90,28 +98,6 @@ def served_model() -> str:
     return found[1]
 
 
-def command_output(*command: str) -> str:
-    try:
-        return subprocess.run(command, capture_output=True, text=True, check=True,
-                              cwd=ROOT).stdout.strip()
-    except (OSError, subprocess.CalledProcessError) as error:
-        raise RunError(f"{' '.join(command)} failed: {error}") from error
-
-
-def gpus() -> list[dict[str, str]]:
-    fields = ["index", "name", "driver_version"]
-    lines = command_output("nvidia-smi", f"--query-gpu={','.join(fields)}",
-                           "--format=csv,noheader").splitlines()
-    return [dict(zip(fields, (value.strip() for value in line.split(",")))) for line in lines]
-
-
-def environment() -> dict[str, Any]:
-    return {"harness_commit": command_output("git", "rev-parse", "HEAD"),
-            "harness_tree_clean": not command_output("git", "status", "--porcelain",
-                                                     "--untracked-files=no"),
-            "python": sys.version, "hostname": socket.gethostname(), "gpus": gpus()}
-
-
 def start_sampler(programs: Programs, source: str, interval_s: float) -> None:
     args = ["--source", source, "--run-dir", str(programs.run_dir),
             "--interval-s", str(interval_s)]
@@ -121,11 +107,12 @@ def start_sampler(programs: Programs, source: str, interval_s: float) -> None:
     programs.launch(f"sample_{source}", "bench/sample/sample.py", *args)
 
 
-def start_server(programs: Programs, server: dict[str, Any]) -> None:
+def start_server(programs: Programs, server: dict[str, Any], nccl_log: bool) -> None:
     env = [arg for pair in server.get("env", []) for arg in ("--env", pair)]
+    nccl = ["--nccl-log"] if nccl_log else []
     status = programs.call("server_start", "serving/server.py", "start", "--run-dir",
-                           str(programs.run_dir), "--port", str(server["port"]), *env, "--",
-                           *server.get("flags", []))
+                           str(programs.run_dir), "--port", str(server["port"]), *env, *nccl,
+                           "--", *server.get("flags", []))
     if status != 0:
         raise RunError(f"server start exited with {status}; see logs/server_start.log")
 
@@ -139,14 +126,14 @@ def stop_server(programs: Programs) -> None:
 
 def send_load(programs: Programs, config: dict[str, Any]) -> None:
     load, run_dir = config["load"], programs.run_dir
+    profile = ["--profile"] if config["measure"]["profile"] else []
     process = programs.launch(
         "load", "bench/run/load.py", "--base-url", f"http://127.0.0.1:{config['server']['port']}",
         "--model", served_model(), "--run-dir", str(run_dir),
         "--levels", ",".join(str(level) for level in load["levels"]),
         "--per-client", str(load["per_client"]), "--warmup", str(load["warmup"]),
         "--idle-s", str(load["idle_s"]), "--max-tokens", str(load["max_tokens"]),
-        "--target-prompt-tokens", str(load["target_prompt_tokens"]))
-    (run_dir / "logs/load.pid").write_text(f"{process.pid}\n")
+        "--target-prompt-tokens", str(load["target_prompt_tokens"]), *profile)
     while process.poll() is None:
         programs.check_samplers()
         time.sleep(2)
@@ -159,21 +146,48 @@ def make_run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> Progra
     run_dir = pod_dir / "runs" / config["name"]
     if run_dir.exists():
         raise RunError(f"{run_dir} already exists")
-    env = environment()
     for folder in FOLDERS:
         (run_dir / folder).mkdir(parents=True)
     shutil.copy(config_file, run_dir / "config" / config_file.name)
-    (run_dir / "config/env.json").write_text(json.dumps(env, indent=2) + "\n")
     return Programs(run_dir)
 
 
-def execute(programs: Programs, config: dict[str, Any]) -> None:
-    sources: list[str] = config["samplers"]["sources"]
-    interval_s: float = config["samplers"]["interval_s"]
+def wait_until(programs: Programs, ready: Callable[[], bool], what: str, timeout_s: float) -> None:
+    """Wait for `ready`; a sampler that ends meanwhile ends the run."""
+    deadline = time.monotonic() + timeout_s
+    while not ready():
+        programs.check_samplers()
+        if time.monotonic() > deadline:
+            raise RunError(f"{what} did not appear in {timeout_s:.0f} s")
+        time.sleep(0.5)
+
+
+def has_first_sample(metrics_csv: Path) -> bool:
+    return metrics_csv.exists() and "sampler.read_seconds" in metrics_csv.read_text()
+
+
+def measure_settings(config: dict[str, Any]) -> tuple[list[str], float]:
+    measure = config["measure"]
+    sources: list[str] = measure["sources"]
+    unknown = [source for source in sources if source not in SYSTEM_SOURCES]
+    if unknown:
+        raise RunError(f"unknown sources {unknown}; use any of {list(SYSTEM_SOURCES)} "
+                       "(metrics is always sampled)")
+    return sources, measure["interval_s"]
+
+
+def execute(programs: Programs, config: dict[str, Any], sources: list[str],
+            interval_s: float) -> None:
+    run_dir = programs.run_dir
     for source in sources:
         start_sampler(programs, source, interval_s)
-    start_server(programs, config["server"])
+    wait_until(programs, lambda: all((run_dir / f"system/{source}.csv").exists()
+                                     for source in sources),
+               "the system samplers' files", SAMPLER_START_TIMEOUT_S)
+    start_server(programs, config["server"], config["measure"]["nccl_log"])
     start_sampler(programs, "metrics", interval_s)
+    wait_until(programs, lambda: has_first_sample(run_dir / "metrics/metrics.csv"),
+               "the first /metrics sample", FIRST_SAMPLE_TIMEOUT_S)
     send_load(programs, config)
     programs.check_samplers()
     time.sleep(interval_s)  # one more sample, so the last one is after the last phase
@@ -196,9 +210,10 @@ def summarize(run_dir: Path, programs: Programs) -> int:
 
 
 def run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> int:
+    sources, interval_s = measure_settings(config)
     programs = make_run(config, config_file, pod_dir)
     try:
-        execute(programs, config)
+        execute(programs, config, sources, interval_s)
     except BaseException:
         if (programs.run_dir / "logs/server.pid").exists():
             programs.call("server_stop", "serving/server.py", "stop", "--run-dir",
