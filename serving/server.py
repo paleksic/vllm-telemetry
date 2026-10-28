@@ -10,7 +10,7 @@ stop() sends SIGTERM to that pid, then writes system/after_stop_<s>s.txt: what t
 and the venv's processes look like <s> seconds after the server is gone.
 
 Usage: python3 serving/server.py start --run-dir DIR [--port 8000] [--env KEY=VALUE ...]
-           [--nccl-log] -- <vllm flags>
+           [--nccl-log] [--profiler] -- <vllm flags>
        python3 serving/server.py stop --run-dir DIR [--after-stop 5,30]
 """
 
@@ -113,6 +113,15 @@ def server_argv(runtime: Mapping[str, str], port: int, flags: Sequence[str]) -> 
             "--revision", runtime["revision"], "--served-model-name", runtime["model"],
             "--gpu-memory-utilization", runtime["gpu_memory_utilization"],
             "--host", HOST, "--port", str(port), *flags]
+
+
+def profiler_flags(run_dir: Path) -> list[str]:
+    """vLLM's torch profiler into system/profile; the server then has /start_profile."""
+    return ["--profiler-config.profiler=torch",
+            f"--profiler-config.torch_profiler_dir={run_dir.resolve()}/system/profile",
+            "--profiler-config.ignore_frontend=true",
+            "--profiler-config.torch_profiler_with_stack=false",
+            "--profiler-config.max_iterations=200"]
 
 
 def server_settings(runtime: Mapping[str, str], run_dir: Path, env: Sequence[str],
@@ -252,9 +261,10 @@ def record_metrics_at_start(run_dir: Path, port: int) -> None:
 
 
 def start(run_dir: Path, port: int = 8000, env: Sequence[str] = (), flags: Sequence[str] = (),
-          nccl_log: bool = False, health_timeout_s: float = HEALTH_TIMEOUT_S) -> None:
+          nccl_log: bool = False, profiler: bool = False,
+          health_timeout_s: float = HEALTH_TIMEOUT_S) -> None:
     runtime = read_runtime()
-    argv = server_argv(runtime, port, flags)
+    argv = server_argv(runtime, port, [*profiler_flags(run_dir), *flags] if profiler else flags)
     settings = server_settings(runtime, run_dir, env, nccl_log)
     server_env = {**os.environ, **settings}
 
@@ -262,6 +272,8 @@ def start(run_dir: Path, port: int = 8000, env: Sequence[str] = (), flags: Seque
         (run_dir / folder).mkdir(parents=True, exist_ok=True)
     if nccl_log:
         (run_dir / "logs/nccl").mkdir(exist_ok=True)
+    if profiler:
+        (run_dir / "system/profile").mkdir(parents=True, exist_ok=True)
     (run_dir / "config/server_argv.txt").write_text("\n".join(argv) + "\n")
     (run_dir / "config/server_env.txt").write_text(server_env_text(settings, server_env))
 
@@ -327,6 +339,8 @@ def main() -> None:
                               help="environment variable for the server (repeatable)")
     start_parser.add_argument("--nccl-log", action="store_true",
                               help="NCCL_DEBUG=INFO into logs/nccl/")
+    start_parser.add_argument("--profiler", action="store_true",
+                              help="vLLM's torch profiler into system/profile/")
     start_parser.add_argument("flags", nargs="*", help="vllm serve flags, after --")
     stop_parser = commands.add_parser("stop", help="SIGTERM the server and wait for it to exit")
     stop_parser.add_argument("--run-dir", required=True, type=Path)
@@ -338,7 +352,7 @@ def main() -> None:
         if args.command == "start":
             flags: list[str] = args.flags
             start(args.run_dir, args.port, args.env,
-                  flags[1:] if flags[:1] == ["--"] else flags, args.nccl_log)
+                  flags[1:] if flags[:1] == ["--"] else flags, args.nccl_log, args.profiler)
             print(f"server healthy; pid in {args.run_dir}/logs/server.pid")
         else:
             stop(args.run_dir, [int(s) for s in args.after_stop.split(",") if s])

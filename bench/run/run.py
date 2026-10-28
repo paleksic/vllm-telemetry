@@ -12,6 +12,11 @@ started with this interpreter, with stdout and stderr in <run>/logs/<name>.log. 
   4. write summary/summary.csv and summary/VALIDATION.txt
 Whatever fails, everything started is stopped and the exit status is not 0, as for an INVALID run.
 
+A run with profile = true is for the profiler: it slows the server down, so its numbers are
+not compared with a run without it (the old harness profiled outside the measured phases).
+Make a short run with one level for a profile. The server then starts with --profiler, the load
+with --profile, and after the load the run waits for the profiler files of every rank.
+
 Config keys, all required: name; [server] port, env, flags; [load] levels, per_client, warmup,
 idle_s, max_tokens, target_prompt_tokens; [measure] sources, interval_s, nccl_log, profile.
 `sources` lists any of host, nvsmi, dcgm, nvlink; metrics is always sampled. nccl_log is passed
@@ -41,6 +46,7 @@ STOP_TIMEOUT_S = 60
 SYSTEM_SOURCES = ("host", "nvsmi", "dcgm", "nvlink")
 SAMPLER_START_TIMEOUT_S = 700  # dcgm: the probe, and up to 600 s for the host engine
 FIRST_SAMPLE_TIMEOUT_S = 60
+PROFILE_TIMEOUT_S = 180
 
 
 class RunError(Exception):
@@ -110,11 +116,12 @@ def start_sampler(programs: Programs, source: str, interval_s: float, port: int)
     programs.launch(f"sample_{source}", "bench/sample/sample.py", *args)
 
 
-def start_server(programs: Programs, server: dict[str, Any], nccl_log: bool) -> None:
+def start_server(programs: Programs, server: dict[str, Any], measure: dict[str, Any]) -> None:
     env = [arg for pair in server.get("env", []) for arg in ("--env", pair)]
-    nccl = ["--nccl-log"] if nccl_log else []
+    options = [option for option, wanted in (("--nccl-log", measure["nccl_log"]),
+                                             ("--profiler", measure["profile"])) if wanted]
     status = programs.call("server_start", "serving/server.py", "start", "--run-dir",
-                           str(programs.run_dir), "--port", str(server["port"]), *env, *nccl,
+                           str(programs.run_dir), "--port", str(server["port"]), *env, *options,
                            "--", *server.get("flags", []))
     if status != 0:
         raise RunError(f"server start exited with {status}; see logs/server_start.log")
@@ -143,6 +150,30 @@ def send_load(programs: Programs, config: dict[str, Any]) -> None:
     status = programs.running.pop("load").returncode
     if status != 0:
         raise RunError(f"load exited with {status}; see logs/load.log")
+
+
+def flag_value(flags: list[str], name: str) -> int:
+    """The number after `name` in the server flags, as `--x N` or `--x=N`; 1 without the flag."""
+    for position, flag in enumerate(flags):
+        if flag == name and position + 1 < len(flags):
+            return int(flags[position + 1])
+        if flag.startswith(f"{name}="):
+            return int(flag.removeprefix(f"{name}="))
+    return 1
+
+
+def profile_files_exist(profile_dir: Path, ranks: int) -> bool:
+    return all((profile_dir / f"profiler_out_{rank}.txt").exists()
+               and any(profile_dir.glob(f"rank{rank}.*.pt.trace.json.gz"))
+               for rank in range(ranks))
+
+
+def wait_for_profile(programs: Programs, flags: list[str]) -> None:
+    ranks = flag_value(flags, "--tensor-parallel-size") * flag_value(
+        flags, "--pipeline-parallel-size")
+    profile_dir = programs.run_dir / "system/profile"
+    wait_until(programs, lambda: profile_files_exist(profile_dir, ranks),
+               f"the profiler files of {ranks} rank(s)", PROFILE_TIMEOUT_S)
 
 
 def make_run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> Programs:
@@ -192,11 +223,13 @@ def execute(programs: Programs, config: dict[str, Any], sources: list[str],
     wait_until(programs, lambda: all((run_dir / f"system/{source}.csv").exists()
                                      for source in sources),
                "the system samplers' files", SAMPLER_START_TIMEOUT_S)
-    start_server(programs, config["server"], config["measure"]["nccl_log"])
+    start_server(programs, config["server"], config["measure"])
     start_sampler(programs, "metrics", interval_s, port)
     wait_until(programs, lambda: has_first_sample(run_dir / "metrics/metrics.csv"),
                "the first /metrics sample", FIRST_SAMPLE_TIMEOUT_S)
     send_load(programs, config)
+    if config["measure"]["profile"]:
+        wait_for_profile(programs, config["server"].get("flags", []))
     programs.check_samplers()
     time.sleep(interval_s)  # one more sample, so the last one is after the last phase
     programs.stop("sample_metrics")
