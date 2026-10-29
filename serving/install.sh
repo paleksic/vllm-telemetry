@@ -2,20 +2,30 @@
 # Install vLLM into a venv on the pod and download the pinned model revision.
 # --dcgm also installs DCGM (the owner's exception to the no-system-install rule, for the pod).
 # --setup-dir DIR keeps the install output in DIR/install.log and records the machine in DIR.
-# Usage: serving/install.sh [--dcgm] [--setup-dir DIR]
+# --nccl-tests (needs --setup-dir) then builds NVIDIA's nccl-tests and runs all_reduce_perf on
+# the idle GPUs, into DIR/nccl_tests/; run it before any server starts.
+# Usage: serving/install.sh [--dcgm] [--setup-dir DIR] [--nccl-tests]
 set -euo pipefail
 
 source "$(dirname "$0")/runtime.env"
 
+root="$(cd "$(dirname "$0")/.." && pwd)"
+usage="usage: serving/install.sh [--dcgm] [--setup-dir DIR] [--nccl-tests]"
 dcgm=no
+nccl_tests=no
 setup=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dcgm) dcgm=yes; shift ;;
+    --nccl-tests) nccl_tests=yes; shift ;;
     --setup-dir) setup="$2"; shift 2 ;;
-    *) echo "usage: serving/install.sh [--dcgm] [--setup-dir DIR]" >&2; exit 64 ;;
+    *) echo "$usage" >&2; exit 64 ;;
   esac
 done
+if [[ "$nccl_tests" == yes && -z "$setup" ]]; then
+  echo "--nccl-tests needs --setup-dir" >&2
+  exit 64
+fi
 if [[ -n "$setup" ]]; then mkdir -p "$setup"; fi
 
 # logged FILE COMMAND...: run the command; with --setup-dir its output also goes to DIR/FILE.
@@ -113,6 +123,115 @@ capture_machine() {
   if [[ "$dcgm" == yes ]]; then capture dcgm_version.txt dcgmi --version; fi
 }
 
+nccl_budget_s=600
+
+nccl_log() {
+  printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" | tee -a "$nccl_out/run.log"
+}
+
+# nccl_step NAME OUTPUT COMMAND...: the command under what is left of the budget, appending to
+# OUTPUT; its time and exit status go to run.log. A failure sets $nccl_reason and returns 1.
+nccl_step() {
+  local name="$1" output="$2" left status=0 began
+  shift 2
+  left=$(( nccl_budget_s - ($(date +%s) - nccl_started) ))
+  if (( left <= 0 )); then
+    nccl_reason="the budget of $nccl_budget_s s ran out before $name"
+    return 1
+  fi
+  began=$(date +%s)
+  nccl_log "step: $name: $* (budget left $left s)"
+  timeout --kill-after=10 "$left" "$@" >> "$output" 2>&1 || status=$?
+  nccl_log "step: $name: exit status $status, $(( $(date +%s) - began )) s"
+  if (( status != 0 )); then
+    nccl_reason="$name failed with exit status $status (124: the budget ran out); see $output"
+    return 1
+  fi
+}
+
+# nccl_find FILE-NAME-PATTERN: the first match under the venv's nvidia/nccl.
+nccl_find() {
+  find "$venv" -path "*/nvidia/nccl/*" -name "$1" 2> /dev/null | sort | head -n 1
+}
+
+# Link nvcc's CUDA_HOME and the venv's NCCL into $nccl_home, the layout nccl-tests builds against.
+nccl_prepare() {
+  local tool nvcc_path nccl_h nccl_lib
+  for tool in nvcc git make; do
+    command -v "$tool" > /dev/null || { nccl_reason="$tool is not on PATH"; return 1; }
+  done
+  nvcc_path=$(readlink -f "$(command -v nvcc)")
+  cuda_home=$(dirname "$(dirname "$nvcc_path")")
+  nccl_h=$(nccl_find nccl.h)
+  nccl_lib=$(nccl_find 'libnccl.so.2')
+  if [[ -z "$nccl_h" || -z "$nccl_lib" ]]; then
+    nccl_reason="no nccl.h or libnccl.so.2 under nvidia/nccl in $venv"
+    return 1
+  fi
+  nccl_log "nvcc: $nvcc_path (CUDA_HOME $cuda_home); nccl.h: $nccl_h; libnccl: $nccl_lib"
+  mkdir -p "$nccl_home/include" "$nccl_home/lib" \
+    && ln -sf "$nccl_h" "$nccl_home/include/nccl.h" \
+    && ln -sf "$nccl_lib" "$nccl_home/lib/libnccl.so.2" \
+    && ln -sf libnccl.so.2 "$nccl_home/lib/libnccl.so" \
+    || { nccl_reason="cannot link NCCL into $nccl_home"; return 1; }
+}
+
+nccl_build() {
+  nccl_step clone "$nccl_out/run.log" \
+    git clone --branch master --depth 1 https://github.com/NVIDIA/nccl-tests.git "$nccl_src" \
+    || return 1
+  nccl_step source_commit "$nccl_out/source_commit.txt" git -C "$nccl_src" rev-parse HEAD \
+    || return 1
+  nccl_step build "$nccl_out/build.log" \
+    make --directory "$nccl_src" --jobs 8 CUDA_HOME="$cuda_home" NCCL_HOME="$nccl_home"
+}
+
+# nccl_counters WHEN NAME: the NVLink counters for about 2 s, stopped with SIGINT.
+nccl_counters() {
+  local run_dir="$nccl_out/nvlink_$1_$2" status=0 pid
+  "$venv/bin/python" "$root/bench/sample/sample.py" --source nvlink --run-dir "$run_dir" \
+    >> "$nccl_out/run.log" 2>&1 &
+  pid=$!
+  sleep 2
+  kill -INT "$pid"
+  wait "$pid" || status=$?
+  nccl_log "nvlink counters $1 $2: exit status $status"
+}
+
+# nccl_run NAME [VAR=VALUE...]: counters, all_reduce_perf with the extra environment, counters.
+nccl_run() {
+  local name="$1" gpus
+  shift
+  gpus=$(nvidia-smi --query-gpu=index --format=csv,noheader | wc -l)
+  nccl_counters before "$name"
+  nccl_step "all_reduce_perf ($name)" "$nccl_out/$name.txt" env \
+    LD_LIBRARY_PATH="$nccl_home/lib:${LD_LIBRARY_PATH:-}" NCCL_DEBUG=INFO \
+    NCCL_DEBUG_SUBSYS=INIT,GRAPH,ENV NCCL_DEBUG_FILE="$nccl_out/$name.nccl.log" "$@" \
+    "$nccl_src/build/all_reduce_perf" -b 8 -e 1G -f 2 -g "$gpus" || return 1
+  nccl_counters after "$name"
+}
+
+# The NCCL tests on the idle GPUs; a failure ends them, is written down, and is not fatal.
+run_nccl_tests() {
+  local work="$volume/nccl-tests-build"
+  nccl_out="$setup/nccl_tests"
+  nccl_home="$work/nccl-home"
+  nccl_src="$work/nccl-tests"
+  nccl_started=$(date +%s)
+  nccl_reason=""
+  mkdir -p "$nccl_out" "$work"
+  nccl_log "=== nccl tests start; budget $nccl_budget_s s; work dir $work"
+  if nccl_prepare && nccl_build && nccl_run default \
+      && nccl_run p2p_disabled NCCL_P2P_DISABLE=1; then
+    printf 'done=yes\nreason=both runs ended with exit status 0 in %s s\n' \
+      "$(( $(date +%s) - nccl_started ))" > "$nccl_out/result.txt"
+  else
+    printf 'done=no\nreason=%s\n' "$nccl_reason" > "$nccl_out/result.txt"
+  fi
+  nccl_log "result: $(tr '\n' ' ' < "$nccl_out/result.txt")"
+}
+
 logged install.log install_vllm
 if [[ "$dcgm" == yes ]]; then logged dcgm_install.log install_dcgm; fi
 if [[ -n "$setup" ]]; then capture_machine; fi
+if [[ "$nccl_tests" == yes ]]; then run_nccl_tests; fi
