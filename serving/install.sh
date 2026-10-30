@@ -169,8 +169,9 @@ nccl_prepare() {
     return 1
   fi
   nccl_log "nvcc: $nvcc_path (CUDA_HOME $cuda_home); nccl.h: $nccl_h; libnccl: $nccl_lib"
+  # nccl.h includes its neighbours (nccl_device.h, nccl_device/), so the whole directory is linked
   mkdir -p "$nccl_home/include" "$nccl_home/lib" \
-    && ln -sf "$nccl_h" "$nccl_home/include/nccl.h" \
+    && ln -sf "$(dirname "$nccl_h")"/* "$nccl_home/include/" \
     && ln -sf "$nccl_lib" "$nccl_home/lib/libnccl.so.2" \
     && ln -sf libnccl.so.2 "$nccl_home/lib/libnccl.so" \
     || { nccl_reason="cannot link NCCL into $nccl_home"; return 1; }
