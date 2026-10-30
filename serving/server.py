@@ -7,7 +7,8 @@ config/num_gpu_blocks.txt, metrics/metrics_at_start.txt, and once it is healthy
 config/env.json (harness, server processes, versions, machine, GPUs; a command that fails is
 recorded with its exit code and error), config/model_config.json, config/vllm_version.py.
 stop() sends SIGTERM to that pid, then writes system/after_stop_<s>s.txt: what the GPUs, /dev/shm
-and the venv's processes look like <s> seconds after the server is gone.
+and the venv's processes look like <s> seconds after the server is gone, and at the last of those
+moments also system/after_stop_<s>s.xml, the full `nvidia-smi -q -x`.
 
 Usage: python3 serving/server.py start --run-dir DIR [--port 8000] [--env KEY=VALUE ...]
            [--nccl-log] [--profiler] -- <vllm flags>
@@ -43,7 +44,9 @@ WATCHED_ENV = (
     "VLLM_USE_NCCL_SYMM_MEM", "VLLM_DISABLE_PYNCCL", "VLLM_SKIP_P2P_CHECK", "VLLM_NCCL_SO_PATH",
     "VLLM_BATCH_INVARIANT", "VLLM_WORKER_MULTIPROC_METHOD", "NCCL_DEBUG", "NCCL_DEBUG_SUBSYS",
     "NCCL_DEBUG_FILE", "NCCL_P2P_DISABLE", "NCCL_P2P_LEVEL", "NCCL_SHM_DISABLE",
-    "NCCL_CUMEM_ENABLE", "NCCL_ALGO", "NCCL_PROTO")
+    "NCCL_CUMEM_ENABLE", "NCCL_ALGO", "NCCL_PROTO", "VLLM_PP_LAYER_PARTITION",
+    "VLLM_USE_V2_MODEL_RUNNER", "VLLM_DISTRIBUTED_USE_SPLIT_GROUP", "VLLM_LOGGING_LEVEL",
+    "NCCL_NVLS_ENABLE")
 NVIDIA_SMI_QUERIES = (
     "--query-gpu=index,uuid,name,driver_version,pci.bus_id,memory.total,memory.used",
     "--query-compute-apps=pid,gpu_uuid,used_memory")
@@ -116,9 +119,9 @@ def server_argv(runtime: Mapping[str, str], port: int, flags: Sequence[str]) -> 
 
 
 def profiler_flags(run_dir: Path) -> list[str]:
-    """vLLM's torch profiler into system/profile; the server then has /start_profile."""
+    """vLLM's torch profiler into profile/traces; the server then has /start_profile."""
     return ["--profiler-config.profiler=torch",
-            f"--profiler-config.torch_profiler_dir={run_dir.resolve()}/system/profile",
+            f"--profiler-config.torch_profiler_dir={run_dir.resolve()}/profile/traces",
             "--profiler-config.ignore_frontend=true",
             "--profiler-config.torch_profiler_with_stack=false",
             "--profiler-config.max_iterations=200"]
@@ -162,10 +165,24 @@ def read_proc(pid: int, name: str) -> str:
         return ""
 
 
+def watched_env(pid: int) -> dict[str, str]:
+    """The watched variables as the process has them; <unreadable> when /proc says no."""
+    try:
+        raw = (Path("/proc") / str(pid) / "environ").read_bytes()
+    except OSError:
+        return {name: "<unreadable>" for name in WATCHED_ENV}
+    entries: dict[str, str] = {}
+    for item in raw.decode(errors="replace").split("\0"):
+        name, equals, value = item.partition("=")
+        if equals:
+            entries[name] = value
+    return {name: entries.get(name, "<unset>") for name in WATCHED_ENV}
+
+
 def process_info(pid: int) -> dict[str, Any]:
     rss = re.search(r"^VmRSS:\s+(\d+) kB", read_proc(pid, "status"), re.M)
     return {"pid": pid, "command": read_proc(pid, "cmdline").replace("\0", " ").strip(),
-            "rss_kib": int(rss[1]) if rss else None}
+            "rss_kib": int(rss[1]) if rss else None, "watched_env": watched_env(pid)}
 
 
 def parent_pids() -> dict[int, int]:
@@ -213,7 +230,18 @@ def machine_info(volume: str) -> dict[str, Any]:
             "uptime": capture(["uptime"]), "volume_df": capture(["df", "-h", volume])}
 
 
-def environment(runtime: Mapping[str, str], pid: int) -> dict[str, Any]:
+def flag_number(flags: Sequence[str], name: str) -> int | None:
+    """The number after `name` in the flags, as `--x N` or `--x=N`; None without the flag."""
+    for position, flag in enumerate(flags):
+        if flag == name and position + 1 < len(flags):
+            return int(flags[position + 1])
+        if flag.startswith(f"{name}="):
+            return int(flag.removeprefix(f"{name}="))
+    return None
+
+
+def environment(runtime: Mapping[str, str], pid: int, kv_cache: Mapping[str, Any]
+                ) -> dict[str, Any]:
     git = ["git", "-C", ROOT]
     tracked = capture([*git, "status", "--porcelain", "--untracked-files=no"])
     return {
@@ -223,6 +251,7 @@ def environment(runtime: Mapping[str, str], pid: int) -> dict[str, Any]:
             "tracked_files_modified": bool(tracked["output"].strip()),
             "command": sys.argv},
         "server": {**process_info(pid), "children": [process_info(c) for c in descendants(pid)]},
+        "kv_cache": dict(kv_cache),
         "versions": {name: package_version(runtime["venv"], name) for name in ("vllm", "torch")},
         "machine": machine_info(runtime["volume"]),
         "gpu": {"nvidia_smi": capture(["nvidia-smi"]),
@@ -238,9 +267,11 @@ def copy_for_the_record(source: Path | None, target: Path) -> None:
     shutil.copy(source, target)
 
 
-def record_environment(run_dir: Path, runtime: Mapping[str, str], pid: int) -> None:
+def record_environment(run_dir: Path, runtime: Mapping[str, str], pid: int,
+                       kv_cache: Mapping[str, Any]) -> None:
     config = run_dir / "config"
-    (config / "env.json").write_text(json.dumps(environment(runtime, pid), indent=2) + "\n")
+    (config / "env.json").write_text(
+        json.dumps(environment(runtime, pid, kv_cache), indent=2) + "\n")
     snapshot = (Path(runtime["hf_home"]) / "hub" / f"models--{runtime['model'].replace('/', '--')}"
                 / "snapshots" / runtime["revision"])
     copy_for_the_record(snapshot / "config.json", config / "model_config.json")
@@ -249,7 +280,8 @@ def record_environment(run_dir: Path, runtime: Mapping[str, str], pid: int) -> N
     copy_for_the_record(version_files[0] if version_files else None, config / "vllm_version.py")
 
 
-def record_metrics_at_start(run_dir: Path, port: int) -> None:
+def record_metrics_at_start(run_dir: Path, port: int) -> int:
+    """Save /metrics and the server's num_gpu_blocks, which is returned."""
     with urllib.request.urlopen(f"http://{HOST}:{port}/metrics", timeout=10) as response:
         metrics = response.read().decode()
     (run_dir / "metrics/metrics_at_start.txt").write_text(metrics)
@@ -258,6 +290,7 @@ def record_metrics_at_start(run_dir: Path, port: int) -> None:
         raise ServerError("no num_gpu_blocks label in vllm:cache_config_info of "
                           "metrics/metrics_at_start.txt")
     (run_dir / "config/num_gpu_blocks.txt").write_text(blocks[1] + "\n")
+    return int(blocks[1])
 
 
 def start(run_dir: Path, port: int = 8000, env: Sequence[str] = (), flags: Sequence[str] = (),
@@ -273,7 +306,7 @@ def start(run_dir: Path, port: int = 8000, env: Sequence[str] = (), flags: Seque
     if nccl_log:
         (run_dir / "logs/nccl").mkdir(exist_ok=True)
     if profiler:
-        (run_dir / "system/profile").mkdir(parents=True, exist_ok=True)
+        (run_dir / "profile/traces").mkdir(parents=True, exist_ok=True)
     (run_dir / "config/server_argv.txt").write_text("\n".join(argv) + "\n")
     (run_dir / "config/server_env.txt").write_text(server_env_text(settings, server_env))
 
@@ -286,8 +319,14 @@ def start(run_dir: Path, port: int = 8000, env: Sequence[str] = (), flags: Seque
     (run_dir / "logs/server.pid").write_text(f"{proc.pid}\n")
     wait_healthy(proc, port, health_timeout_s)
 
-    record_metrics_at_start(run_dir, port)
-    record_environment(run_dir, runtime, proc.pid)
+    blocks = record_metrics_at_start(run_dir, port)
+    expected = flag_number(flags, "--num-gpu-blocks-override")
+    kv_cache = {"expected_num_gpu_blocks": expected, "num_gpu_blocks": blocks,
+                "num_gpu_blocks_ok": None if expected is None else blocks == expected}
+    record_environment(run_dir, runtime, proc.pid, kv_cache)
+    if kv_cache["num_gpu_blocks_ok"] is False:
+        raise ServerError(f"the server has num_gpu_blocks {blocks}, "
+                          f"--num-gpu-blocks-override asked for {expected}")
 
 
 def after_stop_text(venv: str) -> str:
@@ -308,6 +347,10 @@ def record_after_stop(run_dir: Path, venv: str, seconds: Sequence[int]) -> None:
     for after_s in sorted(seconds):
         time.sleep(max(0.0, stopped + after_s - time.monotonic()))
         (run_dir / f"system/after_stop_{after_s}s.txt").write_text(after_stop_text(venv))
+    if seconds:
+        full_smi = capture(["nvidia-smi", "-q", "-x"])
+        (run_dir / f"system/after_stop_{max(seconds)}s.xml").write_text(
+            full_smi["output"] + full_smi["error"])
 
 
 def stop(run_dir: Path, after_stop: Sequence[int] = (5, 30),
@@ -340,7 +383,7 @@ def main() -> None:
     start_parser.add_argument("--nccl-log", action="store_true",
                               help="NCCL_DEBUG=INFO into logs/nccl/")
     start_parser.add_argument("--profiler", action="store_true",
-                              help="vLLM's torch profiler into system/profile/")
+                              help="vLLM's torch profiler into profile/traces/")
     start_parser.add_argument("flags", nargs="*", help="vllm serve flags, after --")
     stop_parser = commands.add_parser("stop", help="SIGTERM the server and wait for it to exit")
     stop_parser.add_argument("--run-dir", required=True, type=Path)

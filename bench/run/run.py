@@ -11,17 +11,17 @@ started with this interpreter, with stdout and stderr in <run>/logs/<name>.log. 
      server and the system samplers
   4. write summary/summary.csv and summary/VALIDATION.txt
 Whatever fails, everything started is stopped and the exit status is not 0, as for an INVALID run.
+Every step is also a line in <pod-dir>/logs/runs.log: UTC time, run name, step, outcome.
 
-A run with profile = true is for the profiler: it slows the server down, so its numbers are
-not compared with a run without it (the old harness profiled outside the measured phases).
-Make a short run with one level for a profile. The server then starts with --profiler, the load
-with --profile, and after the load the run waits for the profiler files of every rank.
+With profile = true the server starts with --profiler, but the profile is taken outside the
+measured sweep, on the same server: after the sweep all samplers stop, one short load
+(`load.py --profile`, level 64, into <run>/profile) runs, the run waits up to 180 s for the
+profiler files of every rank in <run>/profile/traces, and only then stops the server.
 
 Config keys, all required: name; [server] port, env, flags; [load] levels, per_client, warmup,
 idle_s, max_tokens, target_prompt_tokens; [measure] sources, interval_s, nccl_log, profile.
 `sources` lists any of host, nvsmi, dcgm, nvlink; metrics is always sampled. nccl_log is passed
-to `server.py start --nccl-log`, profile to `load.py --profile`. The copy of the config is the
-record of what was measured.
+to `server.py start --nccl-log`. The copy of the config is the record of what was measured.
 
 Usage: .venv/bin/python bench/run/run.py --config FILE --pod-dir results/<date>-<pod>
 """
@@ -37,6 +37,7 @@ import sys
 import time
 import tomllib
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -56,9 +57,16 @@ class RunError(Exception):
 class Programs:
     """The processes of one run, started with this interpreter and logging into <run>/logs."""
 
-    def __init__(self, run_dir: Path) -> None:
+    def __init__(self, run_dir: Path, runs_log: Path) -> None:
         self.run_dir = run_dir
+        self.runs_log = runs_log
         self.running: dict[str, subprocess.Popen[bytes]] = {}
+
+    def note(self, text: str) -> None:
+        """One line in the pod's runs.log: UTC time, run name, what happened."""
+        self.runs_log.parent.mkdir(parents=True, exist_ok=True)
+        with self.runs_log.open("a") as log:
+            log.write(f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ} {self.run_dir.name} {text}\n")
 
     def launch(self, name: str, script: str, *args: str) -> subprocess.Popen[bytes]:
         with (self.run_dir / f"logs/{name}.log").open("wb") as log:
@@ -134,22 +142,34 @@ def stop_server(programs: Programs) -> None:
         raise RunError(f"server stop exited with {status}; see logs/server_stop.log")
 
 
-def send_load(programs: Programs, config: dict[str, Any]) -> None:
-    load, run_dir = config["load"], programs.run_dir
-    profile = ["--profile"] if config["measure"]["profile"] else []
+def run_load(programs: Programs, name: str, config: dict[str, Any], run_dir: Path,
+             *load_args: str) -> None:
+    """Run load.py into `run_dir` with the given options and wait for it."""
     process = programs.launch(
-        "load", "bench/run/load.py", "--base-url", f"http://127.0.0.1:{config['server']['port']}",
+        name, "bench/run/load.py", "--base-url", f"http://127.0.0.1:{config['server']['port']}",
         "--model", served_model(), "--run-dir", str(run_dir),
-        "--levels", ",".join(str(level) for level in load["levels"]),
-        "--per-client", str(load["per_client"]), "--warmup", str(load["warmup"]),
-        "--idle-s", str(load["idle_s"]), "--max-tokens", str(load["max_tokens"]),
-        "--target-prompt-tokens", str(load["target_prompt_tokens"]), *profile)
+        "--target-prompt-tokens", str(config["load"]["target_prompt_tokens"]), *load_args)
     while process.poll() is None:
         programs.check_samplers()
         time.sleep(2)
-    status = programs.running.pop("load").returncode
+    status = programs.running.pop(name).returncode
     if status != 0:
-        raise RunError(f"load exited with {status}; see logs/load.log")
+        raise RunError(f"{name} exited with {status}; see logs/{name}.log")
+
+
+def send_load(programs: Programs, config: dict[str, Any]) -> None:
+    load = config["load"]
+    run_load(programs, "load", config, programs.run_dir,
+             "--levels", ",".join(str(level) for level in load["levels"]),
+             "--per-client", str(load["per_client"]), "--warmup", str(load["warmup"]),
+             "--idle-s", str(load["idle_s"]), "--max-tokens", str(load["max_tokens"]))
+
+
+def send_profile_load(programs: Programs, config: dict[str, Any]) -> None:
+    """A short load with the profiler on, into <run>/profile, outside the measured sweep."""
+    run_load(programs, "profile_load", config, programs.run_dir / "profile",
+             "--levels", "64", "--per-client", "2", "--warmup", "2", "--max-tokens", "64",
+             "--idle-s", "0", "--profile")
 
 
 def flag_value(flags: list[str], name: str) -> int:
@@ -171,7 +191,7 @@ def profile_files_exist(profile_dir: Path, ranks: int) -> bool:
 def wait_for_profile(programs: Programs, flags: list[str]) -> None:
     ranks = flag_value(flags, "--tensor-parallel-size") * flag_value(
         flags, "--pipeline-parallel-size")
-    profile_dir = programs.run_dir / "system/profile"
+    profile_dir = programs.run_dir / "profile/traces"
     wait_until(programs, lambda: profile_files_exist(profile_dir, ranks),
                f"the profiler files of {ranks} rank(s)", PROFILE_TIMEOUT_S)
 
@@ -183,7 +203,9 @@ def make_run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> Progra
     for folder in FOLDERS:
         (run_dir / folder).mkdir(parents=True)
     shutil.copy(config_file, run_dir / "config" / config_file.name)
-    return Programs(run_dir)
+    programs = Programs(run_dir, pod_dir / "logs/runs.log")
+    programs.note(f"start: config {config_file.name}")
+    return programs
 
 
 def wait_until(programs: Programs, ready: Callable[[], bool], what: str, timeout_s: float) -> None:
@@ -215,6 +237,21 @@ def measure_settings(config: dict[str, Any]) -> tuple[list[str], float]:
     return sources, measure["interval_s"]
 
 
+def start_and_note(programs: Programs, config: dict[str, Any]) -> None:
+    began = time.monotonic()
+    start_server(programs, config["server"], config["measure"])
+    run_dir = programs.run_dir
+    programs.note(f"server healthy after {time.monotonic() - began:.0f} s, "
+                  f"pid {(run_dir / 'logs/server.pid').read_text().strip()}, "
+                  f"num_gpu_blocks {(run_dir / 'config/num_gpu_blocks.txt').read_text().strip()}")
+
+
+def stop_system_samplers(programs: Programs, sources: list[str]) -> None:
+    for source in sources:
+        if f"sample_{source}" in programs.running:
+            programs.stop(f"sample_{source}")
+
+
 def execute(programs: Programs, config: dict[str, Any], sources: list[str],
             interval_s: float) -> None:
     run_dir, port = programs.run_dir, config["server"]["port"]
@@ -223,19 +260,23 @@ def execute(programs: Programs, config: dict[str, Any], sources: list[str],
     wait_until(programs, lambda: all((run_dir / f"system/{source}.csv").exists()
                                      for source in sources),
                "the system samplers' files", SAMPLER_START_TIMEOUT_S)
-    start_server(programs, config["server"], config["measure"])
+    start_and_note(programs, config)
     start_sampler(programs, "metrics", interval_s, port)
     wait_until(programs, lambda: has_first_sample(run_dir / "metrics/metrics.csv"),
                "the first /metrics sample", FIRST_SAMPLE_TIMEOUT_S)
     send_load(programs, config)
-    if config["measure"]["profile"]:
-        wait_for_profile(programs, config["server"].get("flags", []))
+    programs.note("load done")
     programs.check_samplers()
     time.sleep(interval_s)  # one more sample, so the last one is after the last phase
     programs.stop("sample_metrics")
+    if config["measure"]["profile"]:
+        stop_system_samplers(programs, sources)
+        send_profile_load(programs, config)
+        wait_for_profile(programs, config["server"].get("flags", []))
+        programs.note("profile captured")
     stop_server(programs)
-    for source in sources:
-        programs.stop(f"sample_{source}")
+    programs.note("server stopped")
+    stop_system_samplers(programs, sources)
 
 
 def summarize(run_dir: Path, programs: Programs) -> int:
@@ -244,6 +285,7 @@ def summarize(run_dir: Path, programs: Programs) -> int:
               "--metrics", str(metrics / "metrics.csv")]
     if programs.call("summarize", "bench/analyze/summarize.py", *shared,
                      "--out", str(summary / "summary.csv")) != 0:
+        programs.note("error: summarize failed")
         raise RunError("summarize failed; see logs/summarize.log")
     return programs.call("validate", "bench/analyze/validate.py", *shared, "--calibration",
                          str(run_dir / "config/calibration.csv"),
@@ -255,14 +297,17 @@ def run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> int:
     programs = make_run(config, config_file, pod_dir)
     try:
         execute(programs, config, sources, interval_s)
-    except BaseException:
+    except BaseException as error:
+        programs.note(f"error: {type(error).__name__}: {error}")
         if (programs.run_dir / "logs/server.pid").exists():
             programs.call("server_stop", "serving/server.py", "stop", "--run-dir",
                           str(programs.run_dir))
         raise
     finally:
         programs.kill_all()
-    return summarize(programs.run_dir, programs)
+    status = summarize(programs.run_dir, programs)
+    programs.note("VALID" if status == 0 else "INVALID")
+    return status
 
 
 def main() -> None:
