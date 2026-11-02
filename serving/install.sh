@@ -212,10 +212,22 @@ nccl_run() {
   nccl_counters after "$name"
 }
 
+# The first free suffix ("", -2, -3, ...): an earlier try on this pod keeps its folders.
+nccl_suffix() {
+  local suffix="" n=2
+  while [[ -e "$volume/nccl-tests-build$suffix" || -e "$setup/nccl_tests$suffix" ]]; do
+    suffix="-$n"
+    n=$((n + 1))
+  done
+  echo "$suffix"
+}
+
 # The NCCL tests on the idle GPUs; a failure ends them, is written down, and is not fatal.
 run_nccl_tests() {
-  local work="$volume/nccl-tests-build"
-  nccl_out="$setup/nccl_tests"
+  local suffix work
+  suffix=$(nccl_suffix)
+  work="$volume/nccl-tests-build$suffix"
+  nccl_out="$setup/nccl_tests$suffix"
   nccl_home="$work/nccl-home"
   nccl_src="$work/nccl-tests"
   nccl_started=$(date +%s)
