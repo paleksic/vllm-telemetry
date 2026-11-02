@@ -436,6 +436,8 @@ def next_row(rows: "Queue[CsvRow]", procs: Sequence[BaseProcess]) -> CsvRow:
             dead = [p for p in procs if p.exitcode not in (None, 0)]
             if dead:
                 sys.exit(f"client process exited with {dead[0].exitcode}")
+            if all(p.exitcode is not None for p in procs):  # a worker thread died with its row
+                sys.exit("every client process has ended, but rows of the level are missing")
 
 
 def post_profile(server: Server, name: str, out: Path, timeout_s: float) -> None:

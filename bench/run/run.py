@@ -218,13 +218,22 @@ def wait_until(programs: Programs, ready: Callable[[], bool], what: str, timeout
         time.sleep(0.5)
 
 
-def has_first_sample(metrics_csv: Path) -> bool:
-    """A whole /metrics row; the sampler's own rows (sampler.*) are there even when it fails."""
-    if not metrics_csv.exists():
+def has_first_sample(sampler_csv: Path) -> bool:
+    """Whether a sampler has written a real row; one whose ticks fail first ends the run.
+
+    Its own rows (sampler.*) are there even when every read fails, so they do not count.
+    """
+    if not sampler_csv.exists():
         return False
-    with metrics_csv.open(newline="") as handle:
-        return any(row["value"] is not None and not row["metric"].startswith("sampler.")
-                   for row in csv.DictReader(handle))
+    with sampler_csv.open(newline="") as handle:
+        for row in csv.DictReader(handle):
+            if row["value"] is None:  # a row still being written
+                continue
+            if row["metric"] == "sampler.tick_failed":
+                raise RunError(f"{sampler_csv.name} cannot sample: {row['value']}")
+            if not row["metric"].startswith("sampler."):
+                return True
+    return False
 
 
 def measure_settings(config: dict[str, Any]) -> tuple[list[str], float]:
@@ -257,9 +266,9 @@ def execute(programs: Programs, config: dict[str, Any], sources: list[str],
     run_dir, port = programs.run_dir, config["server"]["port"]
     for source in sources:
         start_sampler(programs, source, interval_s, port)
-    wait_until(programs, lambda: all((run_dir / f"system/{source}.csv").exists()
+    wait_until(programs, lambda: all(has_first_sample(run_dir / f"system/{source}.csv")
                                      for source in sources),
-               "the system samplers' files", SAMPLER_START_TIMEOUT_S)
+               "the first sample of every system sampler", SAMPLER_START_TIMEOUT_S)
     start_and_note(programs, config)
     start_sampler(programs, "metrics", interval_s, port)
     wait_until(programs, lambda: has_first_sample(run_dir / "metrics/metrics.csv"),
