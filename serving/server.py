@@ -147,6 +147,22 @@ def shown(name: str, value: str) -> str:
     return "<redacted>" if any(word in name for word in SECRET_WORDS) else value
 
 
+def shown_pair(pair: str) -> str:
+    key, _, value = pair.partition("=")
+    return f"{key}={shown(key, value)}"
+
+
+def shown_argv(argv: Sequence[str]) -> list[str]:
+    """argv with the value of a secret --env KEY=VALUE redacted."""
+    words = list(argv)
+    for i, word in enumerate(words):
+        if word.startswith("--env="):
+            words[i] = "--env=" + shown_pair(word.removeprefix("--env="))
+        elif i > 0 and words[i - 1] == "--env":
+            words[i] = shown_pair(word)
+    return words
+
+
 def server_env_text(settings: Mapping[str, str], seen: Mapping[str, str]) -> str:
     """What this script sets, every variable of the usual prefixes the server sees, and the
     watched ones with their value or <unset>."""
@@ -249,7 +265,7 @@ def environment(runtime: Mapping[str, str], pid: int, kv_cache: Mapping[str, Any
             "git_commit": capture([*git, "rev-parse", "HEAD"]),
             "git_status_porcelain": capture([*git, "status", "--porcelain"]),
             "tracked_files_modified": bool(tracked["output"].strip()),
-            "command": sys.argv},
+            "command": shown_argv(sys.argv)},
         "server": {**process_info(pid), "children": [process_info(c) for c in descendants(pid)]},
         "kv_cache": dict(kv_cache),
         "versions": {name: package_version(runtime["venv"], name) for name in ("vllm", "torch")},

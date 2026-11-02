@@ -44,6 +44,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 FOLDERS = ("config", "metrics", "system", "logs", "summary")
 STOP_TIMEOUT_S = 60
+SECRET_WORDS = ("TOKEN", "KEY", "SECRET", "PASSWORD")
 SYSTEM_SOURCES = ("host", "nvsmi", "dcgm", "nvlink")
 SAMPLER_START_TIMEOUT_S = 700  # dcgm: the probe, and up to 600 s for the host engine
 FIRST_SAMPLE_TIMEOUT_S = 60
@@ -52,6 +53,24 @@ PROFILE_TIMEOUT_S = 180
 
 class RunError(Exception):
     """The run cannot go on; the message says why."""
+
+
+class StopRequested(Exception):
+    """The driver got SIGTERM or SIGHUP; what it started is stopped before it exits."""
+
+
+def stop_on_signal(signum: int, _frame: object) -> None:
+    for name in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(name, signal.SIG_IGN)  # a second signal must not cut the cleanup short
+    raise StopRequested(f"stopped by {signal.Signals(signum).name}")
+
+
+def refuse_secrets(server: dict[str, Any]) -> None:
+    """The config is copied into the run, so a secret has to come from the environment."""
+    names = [pair.partition("=")[0] for pair in server["env"]]
+    secrets = [name for name in names if any(word in name.upper() for word in SECRET_WORDS)]
+    if secrets:
+        raise RunError(f"[server] env sets {secrets}; export secrets in the shell instead")
 
 
 class Programs:
@@ -303,6 +322,7 @@ def summarize(run_dir: Path, programs: Programs) -> int:
 
 def run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> int:
     sources, interval_s = measure_settings(config)
+    refuse_secrets(config["server"])
     programs = make_run(config, config_file, pod_dir)
     try:
         execute(programs, config, sources, interval_s)
@@ -326,11 +346,13 @@ def main() -> None:
     args = parser.parse_args()
     with args.config.open("rb") as handle:
         config = tomllib.load(handle)
+    for name in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(name, stop_on_signal)
     try:
         status = run(config, args.config, args.pod_dir)
     except KeyError as error:
         sys.exit(f"error: missing config key {error}")
-    except RunError as error:
+    except (RunError, StopRequested) as error:
         sys.exit(f"error: {error}")
     print("VALID" if status == 0 else f"INVALID; see {args.pod_dir}/runs/{config['name']}/summary")
     sys.exit(status)
