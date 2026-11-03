@@ -50,17 +50,18 @@ def read_anchors(path: Path) -> dict[str, str]:
 def read_series(path: Path) -> Series:
     """metric -> sorted (wall_ts, value); label sets merge per poll: gauges max, counters sum."""
     merged: dict[tuple[str, float], float] = {}
-    for row in read_rows(path):
-        metric = row["metric"]
-        if metric not in GAUGES and metric not in (PREEMPTIONS, GENERATED):
-            continue
-        key, value = (metric, float(row["wall_ts"])), float(row["value"])
-        if key not in merged:
-            merged[key] = value
-        elif metric in GAUGES:
-            merged[key] = max(merged[key], value)
-        else:
-            merged[key] += value
+    with path.open(newline="") as handle:  # row by row: metrics.csv grows with the run
+        for row in csv.DictReader(line for line in handle if not line.startswith("#")):
+            metric = row["metric"]
+            if metric not in GAUGES and metric not in (PREEMPTIONS, GENERATED):
+                continue
+            key, value = (metric, float(row["wall_ts"])), float(row["value"])
+            if key not in merged:
+                merged[key] = value
+            elif metric in GAUGES:
+                merged[key] = max(merged[key], value)
+            else:
+                merged[key] += value
     series: Series = {metric: [] for metric in (*GAUGES, PREEMPTIONS, GENERATED)}
     for (metric, wall_ts), value in sorted(merged.items()):
         series[metric].append((wall_ts, value))
