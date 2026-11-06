@@ -73,6 +73,40 @@ def check_prompt(rows: Sequence[Row], target: int) -> list[str]:
     return [f"FAIL: prompt_tokens is {', '.join(seen)} in requests.csv, target {target}"]
 
 
+def expected_per_level(header: dict[str, str]) -> dict[str, tuple[int, int]] | None:
+    """level -> (warm-up, measured) rows the client planned, from the requests.csv header."""
+    try:
+        levels = header["levels"].split(",")
+        warmup = int(header["warmup_per_level"].split()[0])
+        per_client = header.get("measured_per_client", "").strip()
+        per_level = header.get("measured_per_level", "").strip()
+    except (KeyError, ValueError, IndexError):
+        return None
+    if per_client:
+        return {level: (warmup, int(level) * int(per_client)) for level in levels}
+    if per_level:
+        return {level: (warmup, int(per_level)) for level in levels}
+    return None
+
+
+def check_counts(rows: Sequence[Row], header: dict[str, str]) -> list[str]:
+    """Every planned request is in requests.csv, once."""
+    expected = expected_per_level(header)
+    if expected is None:
+        return ["FAIL: requests.csv header does not say how many requests each level plans"]
+    fails: list[str] = []
+    for level, (warmup, measured) in expected.items():
+        found = [row["warmup"] for row in rows if row["level"] == level]
+        got = (found.count("1"), found.count("0"))
+        if got != (warmup, measured):
+            fails.append(f"FAIL: C={level}: {got[0]} warm-up and {got[1]} measured requests, "
+                         f"planned {warmup} and {measured}")
+    ids = [row["request_id"] for row in rows]
+    if len(set(ids)) != len(ids):
+        fails.append(f"FAIL: requests.csv has {len(ids) - len(set(ids))} repeated request_id")
+    return fails
+
+
 def mean_in_flight(rows: Sequence[Row]) -> float | None:
     """Time-weighted requests in flight over the steady window of one level; None if empty.
 
@@ -141,6 +175,7 @@ def main() -> None:
     phases = read_rows(args.phases)
 
     fails = check_http("calibration.csv", calibration) + check_http("requests.csv", requests)
+    fails += check_counts(requests, header)
     fails += check_finish(requests, int(found.group(1)))
     fails += check_prompt(requests, int(header["target_prompt_tokens"]))
     load_fails, notes = check_client_load(requests, args.max_client_shortfall)
