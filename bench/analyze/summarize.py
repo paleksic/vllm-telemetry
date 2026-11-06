@@ -119,8 +119,9 @@ def summarize_level(level: str, requests: Sequence[Row], phases: Sequence[Row],
         return f"{max(values):.{digits}f}" if values else ""
 
     before = [v for t, v in series[PREEMPTIONS] if t < load_start]
-    through = [v for t, v in series[PREEMPTIONS] if t <= idle_end]
-    preemptions = f"{through[-1] - before[-1]:.0f}" if before and through else ""
+    inside = [v for t, v in series[PREEMPTIONS] if load_start <= t <= idle_end]
+    # a delta needs a sample on each side; with none inside, the count is unknown, not zero
+    preemptions = f"{inside[-1] - before[-1]:.0f}" if before and inside else ""
 
     ttft = [float(r["ttft_ms"]) for r in steady]
     tpot = tpot_ms(steady)
