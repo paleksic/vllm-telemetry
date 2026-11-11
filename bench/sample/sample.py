@@ -463,9 +463,9 @@ def nvlink_source() -> Source:
                 "nvlink_crc_data_errors": pynvml.NVML_FI_DEV_NVLINK_CRC_DATA_ERROR_COUNT_TOTAL,
                 "nvlink_replay_errors": pynvml.NVML_FI_DEV_NVLINK_REPLAY_ERROR_COUNT_TOTAL,
                 "nvlink_recovery_errors": pynvml.NVML_FI_DEV_NVLINK_RECOVERY_ERROR_COUNT_TOTAL,
-                "nvlink_ecc_data_errors": pynvml.NVML_FI_DEV_NVLINK_ECC_DATA_ERROR_COUNT_TOTAL,
-                "pcie_replay_count": pynvml.NVML_FI_DEV_PCIE_REPLAY_COUNTER,
-                "pcie_replay_rollover_count": pynvml.NVML_FI_DEV_PCIE_REPLAY_ROLLOVER_COUNTER}
+                "nvlink_ecc_data_errors": pynvml.NVML_FI_DEV_NVLINK_ECC_DATA_ERROR_COUNT_TOTAL}
+    per_gpu = {"pcie_replay_count": pynvml.NVML_FI_DEV_PCIE_REPLAY_COUNTER,
+               "pcie_replay_rollover_count": pynvml.NVML_FI_DEV_PCIE_REPLAY_ROLLOVER_COUNTER}
 
     def read_fields(wall_ts: float, device: pynvml.c_nvmlDevice_t, names: Sequence[str],
                     requests: Sequence[int | tuple[int, int]],
@@ -515,6 +515,9 @@ def nvlink_source() -> Source:
             rows += read_fields(wall_ts, device, list(throughput),
                                 [(field, ALL_LINKS) for field in throughput.values()],
                                 {"gpu": gpu, "link": "all"})
+            # PCIe replays belong to the device, not to an NVLink
+            rows += read_fields(wall_ts, device, list(per_gpu), list(per_gpu.values()),
+                                {"gpu": gpu})
         return rows
 
     return read
