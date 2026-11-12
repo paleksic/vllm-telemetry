@@ -246,7 +246,7 @@ def has_first_sample(sampler_csv: Path) -> bool:
         return False
     with sampler_csv.open(newline="") as handle:
         for row in csv.DictReader(handle):
-            if row["value"] is None:  # a row still being written
+            if not row["value"]:  # a row still being written, or a read NVML refused
                 continue
             if row["metric"] == "sampler.tick_failed":
                 raise RunError(f"{sampler_csv.name} cannot sample: {row['value']}")
@@ -262,7 +262,12 @@ def measure_settings(config: dict[str, Any]) -> tuple[list[str], float]:
     if unknown:
         raise RunError(f"unknown sources {unknown}; use any of {list(SYSTEM_SOURCES)} "
                        "(metrics is always sampled)")
-    return sources, measure["interval_s"]
+    if len(set(sources)) != len(sources):
+        raise RunError(f"sources {sources} name a source twice")
+    interval_s: float = measure["interval_s"]
+    if not interval_s > 0:
+        raise RunError(f"interval_s is {interval_s}; it must be above 0")
+    return sources, interval_s
 
 
 def start_and_note(programs: Programs, config: dict[str, Any]) -> None:
