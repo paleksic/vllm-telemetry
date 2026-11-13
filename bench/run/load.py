@@ -408,9 +408,9 @@ def run_level(plan: LevelPlan, requests: CsvFile, processes: CsvFile) -> tuple[f
         )
         for index, first in enumerate(first_workers)
     ]
-    for proc in procs:
-        proc.start()
     try:
+        for proc in procs:
+            proc.start()
         ready.wait(START_TIMEOUT_S)
         t_go = time.monotonic()
         go.set()
@@ -422,7 +422,9 @@ def run_level(plan: LevelPlan, requests: CsvFile, processes: CsvFile) -> tuple[f
             proc.join()
     except BaseException:
         for proc in procs:
-            proc.terminate()
+            if proc.pid is not None:  # it was started
+                proc.terminate()
+                proc.join()
         raise
     record_processes(processes, plan.level, t_go, process_reports, procs)
     return t_go, end
