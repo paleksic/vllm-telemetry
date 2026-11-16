@@ -27,12 +27,13 @@ import math
 import multiprocessing
 import os
 import queue
+import socket
 import statistics
 import sys
 import threading
 import time
 import urllib.parse
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from multiprocessing.process import BaseProcess
@@ -197,7 +198,8 @@ def make_prompt(rid: str, filler_words: int) -> str:
 def stream_chat(server: Server, prompt: str, max_tokens: int) -> Result:
     """One streaming chat request. Never raises: a failure goes into Result.error.
 
-    Tokens come from the server's usage chunk; stream chunks only give timestamps.
+    Tokens come from the server's usage chunk; stream chunks only give timestamps. The request
+    ends with an error once server.timeout_s has passed since the send.
     """
     body = {"model": server.model, "messages": [{"role": "user", "content": prompt}],
             "max_tokens": max_tokens, "temperature": 0, "ignore_eos": True, "stream": True,
@@ -210,6 +212,7 @@ def stream_chat(server: Server, prompt: str, max_tokens: int) -> Result:
         result.t_send = time.monotonic()
         connection.request("POST", server.path + "/v1/chat/completions", json.dumps(body),
                            {"Content-Type": "application/json", "Accept": "text/event-stream"})
+        sock: socket.socket = connection.sock
         response = connection.getresponse()
         result.http_status = response.status
         if response.status != 200:
@@ -217,7 +220,8 @@ def stream_chat(server: Server, prompt: str, max_tokens: int) -> Result:
             result.t_end = time.monotonic()
             errors.append(f"HTTP {response.status}: {text}")
         else:
-            read_stream(response, result, errors)
+            deadline = result.t_send + server.timeout_s
+            read_stream(sse_events(response, sock, deadline), result, errors)
     except Exception as exc:  # recorded per request; the level goes on
         result.t_end = time.monotonic()
         errors.append(f"{type(exc).__name__}: {exc}")
@@ -227,19 +231,45 @@ def stream_chat(server: Server, prompt: str, max_tokens: int) -> Result:
     return result
 
 
-def read_stream(response: http.client.HTTPResponse, result: Result, errors: list[str]) -> None:
-    """Read the event stream; t_end is the time of `data: [DONE]`, or of the end of the stream."""
+def time_left(deadline: float) -> float:
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise TimeoutError("the request ran past --timeout-s")
+    return left
+
+
+def sse_events(response: http.client.HTTPResponse, sock: socket.socket,
+               deadline: float) -> Iterator[tuple[float, str]]:
+    """(time of its last data line, data) of every event of a server-sent event stream.
+
+    A field runs to the first colon and one space after it is dropped; data lines join with
+    newlines until a blank line; a line that starts with a colon is a comment.
+    """
+    data: list[str] = []
+    at = 0.0
     while True:
-        raw = response.readline()
-        now = time.monotonic()
+        sock.settimeout(time_left(deadline))
+        try:
+            raw = response.readline()
+        except TimeoutError:  # the socket waits only for what is left of the deadline
+            raise TimeoutError("the request ran past --timeout-s") from None
         if not raw:
-            result.t_end = now
-            errors.append("stream ended without data: [DONE]")
             return
-        line = raw.decode(errors="replace").strip()
-        if not line.startswith("data: "):
-            continue
-        data = line.removeprefix("data: ")
+        line = raw.decode(errors="replace").rstrip("\r\n")
+        if not line:
+            if data:
+                yield at, "\n".join(data)
+            data = []
+        elif not line.startswith(":"):
+            name, _, value = line.partition(":")
+            if name == "data":
+                data.append(value.removeprefix(" "))
+                at = time.monotonic()
+
+
+def read_stream(events: Iterator[tuple[float, str]], result: Result, errors: list[str]) -> None:
+    """Read the events; t_end is the time of `data: [DONE]`, or of the end of the stream."""
+    for now, data in events:
         if data == "[DONE]":
             result.t_end = now
             break
@@ -259,6 +289,10 @@ def read_stream(response: http.client.HTTPResponse, result: Result, errors: list
                 result.reasoning_chunks += 1
             if choice.get("finish_reason") is not None:
                 result.finish_reason = choice["finish_reason"]
+    else:
+        result.t_end = time.monotonic()
+        errors.append("stream ended without data: [DONE]")
+        return
     if result.completion_tokens is None:
         errors.append("no usage chunk in stream")
 
@@ -472,7 +506,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-tokens", type=int, default=256)
     parser.add_argument("--target-prompt-tokens", type=int, default=512)
     parser.add_argument("--timeout-s", type=float, default=600.0,
-                        help="per-request socket timeout")
+                        help="per request, from the send to the end of its stream")
     parser.add_argument("--profile", action="store_true",
                         help="profile the server from before the first level to after the last")
     return parser.parse_args()
