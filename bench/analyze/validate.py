@@ -1,4 +1,4 @@
-"""Say whether one run's numbers are valid: five checks, VALID or INVALID plus the reasons.
+"""Say whether one run's numbers are valid: six checks, VALID or INVALID plus the reasons.
 
 1. every request in calibration.csv and requests.csv has http_status 200 and no error;
 2. every measured request (warmup 0) has finish_reason length and completion_tokens equal
@@ -6,13 +6,15 @@
 3. prompt_tokens is the same for every request and equals the target the client asked for;
 4. per level, the client kept C requests in flight: the time-weighted mean over the steady
    window is at least (1 - --max-client-shortfall) x C (the mean is reported either way);
-5. metrics.csv covers the run: first sample before the first phase, last after the last.
+5. metrics.csv covers the run: first sample before the first phase, last after the last;
+6. every successful measured request has t_first_content and t_last_content, and no
+   reasoning chunk: thinking is off, so one means the chat template did not obey.
 
 What the client asked for is read from the requests.csv header ('# request: max_tokens=...',
-'# target_prompt_tokens: ...'). Exit code 0 for VALID, 1 for INVALID.
+'# target_prompt_tokens: ...'). The files are read from metrics/ and config/ of a run
+directory, or from its top for an old flat run. Exit code 0 for VALID, 1 for INVALID.
 
-Usage: python3 bench/analyze/validate.py --requests R --calibration C --phases P
-           --metrics M --out O [--max-client-shortfall 0.01]
+Usage: python3 bench/analyze/validate.py --run-dir DIR --out O [--max-client-shortfall 0.01]
 """
 
 import argparse
@@ -25,6 +27,12 @@ from pathlib import Path
 Row = Mapping[str, str]
 
 MIN_WINDOW_S = 10.0
+
+
+def run_file(run_dir: Path, folder: str, name: str) -> Path:
+    """A file in its folder of a run directory, or at the top of an old flat run."""
+    grouped = run_dir / folder / name
+    return grouped if grouped.exists() else run_dir / name
 
 
 def read_rows(path: Path) -> list[dict[str, str]]:
@@ -64,6 +72,20 @@ def check_finish(rows: Sequence[Row], max_tokens: int) -> list[str]:
     return [f"FAIL: {len(bad)} of {len(measured)} measured requests do not end by length at "
             f"max_tokens={max_tokens}, first {first['request_id']} finish_reason "
             f"{first['finish_reason']} completion_tokens {first['completion_tokens']}"]
+
+
+def check_content(rows: Sequence[Row]) -> list[str]:
+    measured = [r for r in rows if r["warmup"] == "0" and r["http_status"] == "200"
+                and not r["error"]]
+    bad = [r for r in measured if not r["t_first_content"] or not r["t_last_content"]
+           or int(r["reasoning_chunks"] or 0) > 0]
+    if not bad:
+        return []
+    first = bad[0]
+    return [f"FAIL: {len(bad)} of {len(measured)} successful measured requests lack content "
+            f"times or have reasoning chunks, first {first['request_id']} t_first_content "
+            f"'{first['t_first_content']}' t_last_content '{first['t_last_content']}' "
+            f"reasoning_chunks {first['reasoning_chunks']}"]
 
 
 def check_prompt(rows: Sequence[Row], target: int) -> list[str]:
@@ -161,25 +183,26 @@ def check_metrics_cover(metrics: Path, phases: Sequence[Row]) -> list[str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Are one run's numbers valid?")
-    for name in ("requests", "calibration", "phases", "metrics", "out"):
-        parser.add_argument(f"--{name}", required=True, type=Path)
+    parser.add_argument("--run-dir", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--max-client-shortfall", type=float, default=0.01)
     args = parser.parse_args()
 
-    header = read_header(args.requests)
+    run_dir: Path = args.run_dir
+    header = read_header(run_file(run_dir, "metrics", "requests.csv"))
     found = re.search(r"max_tokens=(\d+)", header.get("request", ""))
     if not found:
         sys.exit("requests.csv header has no '# request: max_tokens=...' line")
-    requests = read_rows(args.requests)
-    calibration = read_rows(args.calibration)
-    phases = read_rows(args.phases)
+    requests = read_rows(run_file(run_dir, "metrics", "requests.csv"))
+    calibration = read_rows(run_file(run_dir, "config", "calibration.csv"))
+    phases = read_rows(run_file(run_dir, "metrics", "phases.csv"))
 
     fails = check_http("calibration.csv", calibration) + check_http("requests.csv", requests)
     fails += check_counts(requests, header)
-    fails += check_finish(requests, int(found.group(1)))
+    fails += check_finish(requests, int(found.group(1))) + check_content(requests)
     fails += check_prompt(requests, int(header["target_prompt_tokens"]))
     load_fails, notes = check_client_load(requests, args.max_client_shortfall)
-    fails += load_fails + check_metrics_cover(args.metrics, phases)
+    fails += load_fails + check_metrics_cover(run_file(run_dir, "metrics", "metrics.csv"), phases)
 
     lines = ["INVALID" if fails else "VALID", *fails, *notes]
     text = "\n".join(lines) + "\n"
