@@ -28,6 +28,7 @@ Usage: .venv/bin/python bench/run/run.py --config FILE --pod-dir results/<date>-
 
 import argparse
 import csv
+import gzip
 import os
 import re
 import shutil
@@ -36,6 +37,7 @@ import subprocess
 import sys
 import time
 import tomllib
+import zlib
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -191,27 +193,42 @@ def send_profile_load(programs: Programs, config: dict[str, Any]) -> None:
              "--idle-s", "0", "--profile")
 
 
-def flag_value(flags: list[str], name: str) -> int:
-    """The number after `name` in the server flags, as `--x N` or `--x=N`; 1 without the flag."""
+def flag_value(flags: list[str], *names: str) -> int:
+    """The number after any of `names` in the server flags, as `-x N` or `-x=N`; 1 without."""
     for position, flag in enumerate(flags):
-        if flag == name and position + 1 < len(flags):
+        name, equals, value = flag.partition("=")
+        if name not in names:
+            continue
+        if equals:
+            return int(value)
+        if position + 1 < len(flags):
             return int(flags[position + 1])
-        if flag.startswith(f"{name}="):
-            return int(flag.removeprefix(f"{name}="))
     return 1
 
 
-def profile_files_exist(profile_dir: Path, ranks: int) -> bool:
-    return all((profile_dir / f"profiler_out_{rank}.txt").exists()
-               and any(profile_dir.glob(f"rank{rank}.*.pt.trace.json.gz"))
-               for rank in range(ranks))
+def gzip_complete(path: Path) -> bool:
+    """Whether a gzip file reads to its end; one still being written does not."""
+    try:
+        with gzip.open(path) as handle:
+            while handle.read(1 << 20):
+                pass
+    except (OSError, EOFError, zlib.error):
+        return False
+    return True
+
+
+def rank_profiled(profile_dir: Path, rank: int) -> bool:
+    summary = profile_dir / f"profiler_out_{rank}.txt"
+    return (summary.is_file() and summary.stat().st_size > 0
+            and any(gzip_complete(trace)
+                    for trace in profile_dir.glob(f"rank{rank}.*.pt.trace.json.gz")))
 
 
 def wait_for_profile(programs: Programs, flags: list[str]) -> None:
-    ranks = flag_value(flags, "--tensor-parallel-size") * flag_value(
-        flags, "--pipeline-parallel-size")
+    ranks = (flag_value(flags, "--tensor-parallel-size", "-tp")
+             * flag_value(flags, "--pipeline-parallel-size", "-pp"))
     profile_dir = programs.run_dir / "profile/traces"
-    wait_until(programs, lambda: profile_files_exist(profile_dir, ranks),
+    wait_until(programs, lambda: all(rank_profiled(profile_dir, rank) for rank in range(ranks)),
                f"the profiler files of {ranks} rank(s)", PROFILE_TIMEOUT_S)
 
 
@@ -313,16 +330,19 @@ def execute(programs: Programs, config: dict[str, Any], sources: list[str],
 
 
 def summarize(run_dir: Path, programs: Programs) -> int:
-    metrics, summary = run_dir / "metrics", run_dir / "summary"
-    shared = ["--requests", str(metrics / "requests.csv"), "--phases", str(metrics / "phases.csv"),
-              "--metrics", str(metrics / "metrics.csv")]
-    if programs.call("summarize", "bench/analyze/summarize.py", *shared,
+    summary = run_dir / "summary"
+    if programs.call("summarize", "bench/analyze/summarize.py", "--run-dir", str(run_dir),
                      "--out", str(summary / "summary.csv")) != 0:
         programs.note("error: summarize failed")
         raise RunError("summarize failed; see logs/summarize.log")
-    return programs.call("validate", "bench/analyze/validate.py", *shared, "--calibration",
-                         str(run_dir / "config/calibration.csv"),
+    return programs.call("validate", "bench/analyze/validate.py", "--run-dir", str(run_dir),
                          "--out", str(summary / "VALIDATION.txt"))
+
+
+def stop_server_after_error(programs: Programs) -> None:
+    if (programs.run_dir / "logs/server.pid").exists():
+        programs.call("server_stop", "serving/server.py", "stop", "--run-dir",
+                      str(programs.run_dir))
 
 
 def run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> int:
@@ -332,10 +352,10 @@ def run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> int:
     try:
         execute(programs, config, sources, interval_s)
     except BaseException as error:
-        programs.note(f"error: {type(error).__name__}: {error}")
-        if (programs.run_dir / "logs/server.pid").exists():
-            programs.call("server_stop", "serving/server.py", "stop", "--run-dir",
-                          str(programs.run_dir))
+        try:
+            programs.note(f"error: {type(error).__name__}: {error}")
+        finally:  # a full disk must not leave the server running
+            stop_server_after_error(programs)
         raise
     finally:
         programs.kill_all()
