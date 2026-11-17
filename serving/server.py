@@ -21,6 +21,7 @@ import os
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -37,6 +38,7 @@ STOP_TIMEOUT_S = 60
 COMMAND_TIMEOUT_S = 60
 ENV_PREFIXES = ("NCCL_", "VLLM_", "CUDA_", "HF_", "TORCH_", "PYTORCH_")
 SECRET_WORDS = ("TOKEN", "KEY", "SECRET", "PASSWORD")
+URL_CREDENTIALS = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*://)[^/?#\s]*@")
 # the variables that change how the all-reduce and NCCL behave: recorded even when unset
 WATCHED_ENV = (
     "VLLM_ALLREDUCE_USE_FLASHINFER", "VLLM_ALLREDUCE_USE_SYMM_MEM",
@@ -77,6 +79,14 @@ def has_exited(pid: int) -> bool:
     except ProcessLookupError:
         return True
     return False
+
+
+def port_taken(port: int) -> bool:
+    try:
+        with socket.create_connection((HOST, port), timeout=2):
+            return True
+    except OSError:
+        return False
 
 
 def is_healthy(port: int) -> bool:
@@ -143,8 +153,11 @@ def server_settings(runtime: Mapping[str, str], run_dir: Path, env: Sequence[str
 
 
 def shown(name: str, value: str) -> str:
-    """The value to record; a secret such as HF_TOKEN is never written."""
-    return "<redacted>" if any(word in name for word in SECRET_WORDS) else value
+    """The value to record; a secret such as HF_TOKEN, or the user and password of a URL in
+    any value, is never written."""
+    if any(word in name for word in SECRET_WORDS):
+        return "<redacted>"
+    return URL_CREDENTIALS.sub(r"\1<redacted>@", value)
 
 
 def shown_pair(pair: str) -> str:
@@ -192,7 +205,7 @@ def watched_env(pid: int) -> dict[str, str]:
         name, equals, value = item.partition("=")
         if equals:
             entries[name] = value
-    return {name: entries.get(name, "<unset>") for name in WATCHED_ENV}
+    return {name: shown(name, entries.get(name, "<unset>")) for name in WATCHED_ENV}
 
 
 def process_info(pid: int) -> dict[str, Any]:
@@ -312,6 +325,8 @@ def record_metrics_at_start(run_dir: Path, port: int) -> int:
 def start(run_dir: Path, port: int = 8000, env: Sequence[str] = (), flags: Sequence[str] = (),
           nccl_log: bool = False, profiler: bool = False,
           health_timeout_s: float = HEALTH_TIMEOUT_S) -> None:
+    if port_taken(port):
+        raise ServerError(f"port {port} is taken: something already answers on {HOST}:{port}")
     runtime = read_runtime()
     argv = server_argv(runtime, port, [*profiler_flags(run_dir), *flags] if profiler else flags)
     settings = server_settings(runtime, run_dir, env, nccl_log)
