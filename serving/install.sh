@@ -187,14 +187,19 @@ nccl_build() {
     make --directory "$nccl_src" --jobs 8 CUDA_HOME="$cuda_home" NCCL_HOME="$nccl_home"
 }
 
-# nccl_counters WHEN NAME: the NVLink counters for about 2 s, stopped with SIGINT.
+# nccl_counters WHEN NAME: the NVLink counters for about 2 s, stopped with SIGTERM; a sampler
+# still running when the budget runs out gets SIGKILL.
 nccl_counters() {
   local run_dir="$nccl_out/nvlink_$1_$2" status=0 pid
   "$venv/bin/python" "$root/bench/sample/sample.py" --source nvlink --run-dir "$run_dir" \
     >> "$nccl_out/run.log" 2>&1 &
   pid=$!
   sleep 2
-  kill -INT "$pid"
+  kill -TERM "$pid"
+  while kill -0 "$pid" 2> /dev/null && (( $(date +%s) < nccl_started + nccl_budget_s )); do
+    sleep 1
+  done
+  kill -KILL "$pid" 2> /dev/null || true
   wait "$pid" || status=$?
   nccl_log "nvlink counters $1 $2: exit status $status"
 }
