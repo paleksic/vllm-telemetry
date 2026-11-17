@@ -37,7 +37,8 @@ Source = Callable[[], list[Row]]
 
 PROC = Path("/proc")
 CGROUP_ROOT = Path("/sys/fs/cgroup")
-SAMPLE_LINE = re.compile(r"([^\s{]+)(?:\{(.*)\})?\s+(\S+)")
+# name, labels (quoted values may hold } and "), value; a timestamp or exemplar after it is dropped
+SAMPLE_LINE = re.compile(r'([^\s{]+)(?:\{((?:[^"}]|"(?:[^"\\]|\\.)*")*)\})?\s+(\S+)')
 HELP_FIELD_LINE = re.compile(r'^"[\w.]+"(?: or "[\w.]+")*\s*$')
 MEMINFO_KEYS = ("MemTotal", "MemFree", "MemAvailable")
 VMSTAT_KEYS = ("pswpin", "pswpout")
@@ -570,21 +571,27 @@ def run_loop(read: Source, out: Path, interval_s: float, phases: Path) -> None:
         writer = csv.writer(handle)
         writer.writerow(["wall_ts", "metric", "labels", "value"])
         writer.writerow(edge_row("start", None, None))
+
+        def write_edges(seen: int) -> int:
+            """An extra tick and an edge row for every phase that ended since the last look."""
+            for row in read_phase_rows(phases)[seen:]:
+                seen += 1
+                late_s = time.time() - float(row["wall_end_unix"])
+                writer.writerows(tick(read))
+                writer.writerow(edge_row(row["phase"], row["level"], late_s))
+            handle.flush()
+            return seen
+
         seen = 0
         next_tick = time.monotonic()
         try:
             while not stop.is_set():
                 writer.writerows(tick(read))
-                handle.flush()
+                seen = write_edges(seen)  # also when the tick ran late and no wait follows
                 next_tick += interval_s
                 while not stop.is_set() and time.monotonic() < next_tick:
-                    for row in read_phase_rows(phases)[seen:]:
-                        seen += 1
-                        late_s = time.time() - float(row["wall_end_unix"])
-                        writer.writerows(tick(read))
-                        writer.writerow(edge_row(row["phase"], row["level"], late_s))
-                        handle.flush()
                     stop.wait(min(PHASE_POLL_S, max(0.0, next_tick - time.monotonic())))
+                    seen = write_edges(seen)
         except SourceEnded as error:
             if not stop.is_set():
                 sys.exit(str(error))
