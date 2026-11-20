@@ -10,9 +10,10 @@ nearest-rank percentiles over steady requests (TPOT also over all, suffix _all).
 Server side: agg_tok_s sums, over the series (label sets) of vllm:generation_tokens_total,
 the delta between the first and last poll inside the steady window, over the time between
 them; it is empty if a series resets, appears or vanishes there, or is not a finite number.
-Peaks cover the load phase. num_preemptions_delta runs from the last sample between the
+Peaks cover the load phase; with several engines, running and waiting add up per poll and
+KV cache usage is the highest. num_preemptions_delta runs from the last sample between the
 previous load phase and this one to the last sample of this level's idle phase, where no
-load runs; without either sample it is empty.
+load runs; without either sample, or if it would be negative, it is empty.
 
 The files are read from metrics/ of a run directory, or from its top for an old flat run.
 
@@ -29,7 +30,8 @@ from pathlib import Path
 Row = Mapping[str, str]
 Series = dict[str, list[tuple[float, float]]]
 
-GAUGES = ("vllm:kv_cache_usage_perc", "vllm:num_requests_waiting", "vllm:num_requests_running")
+KV_CACHE = "vllm:kv_cache_usage_perc"
+GAUGES = (KV_CACHE, "vllm:num_requests_waiting", "vllm:num_requests_running")
 PREEMPTIONS = "vllm:num_preemptions_total"
 GENERATED = "vllm:generation_tokens_total"
 MIN_STEADY = 8
@@ -60,7 +62,8 @@ def run_file(run_dir: Path, name: str) -> Path:
 
 def read_series(path: Path) -> tuple[Series, Series]:
     """Sorted (wall_ts, value) samples: per metric for the gauges and preemptions, with label
-    sets merged per poll (gauges max, counters sum), and per label set for generated tokens."""
+    sets (engines) merged per poll, KV cache usage by max and the others by sum, and per label
+    set for generated tokens."""
     merged: dict[tuple[str, float], float] = {}
     generated: Series = {}
     with path.open(newline="") as handle:  # row by row: metrics.csv grows with the run
@@ -73,7 +76,7 @@ def read_series(path: Path) -> tuple[Series, Series]:
             key, value = (metric, wall_ts), float(row["value"])
             if key not in merged:
                 merged[key] = value
-            elif metric in GAUGES:
+            elif metric == KV_CACHE:
                 merged[key] = max(merged[key], value)
             else:
                 merged[key] += value
@@ -142,18 +145,35 @@ def preemptions_delta(samples: Sequence[tuple[float, float]], phases: Sequence[R
     load_start, load_end = float(load["wall_start_unix"]), float(load["wall_end_unix"])
     before = [v for t, v in samples if after_previous < t < load_start]
     after = [v for t, v in samples if load_end <= t <= idle_end]
-    return f"{after[-1] - before[-1]:.0f}" if before and after else ""
+    if not before or not after or after[-1] < before[-1]:  # a drop means a reset, not a count
+        return ""
+    return f"{after[-1] - before[-1]:.0f}"
+
+
+def successful_measured(rows: Sequence[Row]) -> list[Row]:
+    return [r for r in rows if r["warmup"] == "0" and r["http_status"] == "200"
+            and not r["error"] and r["ttft_ms"] and r["completion_tokens"]]
+
+
+def last_dispatch(rows: Sequence[Row]) -> float:
+    return max(float(r["t_send"]) for r in rows if r["t_send"])
+
+
+def steady_requests(requests: Sequence[Row], level: str) -> list[Row]:
+    """The successful measured requests of a level sent after its first round (seq >= C, when
+    all C clients start at once) that ended by its last dispatch."""
+    rows = [r for r in requests if r["level"] == level]
+    t_last = last_dispatch(rows)
+    return [r for r in successful_measured(rows)
+            if int(r["seq"]) >= int(level) and float(r["t_end"]) <= t_last]
 
 
 def summarize_level(level: str, requests: Sequence[Row], phases: Sequence[Row],
                     series: Series, generated: Series, to_wall: Callable[[float], float],
                     ) -> tuple[dict[str, str], str | None]:
     rows = [r for r in requests if r["level"] == level]
-    t_last = max(float(r["t_send"]) for r in rows if r["t_send"])
-    successful_measured = [r for r in rows if r["warmup"] == "0" and r["http_status"] == "200"
-                           and not r["error"] and r["ttft_ms"] and r["completion_tokens"]]
-    steady = [r for r in successful_measured
-              if int(r["seq"]) >= int(level) and float(r["t_end"]) <= t_last]
+    t_last = last_dispatch(rows)
+    steady = steady_requests(rows, level)
     warning = None
     if len(steady) < MIN_STEADY:
         warning = f"WARNING: C={level} n_steady={len(steady)} (< {MIN_STEADY})"
@@ -174,10 +194,10 @@ def summarize_level(level: str, requests: Sequence[Row], phases: Sequence[Row],
         "ttft_p95_ms": nearest_rank(ttft, 0.95),
         "tpot_p50_ms": nearest_rank(tpot, 0.50),
         "tpot_p95_ms": nearest_rank(tpot, 0.95),
-        "tpot_p95_ms_all": nearest_rank(tpot_ms(successful_measured), 0.95),
+        "tpot_p95_ms_all": nearest_rank(tpot_ms(successful_measured(rows)), 0.95),
         "agg_tok_s": agg_tok_s(generated, steady, t_last, to_wall),
         "load_phase_s": f"{load_end - load_start:.3f}",
-        "kv_cache_usage_perc_peak": peak("vllm:kv_cache_usage_perc", 4),
+        "kv_cache_usage_perc_peak": peak(KV_CACHE, 4),
         "num_requests_waiting_peak": peak("vllm:num_requests_waiting", 0),
         "num_requests_running_peak": peak("vllm:num_requests_running", 0),
         "num_preemptions_delta": preemptions_delta(series[PREEMPTIONS], phases, load),
@@ -185,7 +205,8 @@ def summarize_level(level: str, requests: Sequence[Row], phases: Sequence[Row],
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Per-level summary of one bench run.")
+    parser = argparse.ArgumentParser(description="Per-level summary of one bench run.",
+                                     allow_abbrev=False)
     parser.add_argument("--run-dir", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
