@@ -1,4 +1,4 @@
-"""Say whether one run's numbers are valid: six checks, VALID or INVALID plus the reasons.
+"""Say whether one run's numbers are valid: nine checks, VALID or INVALID plus the reasons.
 
 1. every request in calibration.csv and requests.csv has http_status 200 and no error;
 2. every measured request (warmup 0) has finish_reason length and completion_tokens equal
@@ -7,8 +7,12 @@
 4. per level, the client kept C requests in flight: the time-weighted mean over the steady
    window is at least (1 - --max-client-shortfall) x C (the mean is reported either way);
 5. metrics.csv covers the run: first sample before the first phase, last after the last;
-6. every successful measured request has t_first_content and t_last_content, and no
-   reasoning chunk: thinking is off, so one means the chat template did not obey.
+6. every successful measured request has t_first_content and t_last_content, two different
+   ones when it has more than one token, and no reasoning chunk: thinking is off, so one
+   means the chat template did not obey;
+7. every load phase holds at least two /metrics samples and every level's idle phase one;
+8. every metric summarize.py uses is a finite number in every sample;
+9. every level has at least MIN_STEADY requests in summarize.py's steady set.
 
 What the client asked for is read from the requests.csv header ('# request: max_tokens=...',
 '# target_prompt_tokens: ...'). The files are read from metrics/ and config/ of a run
@@ -18,15 +22,20 @@ Usage: python3 bench/analyze/validate.py --run-dir DIR --out O [--max-client-sho
 """
 
 import argparse
+import bisect
 import csv
+import math
 import re
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from summarize import GAUGES, GENERATED, MIN_STEADY, PREEMPTIONS, steady_requests
+
 Row = Mapping[str, str]
 
 MIN_WINDOW_S = 10.0
+SUMMARIZED = (*GAUGES, PREEMPTIONS, GENERATED)
 
 
 def run_file(run_dir: Path, folder: str, name: str) -> Path:
@@ -74,9 +83,14 @@ def check_finish(rows: Sequence[Row], max_tokens: int) -> list[str]:
             f"{first['finish_reason']} completion_tokens {first['completion_tokens']}"]
 
 
+def succeeded(rows: Sequence[Row]) -> list[Row]:
+    """The measured requests with http_status 200 and no error."""
+    return [r for r in rows
+            if r["warmup"] == "0" and r["http_status"] == "200" and not r["error"]]
+
+
 def check_content(rows: Sequence[Row]) -> list[str]:
-    measured = [r for r in rows if r["warmup"] == "0" and r["http_status"] == "200"
-                and not r["error"]]
+    measured = succeeded(rows)
     bad = [r for r in measured if not r["t_first_content"] or not r["t_last_content"]
            or int(r["reasoning_chunks"] or 0) > 0]
     if not bad:
@@ -86,6 +100,19 @@ def check_content(rows: Sequence[Row]) -> list[str]:
             f"times or have reasoning chunks, first {first['request_id']} t_first_content "
             f"'{first['t_first_content']}' t_last_content '{first['t_last_content']}' "
             f"reasoning_chunks {first['reasoning_chunks']}"]
+
+
+def check_content_spread(rows: Sequence[Row]) -> list[str]:
+    measured = succeeded(rows)
+    bad = [r for r in measured
+           if int(r["completion_tokens"] or 0) > 1 and r["t_first_content"]
+           and r["t_first_content"] == r["t_last_content"]]
+    if not bad:
+        return []
+    first = bad[0]
+    return [f"FAIL: {len(bad)} of {len(measured)} successful measured requests have more than "
+            f"one token but one content time, first {first['request_id']} completion_tokens "
+            f"{first['completion_tokens']}"]
 
 
 def check_prompt(rows: Sequence[Row], target: int) -> list[str]:
@@ -167,22 +194,79 @@ def check_client_load(requests: Sequence[Row],
     return fails, notes
 
 
-def check_metrics_cover(metrics: Path, phases: Sequence[Row]) -> list[str]:
-    with metrics.open(newline="") as handle:
-        stamps = [float(row["wall_ts"]) for row in csv.DictReader(handle)
-                  if not row["metric"].startswith("sampler.")]  # the sampler's own rows
+def is_finite(value: str) -> bool:
+    try:
+        return math.isfinite(float(value))
+    except ValueError:
+        return False
+
+
+def read_metrics(path: Path) -> tuple[list[float], list[str]]:
+    """The sorted times of the /metrics polls (not the sampler's own sampler.* rows), and each
+    sample of a metric summarize.py uses whose value is not a finite number."""
+    polls: set[float] = set()
+    not_finite: list[str] = []
+    with path.open(newline="") as handle:
+        for row in csv.DictReader(handle):
+            if row["metric"].startswith("sampler."):
+                continue
+            polls.add(float(row["wall_ts"]))
+            if row["metric"] in SUMMARIZED and not is_finite(row["value"]):
+                not_finite.append(f"{row['wall_ts']} {row['metric']}{{{row['labels']}}} "
+                                  f"{row['value']}")
+    return sorted(polls), not_finite
+
+
+def check_metrics_cover(polls: Sequence[float], phases: Sequence[Row]) -> list[str]:
     first_phase = min(float(p["wall_start_unix"]) for p in phases)
     last_phase = max(float(p["wall_end_unix"]) for p in phases)
     fails: list[str] = []
-    if not stamps or min(stamps) >= first_phase:
+    if not polls or polls[0] >= first_phase:
         fails.append("FAIL: first metrics sample is not before the start of the first phase")
-    if not stamps or max(stamps) <= last_phase:
+    if not polls or polls[-1] <= last_phase:
         fails.append("FAIL: last metrics sample is not after the end of the last phase")
     return fails
 
 
+def polls_in(polls: Sequence[float], phase: Row) -> int:
+    return (bisect.bisect_right(polls, float(phase["wall_end_unix"]))
+            - bisect.bisect_left(polls, float(phase["wall_start_unix"])))
+
+
+def check_phase_samples(polls: Sequence[float], phases: Sequence[Row]) -> list[str]:
+    fails: list[str] = []
+    for load in (p for p in phases if p["phase"] == "load"):
+        level = load["level"]
+        idle = next((p for p in phases if p["phase"] == "idle" and p["level"] == level), None)
+        inside = polls_in(polls, load)
+        if inside < 2:
+            fails.append(f"FAIL: C={level}: {inside} /metrics samples in the load phase, "
+                         "fewer than 2")
+        if idle is None or polls_in(polls, idle) == 0:
+            fails.append(f"FAIL: C={level}: no /metrics sample in the idle phase")
+    return fails
+
+
+def check_finite(not_finite: Sequence[str]) -> list[str]:
+    if not not_finite:
+        return []
+    return [f"FAIL: {len(not_finite)} samples of metrics summarize.py uses are not finite "
+            f"numbers, first {not_finite[0]}"]
+
+
+def check_steady(requests: Sequence[Row]) -> list[str]:
+    fails: list[str] = []
+    for level in dict.fromkeys(r["level"] for r in requests):
+        steady = len(steady_requests(requests, level))
+        if steady < MIN_STEADY:
+            fails.append(f"FAIL: C={level}: {steady} requests in the steady set, "
+                         f"fewer than {MIN_STEADY}")
+    return fails
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Are one run's numbers valid?")
+    parser = argparse.ArgumentParser(description="Are one run's numbers valid?",
+                                     allow_abbrev=False)
     parser.add_argument("--run-dir", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--max-client-shortfall", type=float, default=0.01)
@@ -200,9 +284,13 @@ def main() -> None:
     fails = check_http("calibration.csv", calibration) + check_http("requests.csv", requests)
     fails += check_counts(requests, header)
     fails += check_finish(requests, int(found.group(1))) + check_content(requests)
+    fails += check_content_spread(requests)
     fails += check_prompt(requests, int(header["target_prompt_tokens"]))
     load_fails, notes = check_client_load(requests, args.max_client_shortfall)
-    fails += load_fails + check_metrics_cover(run_file(run_dir, "metrics", "metrics.csv"), phases)
+    polls, not_finite = read_metrics(run_file(run_dir, "metrics", "metrics.csv"))
+    fails += load_fails + check_metrics_cover(polls, phases)
+    fails += check_phase_samples(polls, phases) + check_finite(not_finite)
+    fails += check_steady(requests)
 
     lines = ["INVALID" if fails else "VALID", *fails, *notes]
     text = "\n".join(lines) + "\n"
