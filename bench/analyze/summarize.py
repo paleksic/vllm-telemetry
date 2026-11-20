@@ -1,8 +1,8 @@
 """Turn one run's requests, phases and /metrics samples into a per-level summary.csv.
 
 Client side, per concurrency level: the measured requests that returned HTTP 200 without
-error ("all"), and the "steady" ones among them, which ended by the last dispatch of the
-level; this cuts the tail of the level, when no new requests are sent. Whether C requests
+error ("all"), and the "steady" ones among them: sent after the first round (seq >= C, when
+all C clients start at once) and ended by the last dispatch of the level. Whether C requests
 really stayed in flight is checked by validate.py, not here. TTFT and TPOT are
 nearest-rank percentiles over steady requests (TPOT also over all, suffix _all). TPOT is
 (t_last_content - t_first_content) / (completion_tokens - 1), tokens from server usage.
@@ -152,7 +152,8 @@ def summarize_level(level: str, requests: Sequence[Row], phases: Sequence[Row],
     t_last = max(float(r["t_send"]) for r in rows if r["t_send"])
     successful_measured = [r for r in rows if r["warmup"] == "0" and r["http_status"] == "200"
                            and not r["error"] and r["ttft_ms"] and r["completion_tokens"]]
-    steady = [r for r in successful_measured if float(r["t_end"]) <= t_last]
+    steady = [r for r in successful_measured
+              if int(r["seq"]) >= int(level) and float(r["t_end"]) <= t_last]
     warning = None
     if len(steady) < MIN_STEADY:
         warning = f"WARNING: C={level} n_steady={len(steady)} (< {MIN_STEADY})"
