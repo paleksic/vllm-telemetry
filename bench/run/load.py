@@ -204,7 +204,9 @@ def stream_chat(server: Server, prompt: str, max_tokens: int) -> Result:
     body = {"model": server.model, "messages": [{"role": "user", "content": prompt}],
             "max_tokens": max_tokens, "temperature": 0, "ignore_eos": True, "stream": True,
             "stream_options": {"include_usage": True},
-            "chat_template_kwargs": {"enable_thinking": False}}
+            "chat_template_kwargs": {"enable_thinking": False},
+            # with ignore_eos the model goes on after <|im_end|>; each token must come as content
+            "skip_special_tokens": False}
     result = Result()
     errors: list[str] = []
     connection = http.client.HTTPConnection(server.host, server.port, timeout=server.timeout_s)
@@ -285,7 +287,7 @@ def read_stream(events: Iterator[tuple[float, str]], result: Result, errors: lis
             delta: dict[str, Any] = choice.get("delta") or {}
             if delta.get("content"):
                 result.content_times.append(now)
-            if delta.get("reasoning_content"):
+            if delta.get("reasoning_content") or delta.get("reasoning"):
                 result.reasoning_chunks += 1
             if choice.get("finish_reason") is not None:
                 result.finish_reason = choice["finish_reason"]
@@ -494,7 +496,8 @@ def post_profile(server: Server, name: str, out: Path, timeout_s: float) -> None
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Closed-loop streaming load, one run.")
+    parser = argparse.ArgumentParser(description="Closed-loop streaming load, one run.",
+                                     allow_abbrev=False)
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
     parser.add_argument("--model", required=True, help="served model name")
     parser.add_argument("--run-dir", required=True, type=Path)
@@ -528,7 +531,8 @@ def requests_header(args: argparse.Namespace, filler_words: int) -> dict[str, st
     return {
         "token_count_method": TOKEN_COUNT_METHOD,
         "request": f"max_tokens={args.max_tokens} ignore_eos=true temperature=0 "
-                   "chat_template_kwargs.enable_thinking=false stream=true",
+                   "chat_template_kwargs.enable_thinking=false skip_special_tokens=false "
+                   "stream=true",
         "levels": args.levels,
         "warmup_per_level": str(args.warmup),
         "measured_per_client": str(args.per_client),
