@@ -10,13 +10,16 @@ started with this interpreter, with stdout and stderr in <run>/logs/<name>.log. 
   3. send the load (its first phase starts with load.py), then stop the metrics sampler, the
      server and the system samplers
   4. write summary/summary.csv and summary/VALIDATION.txt
-Whatever fails, everything started is stopped and the exit status is not 0, as for an INVALID run.
-Every step is also a line in <pod-dir>/logs/runs.log: UTC time, run name, step, outcome.
+Whatever fails, everything started is stopped (the client and the samplers first, then the
+server) and the exit status is not 0, as for an INVALID run. SIGTERM, SIGINT and SIGHUP stop
+the run the same way. Every step is also a line in <pod-dir>/logs/runs.log: UTC time, run
+name, step, outcome.
 
 With profile = true the server starts with --profiler, but the profile is taken outside the
-measured sweep, on the same server: after the sweep all samplers stop, one short load
-(`load.py --profile`, level 64, into <run>/profile) runs, the run waits up to 180 s for the
-profiler files of every rank in <run>/profile/traces, and only then stops the server.
+measured sweep, on the same server: after the sweep all samplers stop and the summary is
+written, then one short load (`load.py --profile`, level 64, into <run>/profile) runs, the run
+waits up to 180 s for the profiler files of every rank (data x tensor x pipeline parallel size)
+in <run>/profile/traces, and only then stops the server.
 
 Config keys, all required: name; [server] port, env, flags; [load] levels, per_client, warmup,
 idle_s, max_tokens, target_prompt_tokens; [measure] sources, interval_s, nccl_log, profile.
@@ -47,6 +50,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FOLDERS = ("config", "metrics", "system", "logs", "summary")
 STOP_TIMEOUT_S = 60
 SECRET_WORDS = ("TOKEN", "KEY", "SECRET", "PASSWORD")
+STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 SYSTEM_SOURCES = ("host", "nvsmi", "dcgm", "nvlink")
 SAMPLER_START_TIMEOUT_S = 700  # dcgm: the probe, and up to 600 s for the host engine
 FIRST_SAMPLE_TIMEOUT_S = 60
@@ -58,11 +62,11 @@ class RunError(Exception):
 
 
 class StopRequested(Exception):
-    """The driver got SIGTERM or SIGHUP; what it started is stopped before it exits."""
+    """The driver got SIGTERM, SIGINT or SIGHUP; what it started is stopped before it exits."""
 
 
 def stop_on_signal(signum: int, _frame: object) -> None:
-    for name in (signal.SIGTERM, signal.SIGHUP):
+    for name in STOP_SIGNALS:
         signal.signal(name, signal.SIG_IGN)  # a second signal must not cut the cleanup short
     raise StopRequested(f"stopped by {signal.Signals(signum).name}")
 
@@ -70,9 +74,10 @@ def stop_on_signal(signum: int, _frame: object) -> None:
 def refuse_secrets(server: dict[str, Any]) -> None:
     """The config is copied into the run, so a secret has to come from the environment."""
     names = [pair.partition("=")[0] for pair in server["env"]]
+    names += [flag.partition("=")[0] for flag in server.get("flags", []) if flag.startswith("-")]
     secrets = [name for name in names if any(word in name.upper() for word in SECRET_WORDS)]
     if secrets:
-        raise RunError(f"[server] env sets {secrets}; export secrets in the shell instead")
+        raise RunError(f"[server] env or flags set {secrets}; a secret must come from the shell")
 
 
 class Programs:
@@ -194,16 +199,13 @@ def send_profile_load(programs: Programs, config: dict[str, Any]) -> None:
 
 
 def flag_value(flags: list[str], *names: str) -> int:
-    """The number after any of `names` in the server flags, as `-x N` or `-x=N`; 1 without."""
+    """The number of the last of `names` in the server flags, as `-x N` or `-x=N`; 1 without."""
+    value = 1
     for position, flag in enumerate(flags):
-        name, equals, value = flag.partition("=")
-        if name not in names:
-            continue
-        if equals:
-            return int(value)
-        if position + 1 < len(flags):
-            return int(flags[position + 1])
-    return 1
+        name, equals, number = flag.partition("=")
+        if name in names and (equals or position + 1 < len(flags)):
+            value = int(number if equals else flags[position + 1])
+    return value
 
 
 def gzip_complete(path: Path) -> bool:
@@ -225,7 +227,8 @@ def rank_profiled(profile_dir: Path, rank: int) -> bool:
 
 
 def wait_for_profile(programs: Programs, flags: list[str]) -> None:
-    ranks = (flag_value(flags, "--tensor-parallel-size", "-tp")
+    ranks = (flag_value(flags, "--data-parallel-size", "-dp")
+             * flag_value(flags, "--tensor-parallel-size", "-tp")
              * flag_value(flags, "--pipeline-parallel-size", "-pp"))
     profile_dir = programs.run_dir / "profile/traces"
     wait_until(programs, lambda: all(rank_profiled(profile_dir, rank) for rank in range(ranks)),
@@ -303,7 +306,8 @@ def stop_system_samplers(programs: Programs, sources: list[str]) -> None:
 
 
 def execute(programs: Programs, config: dict[str, Any], sources: list[str],
-            interval_s: float) -> None:
+            interval_s: float) -> int:
+    """The run's steps; returns validate.py's exit status."""
     run_dir, port = programs.run_dir, config["server"]["port"]
     for source in sources:
         start_sampler(programs, source, interval_s, port)
@@ -319,14 +323,17 @@ def execute(programs: Programs, config: dict[str, Any], sources: list[str],
     programs.check_samplers()
     time.sleep(interval_s)  # one more sample, so the last one is after the last phase
     programs.stop("sample_metrics")
+    status = None
     if config["measure"]["profile"]:
         stop_system_samplers(programs, sources)
+        status = summarize(run_dir, programs)  # first, so a failed profile keeps summary/
         send_profile_load(programs, config)
         wait_for_profile(programs, config["server"].get("flags", []))
         programs.note("profile captured")
     stop_server(programs)
     programs.note("server stopped")
     stop_system_samplers(programs, sources)
+    return summarize(run_dir, programs) if status is None else status
 
 
 def summarize(run_dir: Path, programs: Programs) -> int:
@@ -350,28 +357,27 @@ def run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> int:
     refuse_secrets(config["server"])
     programs = make_run(config, config_file, pod_dir)
     try:
-        execute(programs, config, sources, interval_s)
+        status = execute(programs, config, sources, interval_s)
     except BaseException as error:
         try:
             programs.note(f"error: {type(error).__name__}: {error}")
         finally:  # a full disk must not leave the server running
+            programs.kill_all()  # the client and the samplers before the server
             stop_server_after_error(programs)
         raise
-    finally:
-        programs.kill_all()
-    status = summarize(programs.run_dir, programs)
     programs.note("VALID" if status == 0 else "INVALID")
     return status
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Make one run from a TOML config.")
+    parser = argparse.ArgumentParser(description="Make one run from a TOML config.",
+                                     allow_abbrev=False)
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--pod-dir", required=True, type=Path)
     args = parser.parse_args()
     with args.config.open("rb") as handle:
         config = tomllib.load(handle)
-    for name in (signal.SIGTERM, signal.SIGHUP):
+    for name in STOP_SIGNALS:
         signal.signal(name, stop_on_signal)
     try:
         status = run(config, args.config, args.pod_dir)
