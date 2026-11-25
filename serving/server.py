@@ -6,9 +6,11 @@ logs/server.log, logs/server.pid, config/server_argv.txt, config/server_env.txt,
 config/num_gpu_blocks.txt, metrics/metrics_at_start.txt, and once it is healthy
 config/env.json (harness, server processes, versions, machine, GPUs; a command that fails is
 recorded with its exit code and error), config/model_config.json, config/vllm_version.py.
-stop() sends SIGTERM to that pid, then writes system/after_stop_<s>s.txt: what the GPUs, /dev/shm
-and the venv's processes look like <s> seconds after the server is gone, and at the last of those
-moments also system/after_stop_<s>s.xml, the full `nvidia-smi -q -x`.
+A start that fails after the server is launched stops it again before it reports the error.
+stop() sends SIGTERM to the server's process group, SIGKILL after 60 s, then writes
+system/after_stop_<s>s.txt: what the GPUs, /dev/shm and the venv's processes look like <s>
+seconds after the server is gone, and at the last of those moments also
+system/after_stop_<s>s.xml, the full `nvidia-smi -q -x`.
 
 Usage: python3 serving/server.py start --run-dir DIR [--port 8000] [--env KEY=VALUE ...]
            [--nccl-log] [--profiler] -- <vllm flags>
@@ -35,6 +37,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HOST = "127.0.0.1"
 HEALTH_TIMEOUT_S = 600
 STOP_TIMEOUT_S = 60
+KILL_TIMEOUT_S = 30
 COMMAND_TIMEOUT_S = 60
 ENV_PREFIXES = ("NCCL_", "VLLM_", "CUDA_", "HF_", "TORCH_", "PYTORCH_")
 SECRET_WORDS = ("TOKEN", "KEY", "SECRET", "PASSWORD")
@@ -104,8 +107,7 @@ def wait_healthy(proc: subprocess.Popen[bytes], port: int, timeout_s: float) -> 
             raise ServerError(f"vllm serve exited with {proc.returncode} before /health; "
                               "see logs/server.log")
         if time.monotonic() > deadline:
-            raise ServerError(f"/health not OK after {timeout_s:.0f} s; the server (pid "
-                              f"{proc.pid}) is still running, stop it with the stop command")
+            raise ServerError(f"/health not OK after {timeout_s:.0f} s")
         time.sleep(2)
 
 
@@ -155,7 +157,7 @@ def server_settings(runtime: Mapping[str, str], run_dir: Path, env: Sequence[str
 def shown(name: str, value: str) -> str:
     """The value to record; a secret such as HF_TOKEN, or the user and password of a URL in
     any value, is never written."""
-    if any(word in name for word in SECRET_WORDS):
+    if any(word in name.upper() for word in SECRET_WORDS):
         return "<redacted>"
     return URL_CREDENTIALS.sub(r"\1<redacted>@", value)
 
@@ -347,14 +349,23 @@ def start(run_dir: Path, port: int = 8000, env: Sequence[str] = (), flags: Seque
                                     start_new_session=True)
         except OSError as error:
             raise ServerError(f"cannot run {argv[0]}: {error}; run serving/install.sh") from error
-    (run_dir / "logs/server.pid").write_text(f"{proc.pid}\n")
-    wait_healthy(proc, port, health_timeout_s)
+    try:
+        (run_dir / "logs/server.pid").write_text(f"{proc.pid}\n")
+        wait_healthy(proc, port, health_timeout_s)
+        record_started(run_dir, runtime, proc.pid, port, flags)
+    except BaseException:
+        end_server(proc.pid, STOP_TIMEOUT_S)
+        raise
 
+
+def record_started(run_dir: Path, runtime: Mapping[str, str], pid: int, port: int,
+                   flags: Sequence[str]) -> None:
+    """Record a healthy server; a num_gpu_blocks other than the override asked for is an error."""
     blocks = record_metrics_at_start(run_dir, port)
     expected = flag_number(flags, "--num-gpu-blocks-override")
     kv_cache = {"expected_num_gpu_blocks": expected, "num_gpu_blocks": blocks,
                 "num_gpu_blocks_ok": None if expected is None else blocks == expected}
-    record_environment(run_dir, runtime, proc.pid, kv_cache)
+    record_environment(run_dir, runtime, pid, kv_cache)
     if kv_cache["num_gpu_blocks_ok"] is False:
         raise ServerError(f"the server has num_gpu_blocks {blocks}, "
                           f"--num-gpu-blocks-override asked for {expected}")
@@ -389,24 +400,45 @@ def stop(run_dir: Path, after_stop: Sequence[int] = (5, 30),
     pid_file = run_dir / "logs/server.pid"
     if not pid_file.exists():
         raise ServerError(f"no {pid_file}; was the server started with this --run-dir?")
-    pid = int(pid_file.read_text())
-    try:
-        os.kill(pid, signal.SIGTERM)
-    except ProcessLookupError:
-        pass
-    deadline = time.monotonic() + timeout_s
-    while not has_exited(pid):
-        if time.monotonic() > deadline:
-            raise ServerError(f"pid {pid} still running {timeout_s:.0f} s after SIGTERM")
-        time.sleep(1)
+    end_server(int(pid_file.read_text()), timeout_s)
     record_after_stop(run_dir, read_runtime()["venv"], after_stop)
 
 
+def signal_group(pid: int, signum: int) -> None:
+    try:
+        os.killpg(pid, signum)  # the server leads its own group: start_new_session
+    except ProcessLookupError:
+        pass
+
+
+def wait_exit(pid: int, timeout_s: float) -> bool:
+    deadline = time.monotonic() + timeout_s
+    while not has_exited(pid):
+        if time.monotonic() > deadline:
+            return False
+        time.sleep(1)
+    return True
+
+
+def end_server(pid: int, timeout_s: float) -> None:
+    """SIGTERM to the server's process group, and SIGKILL to it if it outlives timeout_s."""
+    signal_group(pid, signal.SIGTERM)
+    if wait_exit(pid, timeout_s):
+        return
+    print(f"warning: pid {pid} still running {timeout_s:.0f} s after SIGTERM; SIGKILL to its "
+          "process group", file=sys.stderr)
+    signal_group(pid, signal.SIGKILL)
+    if not wait_exit(pid, KILL_TIMEOUT_S):
+        raise ServerError(f"pid {pid} still running {KILL_TIMEOUT_S} s after SIGKILL")
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Start or stop the vLLM server of a run.")
+    parser = argparse.ArgumentParser(description="Start or stop the vLLM server of a run.",
+                                     allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
     start_parser = commands.add_parser(
-        "start", help="start vllm serve and wait for /health; flags after -- go to vllm serve")
+        "start", help="start vllm serve and wait for /health; flags after -- go to vllm serve",
+        allow_abbrev=False)
     start_parser.add_argument("--run-dir", required=True, type=Path)
     start_parser.add_argument("--port", type=int, default=8000)
     start_parser.add_argument("--env", action="append", default=[], metavar="KEY=VALUE",
@@ -416,7 +448,9 @@ def main() -> None:
     start_parser.add_argument("--profiler", action="store_true",
                               help="vLLM's torch profiler into profile/traces/")
     start_parser.add_argument("flags", nargs="*", help="vllm serve flags, after --")
-    stop_parser = commands.add_parser("stop", help="SIGTERM the server and wait for it to exit")
+    stop_parser = commands.add_parser(
+        "stop", help="SIGTERM the server's process group, SIGKILL after 60 s, and wait",
+        allow_abbrev=False)
     stop_parser.add_argument("--run-dir", required=True, type=Path)
     stop_parser.add_argument("--after-stop", default="5,30", metavar="SECONDS",
                              help="seconds after the stop to record the GPUs (default: 5,30)")
