@@ -37,7 +37,7 @@ logged() {
 
 install_vllm() {
   command -v uv > /dev/null || python3 -m pip install uv
-  uv venv --python 3.12 "$venv"
+  if [[ ! -d "$venv" ]]; then uv venv --python 3.12 "$venv"; fi  # a second call keeps it
   uv pip install --python "$venv/bin/python" "vllm==$vllm_version"
   HF_HOME="$hf_home" "$venv/bin/hf" download "$model" --revision "$revision"
 }
