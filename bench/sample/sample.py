@@ -46,6 +46,7 @@ CGROUP_STAT_KEYS = ("anon", "file", "pgmajfault")
 OUTPUT = {"metrics": "metrics/metrics.csv", "host": "system/host.csv",
           "nvsmi": "system/nvsmi.csv", "dcgm": "system/dcgm.csv", "nvlink": "system/nvlink.csv"}
 PHASE_POLL_S = 0.1
+NVSMI_TIMEOUT_S = 10
 
 NVSMI_FIELDS = (
     "uuid", "utilization.gpu", "utilization.memory", "memory.used", "memory.total", "power.draw",
@@ -97,9 +98,9 @@ def make_folder(run_dir: Path, name: str) -> Path:
 
 def metrics_source(base_url: str) -> Source:
     def read() -> list[Row]:
-        wall_ts = time.time()
         with urllib.request.urlopen(f"{base_url.rstrip('/')}/metrics", timeout=5) as response:
             text = response.read().decode(errors="replace")
+        wall_ts = time.time()  # the values are as of the answer, not of the request
         rows: list[Row] = []
         for line in text.splitlines():
             sample = None if line.startswith("#") else SAMPLE_LINE.match(line)
@@ -118,10 +119,13 @@ def read_pairs(path: Path) -> dict[str, str]:
 
 
 def own_cgroup() -> Path:
+    """This process's cgroup v2 directory, or the root when /proc/self/cgroup names none."""
     for line in (PROC / "self/cgroup").read_text().splitlines():
         if line.startswith("0::"):
-            return CGROUP_ROOT / line[3:].lstrip("/")
-    sys.exit("no cgroup v2 entry in /proc/self/cgroup")
+            cgroup = CGROUP_ROOT / line[3:].lstrip("/")
+            if cgroup.is_dir():
+                return cgroup
+    return CGROUP_ROOT
 
 
 def cgroup_values(cgroup: Path) -> dict[str, str]:
@@ -146,8 +150,8 @@ def machine_values() -> dict[str, str]:
     meminfo = {line.split(":")[0]: line.split()[1]
                for line in (PROC / "meminfo").read_text().splitlines()}
     vmstat = read_pairs(PROC / "vmstat")
-    values = {f"meminfo.{key}_kB": meminfo[key] for key in MEMINFO_KEYS}
-    values.update({f"vmstat.{key}": vmstat[key] for key in VMSTAT_KEYS})
+    values = {f"meminfo.{key}_kB": meminfo[key] for key in MEMINFO_KEYS if key in meminfo}
+    values.update({f"vmstat.{key}": vmstat[key] for key in VMSTAT_KEYS if key in vmstat})
     values["clk_tck"] = str(os.sysconf("SC_CLK_TCK"))
     return values
 
@@ -250,7 +254,8 @@ def host_source(pid_files: dict[str, Path]) -> Source:
 # ---- nvsmi -------------------------------------------------------------------------------
 
 def csv_lines(*command: str) -> list[list[str]]:
-    output = subprocess.run(command, capture_output=True, text=True, check=True).stdout
+    output = subprocess.run(command, capture_output=True, text=True, check=True,
+                            timeout=NVSMI_TIMEOUT_S).stdout
     return [values for values in csv.reader(output.splitlines(), skipinitialspace=True) if values]
 
 
@@ -592,6 +597,7 @@ def run_loop(read: Source, out: Path, interval_s: float, phases: Path) -> None:
                 while not stop.is_set() and time.monotonic() < next_tick:
                     stop.wait(min(PHASE_POLL_S, max(0.0, next_tick - time.monotonic())))
                     seen = write_edges(seen)
+            write_edges(seen)  # phases that ended after the last look
         except SourceEnded as error:
             if not stop.is_set():
                 sys.exit(str(error))
@@ -603,7 +609,8 @@ def parse_pid_files(items: list[str]) -> dict[str, Path]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Sample one source into a long CSV.")
+    parser = argparse.ArgumentParser(description="Sample one source into a long CSV.",
+                                     allow_abbrev=False)
     parser.add_argument("--source", required=True, choices=list(OUTPUT))
     parser.add_argument("--run-dir", required=True, type=Path)
     parser.add_argument("--interval-s", type=float, default=1.0)
