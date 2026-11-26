@@ -66,6 +66,7 @@ class StopRequested(Exception):
 
 
 def stop_on_signal(signum: int, _frame: object) -> None:
+    """Turn a stop signal into StopRequested so the driver can clean up."""
     for name in STOP_SIGNALS:
         signal.signal(name, signal.SIG_IGN)  # a second signal must not cut the cleanup short
     raise StopRequested(f"stopped by {signal.Signals(signum).name}")
@@ -95,6 +96,7 @@ class Programs:
             log.write(f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ} {self.run_dir.name} {text}\n")
 
     def launch(self, name: str, script: str, *args: str) -> subprocess.Popen[bytes]:
+        """Start a program in its own process group, logging into logs/<name>.log."""
         with (self.run_dir / f"logs/{name}.log").open("wb") as log:
             process = subprocess.Popen([sys.executable, str(ROOT / script), *args], stdout=log,
                                        stderr=subprocess.STDOUT, start_new_session=True)
@@ -102,18 +104,21 @@ class Programs:
         return process
 
     def call(self, name: str, script: str, *args: str) -> int:
+        """Run a program to its end and return its exit status."""
         process = self.launch(name, script, *args)
         status = process.wait()
         del self.running[name]
         return status
 
     def check_samplers(self) -> None:
+        """End the run if any sampler has exited."""
         for name, process in self.running.items():
             if name.startswith("sample_") and process.poll() is not None:
                 raise RunError(f"{name} ended early with exit code {process.returncode}; "
                                f"see logs/{name}.log")
 
     def stop(self, name: str) -> None:
+        """Stop one program with SIGTERM; fail if it hangs or exits non-zero."""
         process = self.running.pop(name)
         if process.poll() is None:
             process.terminate()
@@ -126,6 +131,7 @@ class Programs:
             raise RunError(f"{name} exited with {status}; see logs/{name}.log")
 
     def kill_all(self) -> None:
+        """Kill every program still running, for the cleanup after an error."""
         for process in self.running.values():
             if process.poll() is None:
                 os.killpg(process.pid, signal.SIGKILL)
@@ -133,6 +139,7 @@ class Programs:
 
 
 def served_model() -> str:
+    """The model name set in serving/runtime.env."""
     found = re.search(r'^model="(.*)"', (ROOT / "serving/runtime.env").read_text(), re.M)
     if not found:
         raise RunError("no model in serving/runtime.env")
@@ -140,6 +147,7 @@ def served_model() -> str:
 
 
 def start_sampler(programs: Programs, source: str, interval_s: float, port: int) -> None:
+    """Start the sampler of one source with the arguments that source needs."""
     args = ["--source", source, "--run-dir", str(programs.run_dir),
             "--interval-s", str(interval_s)]
     if source == "metrics":
@@ -151,6 +159,7 @@ def start_sampler(programs: Programs, source: str, interval_s: float, port: int)
 
 
 def start_server(programs: Programs, server: dict[str, Any], measure: dict[str, Any]) -> None:
+    """Start the server with server.py and fail if that exits non-zero."""
     env = [arg for pair in server.get("env", []) for arg in ("--env", pair)]
     options = [option for option, wanted in (("--nccl-log", measure["nccl_log"]),
                                              ("--profiler", measure["profile"])) if wanted]
@@ -162,6 +171,7 @@ def start_server(programs: Programs, server: dict[str, Any], measure: dict[str, 
 
 
 def stop_server(programs: Programs) -> None:
+    """Stop the server with server.py and fail if that exits non-zero."""
     status = programs.call("server_stop", "serving/server.py", "stop", "--run-dir",
                            str(programs.run_dir))
     if status != 0:
@@ -184,6 +194,7 @@ def run_load(programs: Programs, name: str, config: dict[str, Any], run_dir: Pat
 
 
 def send_load(programs: Programs, config: dict[str, Any]) -> None:
+    """Send the measured sweep, with the levels and sizes from [load]."""
     load = config["load"]
     run_load(programs, "load", config, programs.run_dir,
              "--levels", ",".join(str(level) for level in load["levels"]),
@@ -220,6 +231,7 @@ def gzip_complete(path: Path) -> bool:
 
 
 def rank_profiled(profile_dir: Path, rank: int) -> bool:
+    """Whether a rank has a non-empty profiler summary and one complete trace."""
     summary = profile_dir / f"profiler_out_{rank}.txt"
     return (summary.is_file() and summary.stat().st_size > 0
             and any(gzip_complete(trace)
@@ -227,6 +239,7 @@ def rank_profiled(profile_dir: Path, rank: int) -> bool:
 
 
 def wait_for_profile(programs: Programs, flags: list[str]) -> None:
+    """Wait until every rank (data x tensor x pipeline parallel size) has its profiler files."""
     ranks = (flag_value(flags, "--data-parallel-size", "-dp")
              * flag_value(flags, "--tensor-parallel-size", "-tp")
              * flag_value(flags, "--pipeline-parallel-size", "-pp"))
@@ -236,6 +249,7 @@ def wait_for_profile(programs: Programs, flags: list[str]) -> None:
 
 
 def make_run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> Programs:
+    """Create the run's folders, copy the config into config/ and log the start."""
     run_dir = pod_dir / "runs" / config["name"]
     if run_dir.exists():
         raise RunError(f"{run_dir} already exists")
@@ -276,6 +290,7 @@ def has_first_sample(sampler_csv: Path) -> bool:
 
 
 def measure_settings(config: dict[str, Any]) -> tuple[list[str], float]:
+    """Check [measure] and return its system sources and sampling interval."""
     measure = config["measure"]
     sources: list[str] = measure["sources"]
     unknown = [source for source in sources if source not in SYSTEM_SOURCES]
@@ -291,6 +306,7 @@ def measure_settings(config: dict[str, Any]) -> tuple[list[str], float]:
 
 
 def start_and_note(programs: Programs, config: dict[str, Any]) -> None:
+    """Start the server and log its start time, pid and GPU block count."""
     began = time.monotonic()
     start_server(programs, config["server"], config["measure"])
     run_dir = programs.run_dir
@@ -300,6 +316,7 @@ def start_and_note(programs: Programs, config: dict[str, Any]) -> None:
 
 
 def stop_system_samplers(programs: Programs, sources: list[str]) -> None:
+    """Stop the system samplers that are still running."""
     for source in sources:
         if f"sample_{source}" in programs.running:
             programs.stop(f"sample_{source}")
@@ -337,6 +354,7 @@ def execute(programs: Programs, config: dict[str, Any], sources: list[str],
 
 
 def summarize(run_dir: Path, programs: Programs) -> int:
+    """Write summary.csv, then VALIDATION.txt, and return validate.py's exit status."""
     summary = run_dir / "summary"
     if programs.call("summarize", "bench/analyze/summarize.py", "--run-dir", str(run_dir),
                      "--out", str(summary / "summary.csv")) != 0:
@@ -347,12 +365,14 @@ def summarize(run_dir: Path, programs: Programs) -> int:
 
 
 def stop_server_after_error(programs: Programs) -> None:
+    """Stop the server of a failed run, if it got as far as writing its pid file."""
     if (programs.run_dir / "logs/server.pid").exists():
         programs.call("server_stop", "serving/server.py", "stop", "--run-dir",
                       str(programs.run_dir))
 
 
 def run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> int:
+    """Make one run; on any error stop everything that was started and re-raise."""
     sources, interval_s = measure_settings(config)
     refuse_secrets(config["server"])
     programs = make_run(config, config_file, pod_dir)
@@ -370,6 +390,7 @@ def run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> int:
 
 
 def main() -> None:
+    """Read the arguments and the config, make the run and exit with its status."""
     parser = argparse.ArgumentParser(description="Make one run from a TOML config.",
                                      allow_abbrev=False)
     parser.add_argument("--config", required=True, type=Path)
