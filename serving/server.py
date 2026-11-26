@@ -41,6 +41,7 @@ KILL_TIMEOUT_S = 30
 COMMAND_TIMEOUT_S = 60
 ENV_PREFIXES = ("NCCL_", "VLLM_", "CUDA_", "HF_", "TORCH_", "PYTORCH_")
 SECRET_WORDS = ("TOKEN", "KEY", "SECRET", "PASSWORD")
+NAME_WORDS = re.compile(r"[_-]")
 URL_CREDENTIALS = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*://)[^/?#\s]*@")
 # the variables that change how the all-reduce and NCCL behave: recorded even when unset
 WATCHED_ENV = (
@@ -71,16 +72,22 @@ def read_runtime() -> dict[str, str]:
     return values
 
 
-def has_exited(pid: int) -> bool:
+def reap(pid: int) -> None:
+    """Collect the exit status of our own child, so that it does not stay a zombie."""
     try:
-        reaped, _ = os.waitpid(pid, os.WNOHANG)  # reaps a child, so it never lingers as a zombie
-        return reaped == pid
+        os.waitpid(pid, os.WNOHANG)
     except ChildProcessError:
         pass
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return True
+
+
+def group_alive(pgid: int) -> bool:
+    """Whether any process of the group is alive; a zombie is finished, the leader's too."""
+    reap(pgid)
+    for entry in Path("/proc").iterdir():
+        text = read_proc(int(entry.name), "stat") if entry.name.isdigit() else ""
+        after = text[text.rindex(")") + 2:].split() if ")" in text else []
+        if len(after) > 2 and int(after[2]) == pgid and after[0] != "Z":
+            return True
     return False
 
 
@@ -102,10 +109,14 @@ def is_healthy(port: int) -> bool:
 
 def wait_healthy(proc: subprocess.Popen[bytes], port: int, timeout_s: float) -> None:
     deadline = time.monotonic() + timeout_s
-    while not is_healthy(port):
+    while True:
+        healthy = is_healthy(port)
         if proc.poll() is not None:
-            raise ServerError(f"vllm serve exited with {proc.returncode} before /health; "
-                              "see logs/server.log")
+            reason = (f"/health answers on port {port}, so another server is there" if healthy
+                      else "before /health; see logs/server.log")
+            raise ServerError(f"vllm serve exited with {proc.returncode}; {reason}")
+        if healthy:
+            return
         if time.monotonic() > deadline:
             raise ServerError(f"/health not OK after {timeout_s:.0f} s")
         time.sleep(2)
@@ -154,10 +165,16 @@ def server_settings(runtime: Mapping[str, str], run_dir: Path, env: Sequence[str
     return settings
 
 
+def secret_name(name: str) -> bool:
+    """Whether a variable or flag name is a secret: one of its words, split at _ and -, is
+    TOKEN, KEY, SECRET or PASSWORD. --max-num-batched-tokens and TOKENIZERS_PARALLELISM are not."""
+    return any(word in SECRET_WORDS for word in NAME_WORDS.split(name.upper()))
+
+
 def shown(name: str, value: str) -> str:
     """The value to record; a secret such as HF_TOKEN, or the user and password of a URL in
     any value, is never written."""
-    if any(word in name.upper() for word in SECRET_WORDS):
+    if secret_name(name):
         return "<redacted>"
     return URL_CREDENTIALS.sub(r"\1<redacted>@", value)
 
@@ -168,14 +185,20 @@ def shown_pair(pair: str) -> str:
 
 
 def shown_argv(argv: Sequence[str]) -> list[str]:
-    """argv with the value of a secret --env KEY=VALUE redacted."""
+    """argv with the value of a secret flag or of a secret --env KEY=VALUE redacted, and the
+    user and password of a URL in any word."""
     words = list(argv)
     for i, word in enumerate(words):
+        flag, equals, value = word.partition("=")
         if word.startswith("--env="):
-            words[i] = "--env=" + shown_pair(word.removeprefix("--env="))
+            words[i] = "--env=" + shown_pair(value)
         elif i > 0 and words[i - 1] == "--env":
             words[i] = shown_pair(word)
-    return words
+        elif word.startswith("-") and secret_name(flag):
+            words[i] = f"{flag}=<redacted>" if equals else word
+            if not equals and i + 1 < len(words):
+                words[i + 1] = "<redacted>"
+    return [URL_CREDENTIALS.sub(r"\1<redacted>@", word) for word in words]
 
 
 def server_env_text(settings: Mapping[str, str], seen: Mapping[str, str]) -> str:
@@ -212,7 +235,8 @@ def watched_env(pid: int) -> dict[str, str]:
 
 def process_info(pid: int) -> dict[str, Any]:
     rss = re.search(r"^VmRSS:\s+(\d+) kB", read_proc(pid, "status"), re.M)
-    return {"pid": pid, "command": read_proc(pid, "cmdline").replace("\0", " ").strip(),
+    command = shown_argv(read_proc(pid, "cmdline").rstrip("\0").split("\0"))
+    return {"pid": pid, "command": " ".join(command),
             "rss_kib": int(rss[1]) if rss else None, "watched_env": watched_env(pid)}
 
 
@@ -340,7 +364,7 @@ def start(run_dir: Path, port: int = 8000, env: Sequence[str] = (), flags: Seque
         (run_dir / "logs/nccl").mkdir(exist_ok=True)
     if profiler:
         (run_dir / "profile/traces").mkdir(parents=True, exist_ok=True)
-    (run_dir / "config/server_argv.txt").write_text("\n".join(argv) + "\n")
+    (run_dir / "config/server_argv.txt").write_text("\n".join(shown_argv(argv)) + "\n")
     (run_dir / "config/server_env.txt").write_text(server_env_text(settings, server_env))
 
     with (run_dir / "logs/server.log").open("ab") as log:
@@ -413,7 +437,7 @@ def signal_group(pid: int, signum: int) -> None:
 
 def wait_exit(pid: int, timeout_s: float) -> bool:
     deadline = time.monotonic() + timeout_s
-    while not has_exited(pid):
+    while group_alive(pid):
         if time.monotonic() > deadline:
             return False
         time.sleep(1)
@@ -421,15 +445,18 @@ def wait_exit(pid: int, timeout_s: float) -> bool:
 
 
 def end_server(pid: int, timeout_s: float) -> None:
-    """SIGTERM to the server's process group, and SIGKILL to it if it outlives timeout_s."""
+    """SIGTERM to the server's process group, and SIGKILL to it if any of it outlives timeout_s.
+
+    The leader can be gone while a GPU worker hangs, so the wait is for the whole group.
+    """
     signal_group(pid, signal.SIGTERM)
     if wait_exit(pid, timeout_s):
         return
-    print(f"warning: pid {pid} still running {timeout_s:.0f} s after SIGTERM; SIGKILL to its "
-          "process group", file=sys.stderr)
+    print(f"warning: the process group {pid} still runs {timeout_s:.0f} s after SIGTERM; "
+          "SIGKILL to it", file=sys.stderr)
     signal_group(pid, signal.SIGKILL)
     if not wait_exit(pid, KILL_TIMEOUT_S):
-        raise ServerError(f"pid {pid} still running {KILL_TIMEOUT_S} s after SIGKILL")
+        raise ServerError(f"the process group {pid} still runs {KILL_TIMEOUT_S} s after SIGKILL")
 
 
 def main() -> None:
