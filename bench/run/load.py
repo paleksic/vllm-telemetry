@@ -16,6 +16,10 @@ before the calibration, is in the '# key: value' header of every CSV. Output:
   logs/load.pid                 the pid of this process
 With --profile the server's profiler runs from before the first level to after the last load.
 
+A level ends the run with an error when C requests in a row fail. Request numbers start at
+--first-number: a second load on the same server needs numbers the first did not use, because
+the same number is the same prompt, and a server with prefix caching answers it from cache.
+
 Usage: python3 bench/run/load.py --model M --run-dir DIR --levels 4,16,64 --per-client 4
 """
 
@@ -450,8 +454,14 @@ def run_level(plan: LevelPlan, requests: CsvFile, processes: CsvFile) -> tuple[f
         ready.wait(START_TIMEOUT_S)
         t_go = time.monotonic()
         go.set()
+        failed_in_a_row = 0
         for _ in range(plan.total):
-            requests.write(next_row(rows, procs))
+            row = next_row(rows, procs)
+            requests.write(row)
+            failed_in_a_row = failed_in_a_row + 1 if row["error"] else 0
+            if failed_in_a_row >= plan.level:  # a server that takes requests and never answers
+                sys.exit(f"C={plan.level}: the last {failed_in_a_row} requests failed, "
+                         f"the latest with: {row['error']}")
         end = time.monotonic()
         process_reports = [reports.get(timeout=START_TIMEOUT_S) for _ in procs]
         for proc in procs:
@@ -505,6 +515,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--warmup", type=int, default=2, help="warm-up requests per level")
     parser.add_argument("--per-client", type=int, required=True,
                         help="measured requests per client")
+    parser.add_argument("--first-number", type=int, default=1,
+                        help="number of the first request of the first level (REQ-nnnnnn)")
     parser.add_argument("--idle-s", type=float, default=10.0, help="rest after each level")
     parser.add_argument("--max-tokens", type=int, default=256)
     parser.add_argument("--target-prompt-tokens", type=int, default=512)
@@ -575,7 +587,7 @@ def main() -> None:
     phases.rest(None, args.idle_s)
     if args.profile:
         post_profile(server, "start_profile", run_dir / "logs/start_profile.txt", 60)
-    next_number = 1
+    next_number = args.first_number
     for level in levels:
         total = args.warmup + level * args.per_client
         plan = LevelPlan(
