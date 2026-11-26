@@ -419,15 +419,14 @@ def dcgm_source(run_dir: Path, fields: str | None) -> Source:
     lock = threading.Lock()
     finished = threading.Event()
 
+    field_ids = sampled.split(",")
+
     def collect() -> None:
-        field_ids: list[str] = []
         try:
             with os.fdopen(master, errors="replace") as lines:
                 for line in lines:
                     tokens = line.split()
-                    if tokens[:1] == ["#Entity"]:
-                        field_ids = tokens[1:]
-                    elif len(tokens) >= 2 and tokens[0] == "GPU":
+                    if tokens[:1] == ["GPU"] and len(tokens) == len(field_ids) + 2:
                         rows = [(time.time(), f"dcgm_field_{field}", labels(gpu=tokens[1]), value)
                                 for field, value in zip(field_ids, tokens[2:])]
                         with lock:
