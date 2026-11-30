@@ -187,16 +187,29 @@ nccl_build() {
     make --directory "$nccl_src" --jobs 8 CUDA_HOME="$cuda_home" NCCL_HOME="$nccl_home"
 }
 
-# nccl_counters WHEN NAME: the NVLink counters for about 2 s, stopped with SIGTERM; a sampler
-# still running when the budget runs out gets SIGKILL.
+nccl_out_of_budget() {
+  (( $(date +%s) >= nccl_started + nccl_budget_s ))
+}
+
+# A row of a sampler CSV that is neither the header nor one of the sampler's own (sampler.*).
+nccl_has_sample() {
+  grep -v -e '^wall_ts,' -e 'sampler[.]' "$1" 2> /dev/null | grep -q .
+}
+
+# nccl_counters WHEN NAME: the NVLink counters until the sampler has a first sample and 2 s have
+# passed, stopped with SIGTERM (it has no handler before that, and would leave no file); a
+# sampler still running when the budget runs out gets SIGKILL.
 nccl_counters() {
-  local run_dir="$nccl_out/nvlink_$1_$2" status=0 pid
+  local run_dir="$nccl_out/nvlink_$1_$2" status=0 pid began=$SECONDS
   "$venv/bin/python" "$root/bench/sample/sample.py" --source nvlink --run-dir "$run_dir" \
     >> "$nccl_out/run.log" 2>&1 &
   pid=$!
-  sleep 2
-  kill -TERM "$pid"
-  while kill -0 "$pid" 2> /dev/null && (( $(date +%s) < nccl_started + nccl_budget_s )); do
+  until { nccl_has_sample "$run_dir/system/nvlink.csv" && (( SECONDS - began >= 2 )); } \
+      || ! kill -0 "$pid" 2> /dev/null || nccl_out_of_budget; do
+    sleep 0.5
+  done
+  kill -TERM "$pid" 2> /dev/null || true
+  while kill -0 "$pid" 2> /dev/null && ! nccl_out_of_budget; do
     sleep 1
   done
   kill -KILL "$pid" 2> /dev/null || true
