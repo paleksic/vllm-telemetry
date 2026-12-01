@@ -18,8 +18,10 @@ name, step, outcome.
 With profile = true the server starts with --profiler, but the profile is taken outside the
 measured sweep, on the same server: after the sweep all samplers stop and the summary is
 written, then one short load (`load.py --profile`, level 64, into <run>/profile) runs, the run
-waits up to 180 s for the profiler files of every rank (data x tensor x pipeline parallel size)
-in <run>/profile/traces, and only then stops the server.
+waits up to 180 s for the profiler files of every rank (tensor x pipeline parallel size; a
+data-parallel engine numbers its workers from 0 again) in <run>/profile/traces, and only then
+stops the server. The profile load numbers its requests after the sweep's, so that the prefix
+cache does not answer prompts the sweep already sent.
 
 Config keys, all required: name; [server] port, env, flags; [load] levels, per_client, warmup,
 idle_s, max_tokens, target_prompt_tokens; [measure] sources, interval_s, nccl_log, profile.
@@ -50,6 +52,8 @@ ROOT = Path(__file__).resolve().parents[2]
 FOLDERS = ("config", "metrics", "system", "logs", "summary")
 STOP_TIMEOUT_S = 60
 SECRET_WORDS = ("TOKEN", "KEY", "SECRET", "PASSWORD")
+NAME_WORDS = re.compile(r"[_-]")
+URL_CREDENTIALS = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*://)[^/?#\s]*@")
 STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 SYSTEM_SOURCES = ("host", "nvsmi", "dcgm", "nvlink")
 SAMPLER_START_TIMEOUT_S = 700  # dcgm: the probe, and up to 600 s for the host engine
@@ -72,13 +76,27 @@ def stop_on_signal(signum: int, _frame: object) -> None:
     raise StopRequested(f"stopped by {signal.Signals(signum).name}")
 
 
+def secret_name(name: str) -> bool:
+    """Whether a variable or flag name is a secret: one of its words, split at _ and -, is
+    TOKEN, KEY, SECRET or PASSWORD. --max-num-batched-tokens and TOKENIZERS_PARALLELISM are not."""
+    return any(word in SECRET_WORDS for word in NAME_WORDS.split(name.upper()))
+
+
 def refuse_secrets(server: dict[str, Any]) -> None:
     """The config is copied into the run, so a secret has to come from the environment."""
-    names = [pair.partition("=")[0] for pair in server["env"]]
-    names += [flag.partition("=")[0] for flag in server.get("flags", []) if flag.startswith("-")]
-    secrets = [name for name in names if any(word in name.upper() for word in SECRET_WORDS)]
+    pairs = [pair.partition("=") for pair in server["env"]]
+    flags: list[str] = server.get("flags", [])
+    names = [name for name, _, _ in pairs]
+    names += [flag.partition("=")[0] for flag in flags if flag.startswith("-")]
+    secrets = [name for name in names if secret_name(name)]
     if secrets:
         raise RunError(f"[server] env or flags set {secrets}; a secret must come from the shell")
+    values = [value for _, _, value in pairs] + flags
+    with_password = [URL_CREDENTIALS.sub(r"\1<redacted>@", value) for value in values
+                     if URL_CREDENTIALS.search(value)]
+    if with_password:
+        raise RunError(f"[server] env or flags hold a URL with a password: {with_password}; "
+                       "it must come from the shell")
 
 
 class Programs:
@@ -88,6 +106,7 @@ class Programs:
         self.run_dir = run_dir
         self.runs_log = runs_log
         self.running: dict[str, subprocess.Popen[bytes]] = {}
+        self.server_stopped = False
 
     def note(self, text: str) -> None:
         """One line in the pod's runs.log: UTC time, run name, what happened."""
@@ -170,12 +189,21 @@ def start_server(programs: Programs, server: dict[str, Any], measure: dict[str, 
         raise RunError(f"server start exited with {status}; see logs/server_start.log")
 
 
+def kill_group(pgid: int) -> None:
+    """SIGKILL to a process group, which may be gone already."""
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+
 def stop_server(programs: Programs) -> None:
     """Stop the server with server.py and fail if that exits non-zero."""
     status = programs.call("server_stop", "serving/server.py", "stop", "--run-dir",
                            str(programs.run_dir))
     if status != 0:
         raise RunError(f"server stop exited with {status}; see logs/server_stop.log")
+    programs.server_stopped = True
 
 
 def run_load(programs: Programs, name: str, config: dict[str, Any], run_dir: Path,
@@ -190,6 +218,7 @@ def run_load(programs: Programs, name: str, config: dict[str, Any], run_dir: Pat
         time.sleep(2)
     status = programs.running.pop(name).returncode
     if status != 0:
+        kill_group(process.pid)  # the client processes it started must not stay
         raise RunError(f"{name} exited with {status}; see logs/{name}.log")
 
 
@@ -203,10 +232,16 @@ def send_load(programs: Programs, config: dict[str, Any]) -> None:
 
 
 def send_profile_load(programs: Programs, config: dict[str, Any]) -> None:
-    """A short load with the profiler on, into <run>/profile, outside the measured sweep."""
+    """A short load with the profiler on, into <run>/profile, outside the measured sweep.
+
+    Its requests are numbered after the sweep's: the same number is the same prompt, which the
+    prefix cache would answer instead of prefilling it, and the profile would show that.
+    """
+    load = config["load"]
+    first_number = 1 + sum(load["warmup"] + level * load["per_client"] for level in load["levels"])
     run_load(programs, "profile_load", config, programs.run_dir / "profile",
-             "--levels", "64", "--per-client", "2", "--warmup", "2", "--max-tokens", "64",
-             "--idle-s", "0", "--profile")
+             "--first-number", str(first_number), "--levels", "64", "--per-client", "2",
+             "--warmup", "2", "--max-tokens", "64", "--idle-s", "0", "--profile")
 
 
 def flag_value(flags: list[str], *names: str) -> int:
@@ -231,17 +266,20 @@ def gzip_complete(path: Path) -> bool:
 
 
 def rank_profiled(profile_dir: Path, rank: int) -> bool:
-    """Whether a rank has a non-empty profiler summary and one complete trace."""
+    """Whether a rank has a non-empty profiler summary and one complete trace.
+
+    The trace is named <worker name>.<time>.pt.trace.json.gz, and the worker name ends in
+    rank<N> and may start with dp<D>_pp<P>_tp<T>_ before it.
+    """
     summary = profile_dir / f"profiler_out_{rank}.txt"
     return (summary.is_file() and summary.stat().st_size > 0
             and any(gzip_complete(trace)
-                    for trace in profile_dir.glob(f"rank{rank}.*.pt.trace.json.gz")))
+                    for trace in profile_dir.glob(f"*rank{rank}.*.pt.trace.json.gz")))
 
 
 def wait_for_profile(programs: Programs, flags: list[str]) -> None:
-    """Wait until every rank (data x tensor x pipeline parallel size) has its profiler files."""
-    ranks = (flag_value(flags, "--data-parallel-size", "-dp")
-             * flag_value(flags, "--tensor-parallel-size", "-tp")
+    """Wait until every rank (tensor x pipeline parallel size) has its profiler files."""
+    ranks = (flag_value(flags, "--tensor-parallel-size", "-tp")
              * flag_value(flags, "--pipeline-parallel-size", "-pp"))
     profile_dir = programs.run_dir / "profile/traces"
     wait_until(programs, lambda: all(rank_profiled(profile_dir, rank) for rank in range(ranks)),
@@ -361,14 +399,24 @@ def summarize(run_dir: Path, programs: Programs) -> int:
         programs.note("error: summarize failed")
         raise RunError("summarize failed; see logs/summarize.log")
     return programs.call("validate", "bench/analyze/validate.py", "--run-dir", str(run_dir),
+                         "--summary", str(summary / "summary.csv"),
                          "--out", str(summary / "VALIDATION.txt"))
 
 
 def stop_server_after_error(programs: Programs) -> None:
-    """Stop the server of a failed run, if it got as far as writing its pid file."""
-    if (programs.run_dir / "logs/server.pid").exists():
+    """Stop the server of a failed run, if it was started and not stopped already.
+
+    If server.py cannot even be started (its log cannot be opened, say), the server's process
+    group, from logs/server.pid, gets SIGKILL.
+    """
+    pid_file = programs.run_dir / "logs/server.pid"
+    if programs.server_stopped or not pid_file.exists():
+        return
+    try:
         programs.call("server_stop", "serving/server.py", "stop", "--run-dir",
                       str(programs.run_dir))
+    except OSError:
+        kill_group(int(pid_file.read_text()))
 
 
 def run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> int:
