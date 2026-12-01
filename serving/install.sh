@@ -193,7 +193,7 @@ nccl_out_of_budget() {
 
 # A row of a sampler CSV that is neither the header nor one of the sampler's own (sampler.*).
 nccl_has_sample() {
-  grep -v -e '^wall_ts,' -e 'sampler[.]' "$1" 2> /dev/null | grep -q .
+  grep -v -e '^#' -e '^wall_ts,' -e 'sampler[.]' "$1" 2> /dev/null | grep -q .
 }
 
 # nccl_counters WHEN NAME: the NVLink counters until the sampler has a first sample and 2 s have

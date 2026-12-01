@@ -217,7 +217,7 @@ def read_metrics(path: Path) -> tuple[list[float], list[str], list[tuple[float, 
     not_finite: list[str] = []
     failed_ticks: list[tuple[float, str]] = []
     with path.open(newline="") as handle:
-        for row in csv.DictReader(handle):
+        for row in csv.DictReader(line for line in handle if not line.startswith("#")):
             if row["metric"] == "sampler.tick_failed":
                 failed_ticks.append((float(row["wall_ts"]), row["value"]))
             if row["metric"].startswith("sampler."):

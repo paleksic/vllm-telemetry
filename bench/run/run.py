@@ -48,6 +48,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from clock import Clock  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 FOLDERS = ("config", "metrics", "system", "logs", "summary")
 STOP_TIMEOUT_S = 60
@@ -103,6 +106,7 @@ class Programs:
     """The processes of one run, started with this interpreter and logging into <run>/logs."""
 
     def __init__(self, run_dir: Path, runs_log: Path) -> None:
+        self.clock = Clock.take()  # the one anchor of every sampler and load of the run
         self.run_dir = run_dir
         self.runs_log = runs_log
         self.running: dict[str, subprocess.Popen[bytes]] = {}
@@ -168,7 +172,7 @@ def served_model() -> str:
 def start_sampler(programs: Programs, source: str, interval_s: float, port: int) -> None:
     """Start the sampler of one source with the arguments that source needs."""
     args = ["--source", source, "--run-dir", str(programs.run_dir),
-            "--interval-s", str(interval_s)]
+            "--interval-s", str(interval_s), *programs.clock.arguments()]
     if source == "metrics":
         args += ["--base-url", f"http://127.0.0.1:{port}"]
     if source == "host":
@@ -212,7 +216,8 @@ def run_load(programs: Programs, name: str, config: dict[str, Any], run_dir: Pat
     process = programs.launch(
         name, "bench/run/load.py", "--base-url", f"http://127.0.0.1:{config['server']['port']}",
         "--model", served_model(), "--run-dir", str(run_dir),
-        "--target-prompt-tokens", str(config["load"]["target_prompt_tokens"]), *load_args)
+        "--target-prompt-tokens", str(config["load"]["target_prompt_tokens"]),
+        *programs.clock.arguments(), *load_args)
     while process.poll() is None:
         programs.check_samplers()
         time.sleep(2)
@@ -317,7 +322,7 @@ def has_first_sample(sampler_csv: Path) -> bool:
     if not sampler_csv.exists():
         return False
     with sampler_csv.open(newline="") as handle:
-        for row in csv.DictReader(handle):
+        for row in csv.DictReader(line for line in handle if not line.startswith("#")):
             if not row["value"]:  # a row still being written, or a read NVML refused
                 continue
             if row["metric"] == "sampler.tick_failed":

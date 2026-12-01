@@ -12,6 +12,7 @@ Each source writes its own file in the run directory: metrics/metrics.csv, syste
 system/nvsmi.csv, system/dcgm.csv, system/nvlink.csv; what it learns at start goes to config/
 and logs/. Every source also writes sampler.* rows: read_seconds and tick_failed per tick, and
 an edge row, with an extra tick, whenever a new row appears in metrics/phases.csv.
+Every file starts with the '# key: value' clock anchor lines of bench/clock.py.
 Linux only; nvsmi, dcgm and nvlink need the GPU pod. Run nvlink with the venv's python.
 
 Usage: python3 bench/sample/sample.py --source metrics --run-dir DIR
@@ -31,6 +32,9 @@ import time
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from clock import Clock, add_anchor_arguments, clock_from  # noqa: E402
 
 Row = tuple[float, str, str, str]  # wall_ts, metric, labels, value
 Source = Callable[[], list[Row]]
@@ -96,11 +100,11 @@ def make_folder(run_dir: Path, name: str) -> Path:
 
 # ---- metrics -----------------------------------------------------------------------------
 
-def metrics_source(base_url: str) -> Source:
+def metrics_source(base_url: str, clock: Clock) -> Source:
     def read() -> list[Row]:
         with urllib.request.urlopen(f"{base_url.rstrip('/')}/metrics", timeout=5) as response:
             text = response.read().decode(errors="replace")
-        wall_ts = time.time()  # the values are as of the answer, not of the request
+        wall_ts = clock.now()  # the values are as of the answer, not of the request
         rows: list[Row] = []
         for line in text.splitlines():
             sample = None if line.startswith("#") else SAMPLE_LINE.match(line)
@@ -239,11 +243,11 @@ def process_rows(wall_ts: float, pid_files: dict[str, Path]) -> list[Row]:
     return rows
 
 
-def host_source(pid_files: dict[str, Path]) -> Source:
+def host_source(pid_files: dict[str, Path], clock: Clock) -> Source:
     cgroup = own_cgroup()
 
     def read() -> list[Row]:
-        wall_ts = time.time()
+        wall_ts = clock.now()
         values = {**cgroup_values(cgroup), **machine_values()}
         return [(wall_ts, key, "", value) for key, value in values.items()] + \
             process_rows(wall_ts, pid_files)
@@ -265,7 +269,7 @@ def help_fields(help_text: str) -> set[str]:
     return set(re.findall(r'"([\w.]+)"', "\n".join(lines)))
 
 
-def nvsmi_source(run_dir: Path) -> Source:
+def nvsmi_source(run_dir: Path, clock: Clock) -> Source:
     status, help_text = command_output("nvidia-smi", "--help-query-gpu")
     if status != 0:
         sys.exit(f"nvidia-smi --help-query-gpu failed: {help_text}")
@@ -282,7 +286,7 @@ def nvsmi_source(run_dir: Path) -> Source:
                   "--format=csv,noheader,nounits")
 
     def read() -> list[Row]:
-        wall_ts = time.time()
+        wall_ts = clock.now()
         rows: list[Row] = []
         for index, *values in csv_lines(*gpu_query):
             rows += [(wall_ts, field, labels(gpu=index), value)
@@ -391,7 +395,7 @@ def probe_dcgm_fields(run_dir: Path) -> str:
     return ",".join(used)
 
 
-def dcgm_source(run_dir: Path, fields: str | None) -> Source:
+def dcgm_source(run_dir: Path, fields: str | None, clock: Clock) -> Source:
     """dcgmi dmon runs for the whole sampling on a pty: dcgmi may block-buffer into a pipe."""
     dcgm_discovery(run_dir)
     sampled = fields or probe_dcgm_fields(run_dir)
@@ -427,7 +431,7 @@ def dcgm_source(run_dir: Path, fields: str | None) -> Source:
                 for line in lines:
                     tokens = line.split()
                     if tokens[:1] == ["GPU"] and len(tokens) == len(field_ids) + 2:
-                        rows = [(time.time(), f"dcgm_field_{field}", labels(gpu=tokens[1]), value)
+                        rows = [(clock.now(), f"dcgm_field_{field}", labels(gpu=tokens[1]), value)
                                 for field, value in zip(field_ids, tokens[2:])]
                         with lock:
                             pending.extend(rows)
@@ -454,7 +458,7 @@ def dcgm_source(run_dir: Path, fields: str | None) -> Source:
 
 # ---- nvlink ------------------------------------------------------------------------------
 
-def nvlink_source() -> Source:
+def nvlink_source(clock: Clock) -> Source:
     import pynvml
 
     pynvml.nvmlInit()
@@ -502,13 +506,13 @@ def nvlink_source() -> Source:
     link_counts: list[int] = []
     for gpu, device in enumerate(devices):
         base = {"gpu": gpu, "uuid": pynvml.nvmlDeviceGetUUID(device)}
-        (count_row,) = read_fields(time.time(), device, ["nvlink.link_count"],
+        (count_row,) = read_fields(clock.now(), device, ["nvlink.link_count"],
                                    [pynvml.NVML_FI_DEV_NVLINK_LINK_COUNT], base)
         start_rows.append(count_row)
         link_counts.append(int(count_row[3] or 0))
 
     def read() -> list[Row]:
-        wall_ts = time.time()
+        wall_ts = clock.now()
         rows = start_rows.copy()
         start_rows.clear()
         for gpu, device in enumerate(devices):
@@ -541,9 +545,9 @@ def read_phase_rows(path: Path) -> list[dict[str, str]]:
     return list(csv.DictReader(lines))
 
 
-def tick(read: Source) -> list[list[str]]:
+def tick(read: Source, clock: Clock) -> list[list[str]]:
     """The CSV rows of one read, with the time it took; a failed read is a row too."""
-    wall_ts = f"{time.time():.6f}"
+    wall_ts = f"{clock.now():.6f}"
     started = time.monotonic()
     try:
         rows = [[f"{ts:.6f}", metric, row_labels, value]
@@ -556,14 +560,15 @@ def tick(read: Source) -> list[list[str]]:
     return rows
 
 
-def edge_row(phase: str, level: str | None, seconds_after_end: float | None) -> list[str]:
+def edge_row(clock: Clock, phase: str, level: str | None,
+             seconds_after_end: float | None) -> list[str]:
     """Where the sampler saw a phase end; the start edge has no level and no end."""
     row_labels = labels(phase=phase) if level is None else labels(phase=phase, level=level)
     value = "" if seconds_after_end is None else f"{seconds_after_end:.3f}"
-    return [f"{time.time():.6f}", "sampler.edge", row_labels, value]
+    return [f"{clock.now():.6f}", "sampler.edge", row_labels, value]
 
 
-def run_loop(read: Source, out: Path, interval_s: float, phases: Path) -> None:
+def run_loop(read: Source, clock: Clock, out: Path, interval_s: float, phases: Path) -> None:
     stop = threading.Event()
 
     def request_stop(*_: object) -> None:
@@ -572,17 +577,19 @@ def run_loop(read: Source, out: Path, interval_s: float, phases: Path) -> None:
     signal.signal(signal.SIGINT, request_stop)
     signal.signal(signal.SIGTERM, request_stop)
     with out.open("x", newline="") as handle:
+        for key, value in clock.header().items():
+            handle.write(f"# {key}: {value}\n")
         writer = csv.writer(handle)
         writer.writerow(["wall_ts", "metric", "labels", "value"])
-        writer.writerow(edge_row("start", None, None))
+        writer.writerow(edge_row(clock, "start", None, None))
 
         def write_edges(seen: int) -> int:
             """An extra tick and an edge row for every phase that ended since the last look."""
             for row in read_phase_rows(phases)[seen:]:
                 seen += 1
-                late_s = time.time() - float(row["wall_end_unix"])
-                writer.writerows(tick(read))
-                writer.writerow(edge_row(row["phase"], row["level"], late_s))
+                late_s = clock.now() - float(row["wall_end_unix"])
+                writer.writerows(tick(read, clock))
+                writer.writerow(edge_row(clock, row["phase"], row["level"], late_s))
             handle.flush()
             return seen
 
@@ -590,7 +597,7 @@ def run_loop(read: Source, out: Path, interval_s: float, phases: Path) -> None:
         next_tick = time.monotonic()
         try:
             while not stop.is_set():
-                writer.writerows(tick(read))
+                writer.writerows(tick(read, clock))
                 seen = write_edges(seen)  # also when the tick ran late and no wait follows
                 next_tick += interval_s
                 while not stop.is_set() and time.monotonic() < next_tick:
@@ -618,19 +625,21 @@ def main() -> None:
                         help="host: file with the pid of a process to follow, with its children")
     parser.add_argument("--dcgm-fields", default=None,
                         help="dcgm: field ids, comma list; replaces the probe of the fields")
+    add_anchor_arguments(parser)
     args = parser.parse_args()
+    clock = clock_from(args)
 
     run_dir: Path = args.run_dir
     out = run_dir / OUTPUT[args.source]
     if out.exists():
         sys.exit(f"{out} already exists; choose another --run-dir")
     out.parent.mkdir(parents=True, exist_ok=True)
-    source = {"metrics": lambda: metrics_source(args.base_url),
-              "host": lambda: host_source(parse_pid_files(args.pid_file)),
-              "nvsmi": lambda: nvsmi_source(run_dir),
-              "dcgm": lambda: dcgm_source(run_dir, args.dcgm_fields),
-              "nvlink": nvlink_source}[args.source]()
-    run_loop(source, out, args.interval_s, run_dir / "metrics/phases.csv")
+    source = {"metrics": lambda: metrics_source(args.base_url, clock),
+              "host": lambda: host_source(parse_pid_files(args.pid_file), clock),
+              "nvsmi": lambda: nvsmi_source(run_dir, clock),
+              "dcgm": lambda: dcgm_source(run_dir, args.dcgm_fields, clock),
+              "nvlink": lambda: nvlink_source(clock)}[args.source]()
+    run_loop(source, clock, out, args.interval_s, run_dir / "metrics/phases.csv")
 
 
 if __name__ == "__main__":

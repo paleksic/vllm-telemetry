@@ -7,8 +7,9 @@ are warm-up, then C x --per-client measured ones follow; --idle-s of rest ends t
 The parent starts every process together, and is the only one writing results.
 
 Before the first level a calibration sets the filler words after the fixed-width request id
-so that the server reports prompt_tokens == --target-prompt-tokens. One clock anchor, taken
-before the calibration, is in the '# key: value' header of every CSV. Output:
+so that the server reports prompt_tokens == --target-prompt-tokens. One clock anchor
+(bench/clock.py, given by run.py or taken before the calibration) is in the '# key: value'
+header of every CSV. Output:
   metrics/requests.csv          one row per request
   metrics/phases.csv            start and end of the calibration and of every idle and load phase
   metrics/client_processes.csv  one row per client process and level, with its start offset
@@ -39,13 +40,15 @@ import time
 import urllib.parse
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from multiprocessing.process import BaseProcess
 from multiprocessing.queues import Queue
 from multiprocessing.sharedctypes import Synchronized
 from multiprocessing.synchronize import Barrier, Event
 from pathlib import Path
 from typing import IO, Any, NamedTuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from clock import Clock, add_anchor_arguments, clock_from  # noqa: E402
 
 THREADS_PER_PROCESS = 32
 START_TIMEOUT_S = 120
@@ -131,19 +134,6 @@ class ProcessReport(NamedTuple):
     first_worker: int
     t_ready: float
     t_go_seen: float
-
-
-@dataclass(frozen=True)
-class Clock:
-    """The one anchor of the run: a wall time and the monotonic time taken together."""
-    wall_anchor: float
-    mono_anchor: float
-
-    def wall(self, t: float) -> float:
-        return self.wall_anchor + (t - self.mono_anchor)
-
-    def utc(self, t: float) -> str:
-        return datetime.fromtimestamp(self.wall(t), UTC).isoformat(timespec="microseconds")
 
 
 class CsvFile:
@@ -524,14 +514,13 @@ def parse_args() -> argparse.Namespace:
                         help="per request, from the send to the end of its stream")
     parser.add_argument("--profile", action="store_true",
                         help="profile the server from before the first level to after the last")
+    add_anchor_arguments(parser)
     return parser.parse_args()
 
 
 def common_header(clock: Clock, args: argparse.Namespace) -> dict[str, str]:
     return {
-        "wall_anchor_unix": f"{clock.wall_anchor:.6f}",
-        "wall_anchor_utc": clock.utc(clock.mono_anchor),
-        "monotonic_anchor": f"{clock.mono_anchor:.6f}",
+        **clock.header(),
         "base_url": args.base_url,
         "model": args.model,
     }
@@ -568,7 +557,7 @@ def main() -> None:
         (run_dir / folder).mkdir(parents=True, exist_ok=True)
     (run_dir / "logs/load.pid").write_text(f"{os.getpid()}\n")
 
-    clock = Clock(time.time(), time.monotonic())
+    clock = clock_from(args)
     header = common_header(clock, args)
     phases = Phases(CsvFile(run_dir / "metrics/phases.csv", PHASE_FIELDS, header), clock)
     processes = CsvFile(run_dir / "metrics/client_processes.csv", PROCESS_FIELDS, header)
