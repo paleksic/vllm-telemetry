@@ -1,24 +1,31 @@
-"""Say whether one run's numbers are valid: nine checks, VALID or INVALID plus the reasons.
+"""Say whether one run's numbers are valid: eleven checks, VALID or INVALID plus the reasons.
 
 1. every request in calibration.csv and requests.csv has http_status 200 and no error;
 2. every measured request (warmup 0) has finish_reason length and completion_tokens equal
    to the max_tokens the client asked for;
 3. prompt_tokens is the same for every request and equals the target the client asked for;
 4. per level, the client kept C requests in flight: the time-weighted mean over the steady
-   window is at least (1 - --max-client-shortfall) x C (the mean is reported either way);
+   window (from the first send with seq >= C, the same sent-after-the-first-round rule as
+   summarize.py's steady set, to the last send) is at least (1 - --max-client-shortfall) x C
+   (the mean is reported either way);
 5. metrics.csv covers the run: first sample before the first phase, last after the last;
 6. every successful measured request has t_first_content and t_last_content, two different
    ones when it has more than one token, and no reasoning chunk: thinking is off, so one
    means the chat template did not obey;
 7. every load phase holds at least two /metrics samples and every level's idle phase one;
 8. every metric summarize.py uses is a finite number in every sample;
-9. every level has at least MIN_STEADY requests in summarize.py's steady set.
+9. every level has at least max(MIN_STEADY, C) requests in summarize.py's steady set;
+10. no level of summary.csv has an empty agg_tok_s, kv_cache_usage_perc_peak,
+    num_requests_running_peak, num_requests_waiting_peak or num_preemptions_delta, nor an
+    empty tpot_p50_ms when max_tokens is above 1;
+11. no sampler tick failed inside a load phase of metrics.csv, where the peaks are taken.
 
 What the client asked for is read from the requests.csv header ('# request: max_tokens=...',
 '# target_prompt_tokens: ...'). The files are read from metrics/ and config/ of a run
 directory, or from its top for an old flat run. Exit code 0 for VALID, 1 for INVALID.
 
-Usage: python3 bench/analyze/validate.py --run-dir DIR --out O [--max-client-shortfall 0.01]
+Usage: python3 bench/analyze/validate.py --run-dir DIR --summary S --out O
+           [--max-client-shortfall 0.01]
 """
 
 import argparse
@@ -36,6 +43,8 @@ Row = Mapping[str, str]
 
 MIN_WINDOW_S = 10.0
 SUMMARIZED = (*GAUGES, PREEMPTIONS, GENERATED)
+REQUIRED_IN_SUMMARY = ("agg_tok_s", "kv_cache_usage_perc_peak", "num_requests_running_peak",
+                       "num_requests_waiting_peak", "num_preemptions_delta")
 
 
 def run_file(run_dir: Path, folder: str, name: str) -> Path:
@@ -156,21 +165,20 @@ def check_counts(rows: Sequence[Row], header: dict[str, str]) -> list[str]:
     return fails
 
 
-def mean_in_flight(rows: Sequence[Row]) -> float | None:
+def mean_in_flight(rows: Sequence[Row], level: int) -> float | None:
     """Time-weighted requests in flight over the steady window of one level; None if empty.
 
-    The window runs from the end of the first round (the latest end among every worker's
-    first request) to the last send; if shorter than MIN_WINDOW_S, from the first send.
+    The window runs from the first send after the first round (seq >= C, as in summarize.py's
+    steady set) to the last send; if shorter than MIN_WINDOW_S, or if no request comes after the
+    first round, from the first send.
     """
-    sent = [(float(r["t_send"]), float(r["t_end"]), r["worker"]) for r in rows
+    sent = [(float(r["t_send"]), float(r["t_end"]), int(r["seq"])) for r in rows
             if r["t_send"] and r["t_end"]]
     last_send = max(t_send for t_send, _, _ in sent)
-    first_round: dict[str, float] = {}
-    for _, t_end, worker in sorted(sent):
-        first_round.setdefault(worker, t_end)
-    start = max(first_round.values())
+    first_send = min(t_send for t_send, _, _ in sent)
+    start = min((t_send for t_send, _, seq in sent if seq >= level), default=first_send)
     if last_send - start < MIN_WINDOW_S:
-        start = min(t_send for t_send, _, _ in sent)
+        start = first_send
     if last_send <= start:
         return None
     inside = sum(max(0.0, min(t_end, last_send) - max(t_send, start)) for t_send, t_end, _ in sent)
@@ -183,7 +191,7 @@ def check_client_load(requests: Sequence[Row],
     fails: list[str] = []
     notes: list[str] = []
     for level in dict.fromkeys(r["level"] for r in requests):
-        mean = mean_in_flight([r for r in requests if r["level"] == level])
+        mean = mean_in_flight([r for r in requests if r["level"] == level], int(level))
         if mean is None:
             continue
         shortfall = 1 - mean / int(level)
@@ -201,20 +209,24 @@ def is_finite(value: str) -> bool:
         return False
 
 
-def read_metrics(path: Path) -> tuple[list[float], list[str]]:
-    """The sorted times of the /metrics polls (not the sampler's own sampler.* rows), and each
-    sample of a metric summarize.py uses whose value is not a finite number."""
+def read_metrics(path: Path) -> tuple[list[float], list[str], list[tuple[float, str]]]:
+    """The sorted times of the /metrics polls (not the sampler's own sampler.* rows), each
+    sample of a metric summarize.py uses whose value is not a finite number, and the
+    sampler.tick_failed rows as (time, error)."""
     polls: set[float] = set()
     not_finite: list[str] = []
+    failed_ticks: list[tuple[float, str]] = []
     with path.open(newline="") as handle:
         for row in csv.DictReader(handle):
+            if row["metric"] == "sampler.tick_failed":
+                failed_ticks.append((float(row["wall_ts"]), row["value"]))
             if row["metric"].startswith("sampler."):
                 continue
             polls.add(float(row["wall_ts"]))
             if row["metric"] in SUMMARIZED and not is_finite(row["value"]):
                 not_finite.append(f"{row['wall_ts']} {row['metric']}{{{row['labels']}}} "
                                   f"{row['value']}")
-    return sorted(polls), not_finite
+    return sorted(polls), not_finite, failed_ticks
 
 
 def check_metrics_cover(polls: Sequence[float], phases: Sequence[Row]) -> list[str]:
@@ -255,12 +267,38 @@ def check_finite(not_finite: Sequence[str]) -> list[str]:
 
 
 def check_steady(requests: Sequence[Row]) -> list[str]:
+    """Every level needs MIN_STEADY, and at least C, requests in the steady set: with a small
+    --per-client only the fastest few of the last round may be left."""
     fails: list[str] = []
     for level in dict.fromkeys(r["level"] for r in requests):
-        steady = len(steady_requests(requests, level))
-        if steady < MIN_STEADY:
+        steady, needed = len(steady_requests(requests, level)), max(MIN_STEADY, int(level))
+        if steady < needed:
             fails.append(f"FAIL: C={level}: {steady} requests in the steady set, "
-                         f"fewer than {MIN_STEADY}")
+                         f"fewer than {needed}")
+    return fails
+
+
+def check_summary(summary: Sequence[Row], max_tokens: int) -> list[str]:
+    """A level of summary.csv has a value in every column that is a number of the run."""
+    required = (*REQUIRED_IN_SUMMARY, *(("tpot_p50_ms",) if max_tokens > 1 else ()))
+    fails: list[str] = []
+    for row in summary:
+        empty = [column for column in required if not row[column]]
+        if empty:
+            fails.append(f"FAIL: C={row['level']}: summary.csv has no value in {', '.join(empty)}")
+    return fails
+
+
+def check_tick_failures(failed_ticks: Sequence[tuple[float, str]],
+                        phases: Sequence[Row]) -> list[str]:
+    """A tick that failed inside a load phase leaves gaps, so the peaks rest on rarer samples."""
+    fails: list[str] = []
+    for load in (p for p in phases if p["phase"] == "load"):
+        inside = [error for t, error in failed_ticks
+                  if float(load["wall_start_unix"]) <= t <= float(load["wall_end_unix"])]
+        if inside:
+            fails.append(f"FAIL: C={load['level']}: {len(inside)} sampler ticks failed in the "
+                         f"load phase, first: {inside[0]}")
     return fails
 
 
@@ -268,6 +306,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Are one run's numbers valid?",
                                      allow_abbrev=False)
     parser.add_argument("--run-dir", required=True, type=Path)
+    parser.add_argument("--summary", required=True, type=Path,
+                        help="the summary.csv summarize.py wrote for this run")
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--max-client-shortfall", type=float, default=0.01)
     args = parser.parse_args()
@@ -287,10 +327,11 @@ def main() -> None:
     fails += check_content_spread(requests)
     fails += check_prompt(requests, int(header["target_prompt_tokens"]))
     load_fails, notes = check_client_load(requests, args.max_client_shortfall)
-    polls, not_finite = read_metrics(run_file(run_dir, "metrics", "metrics.csv"))
+    polls, not_finite, failed_ticks = read_metrics(run_file(run_dir, "metrics", "metrics.csv"))
     fails += load_fails + check_metrics_cover(polls, phases)
     fails += check_phase_samples(polls, phases) + check_finite(not_finite)
-    fails += check_steady(requests)
+    fails += check_steady(requests) + check_summary(read_rows(args.summary), int(found.group(1)))
+    fails += check_tick_failures(failed_ticks, phases)
 
     lines = ["INVALID" if fails else "VALID", *fails, *notes]
     text = "\n".join(lines) + "\n"
