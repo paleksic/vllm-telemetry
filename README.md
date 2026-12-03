@@ -39,7 +39,7 @@ validation report in `summary/VALIDATION.txt`.
 Clone the repository and prepare the harness environment.
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/paleksic/vllm-telemetry.git
 cd vllm-telemetry
 uv sync
 ```
