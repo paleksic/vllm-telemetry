@@ -99,6 +99,15 @@ profile = false
 - `health_timeout_s`, default 600: how many seconds the server start waits for `/health`. Raise
   it for a server that takes longer to start, such as a large MoE model with
   `--data-parallel-size 4`. A server that is not healthy in time is stopped and the run fails.
+  vLLM has its own wait for the engine cores,
+  [`VLLM_ENGINE_READY_TIMEOUT_S`](https://github.com/vllm-project/vllm/blob/f31448d/vllm/envs.py#L834-L838),
+  default 600 s, so a slow-starting server needs both. In `[server]`, with any other variables
+  kept in `env`:
+
+  ```toml
+  health_timeout_s = 1800
+  env = ["VLLM_ENGINE_READY_TIMEOUT_S=1800"]
+  ```
 
 `[load]` has two optional keys:
 
