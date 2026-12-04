@@ -285,14 +285,14 @@ def machine_info(volume: str) -> dict[str, Any]:
             "uptime": capture(["uptime"]), "volume_df": capture(["df", "-h", volume])}
 
 
-def flag_number(flags: Sequence[str], name: str) -> int | None:
-    """The number after `name` in the flags, as `--x N` or `--x=N`; None without the flag."""
+def flag_number(flags: Sequence[str], *names: str) -> int | None:
+    """The number of the last of `names` in the flags, as `-x N` or `-x=N`; None without them."""
+    value = None
     for position, flag in enumerate(flags):
-        if flag == name and position + 1 < len(flags):
-            return int(flags[position + 1])
-        if flag.startswith(f"{name}="):
-            return int(flag.removeprefix(f"{name}="))
-    return None
+        name, equals, number = flag.partition("=")
+        if name in names and (equals or position + 1 < len(flags)):
+            value = int(number if equals else flags[position + 1])
+    return value
 
 
 def environment(runtime: Mapping[str, str], pid: int, kv_cache: Mapping[str, Any]
@@ -384,15 +384,24 @@ def start(run_dir: Path, port: int = 8000, env: Sequence[str] = (), flags: Seque
 
 def record_started(run_dir: Path, runtime: Mapping[str, str], pid: int, port: int,
                    flags: Sequence[str]) -> None:
-    """Record a healthy server; a num_gpu_blocks other than the override asked for is an error."""
+    """Record a healthy server; a num_gpu_blocks other than expected is an error.
+
+    /metrics reports the sum over all data-parallel engines, the override applies per engine.
+    """
     blocks = record_metrics_at_start(run_dir, port)
-    expected = flag_number(flags, "--num-gpu-blocks-override")
-    kv_cache = {"expected_num_gpu_blocks": expected, "num_gpu_blocks": blocks,
-                "num_gpu_blocks_ok": None if expected is None else blocks == expected}
+    override = flag_number(flags, "--num-gpu-blocks-override")
+    size = flag_number(flags, "--data-parallel-size", "-dp")
+    data_parallel_size = 1 if size is None else size
+    expected = None if override is None else override * data_parallel_size
+    ok = None if expected is None else blocks == expected
+    kv_cache = {"num_gpu_blocks_override": override, "data_parallel_size": data_parallel_size,
+                "expected_num_gpu_blocks": expected, "num_gpu_blocks": blocks,
+                "num_gpu_blocks_ok": ok}
     record_environment(run_dir, runtime, pid, kv_cache)
-    if kv_cache["num_gpu_blocks_ok"] is False:
-        raise ServerError(f"the server has num_gpu_blocks {blocks}, "
-                          f"--num-gpu-blocks-override asked for {expected}")
+    if ok is False:
+        raise ServerError(f"the server reports num_gpu_blocks {blocks}, "
+                          f"--num-gpu-blocks-override {override} "
+                          f"x data_parallel_size {data_parallel_size} = {expected}")
 
 
 def after_stop_text(venv: str) -> str:
