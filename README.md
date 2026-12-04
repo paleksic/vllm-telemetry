@@ -125,6 +125,9 @@ The `/metrics` sampler always runs. The `sources` list selects the system
 samplers. Set `nccl_log = true` to record the server's NCCL debug logs, or
 `profile = true` to capture a short profiled load after the measured sweep.
 
+Before anything starts, the driver checks the whole TOML and lists every problem; a key in
+`[server]`, `[load]` or `[measure]` that this section does not describe is an error, not ignored.
+
 Pass secrets through the shell. The driver rejects secret-named variables and
 flags, and URLs containing a password, in the server configuration.
 
@@ -141,7 +144,7 @@ parallelism
 Each request's array is saved as `metrics/routing/<request_id>.npy.gz`, with one row per
 request in `metrics/routing.csv`. No summary or validation report is written. The driver notes
 in `logs/runs.log` how many rows there are and how many are good (no error, `shape_ok` 1),
-and exits with status 1 if any row is bad.
+and exits with status 1 if a row is bad, missing or repeated.
 
 Prefix caching does not change the arrays here: every prompt starts with its own request id,
 so no prompt shares a first block with another. vLLM main at f31448d
