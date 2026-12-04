@@ -116,10 +116,11 @@ flags, and URLs containing a password, in the server configuration.
 
 A run with `mode = "routing"` sends the same requests without streaming. It needs
 `profile = false` and these two flags in `[server] flags`:
-`--enable-return-routed-experts` and `--enable-prefix-caching`. Among other conditions,
-vLLM 0.31.0 accepts the first only with prefix caching, for MoE models, with Model Runner V2
-and without pipeline or context parallelism
-([its check](https://github.com/vllm-project/vllm/blob/v0.31.0/vllm/config/vllm.py#L1160-L1202)).
+`--enable-return-routed-experts` and `--enable-prefix-caching`. vLLM main at f31448d accepts
+the first only for a generate runner and a MoE model, with prefix caching on, and without
+adaptive speculative verification, pipeline parallelism, or decode or prefill context
+parallelism
+([its check](https://github.com/vllm-project/vllm/blob/f31448d/vllm/config/vllm.py#L1305-L1335)).
 
 Each request's array is saved as `metrics/routing/<request_id>.npy.gz`, with one row per
 request in `metrics/routing.csv`. No summary or validation report is written. The driver notes
