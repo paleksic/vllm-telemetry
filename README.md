@@ -128,12 +128,21 @@ in `logs/runs.log` how many rows there are and how many are good (no error, `sha
 and exits with status 1 if any row is bad.
 
 Prefix caching does not change the arrays here: every prompt starts with its own request id,
-so no prompt shares a first block with another. vLLM
-[hashes full blocks only](https://github.com/vllm-project/vllm/blob/v0.31.0/vllm/v1/core/kv_cache_utils.py#L872-L876),
-[each hash including the one before it](https://github.com/vllm-project/vllm/blob/v0.31.0/vllm/v1/core/kv_cache_utils.py#L684-L714),
-and a block is [16 tokens by default](https://github.com/vllm-project/vllm/blob/v0.31.0/vllm/config/cache.py#L71).
-This holds while the id lies within the first block: a chat template that puts a system prompt
-before the user text, or a smaller block, would break it, so check it for the model you serve.
+so no prompt shares a first block with another. vLLM main at f31448d
+[hashes full blocks only](https://github.com/vllm-project/vllm/blob/f31448d/vllm/v1/core/kv_cache_utils.py#L1056-L1060),
+[each hash including the one before it](https://github.com/vllm-project/vllm/blob/f31448d/vllm/v1/core/kv_cache_utils.py#L747-L777),
+and a block is [64 tokens by default](https://github.com/vllm-project/vllm/blob/f31448d/vllm/config/cache.py#L185).
+A hybrid model can get another attention block size from the
+[Mamba page-size alignment](https://github.com/vllm-project/vllm/blob/f31448d/vllm/platforms/interface.py#L987)
+([synced to the server](https://github.com/vllm-project/vllm/blob/f31448d/vllm/v1/engine/core_client.py#L919-L923),
+[`effective_attention_block_size`](https://github.com/vllm-project/vllm/blob/f31448d/vllm/config/cache.py#L348-L349)),
+so check the block size the server reports at startup, not the default: the `block_size` and
+`effective_attention_block_size` labels of `vllm:cache_config_info`, saved in
+`metrics/metrics_at_start.txt`. With several cache groups
+[the hashed unit can be finer](https://github.com/vllm-project/vllm/blob/f31448d/vllm/v1/core/kv_cache_utils.py#L863-L880)
+than the reported block. The arrays stay unchanged while the id ends within the first block: a
+chat template that puts a system prompt before the user text, or a block too small for the id,
+would break it, so check it for the model you serve.
 
 ## Multi-GPU runs
 
