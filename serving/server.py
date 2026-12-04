@@ -1,7 +1,8 @@
 """Start and stop the vLLM server of a run; the command line only calls start() and stop().
 
 start() launches `vllm serve` from vllm_bin_dir of runtime.env with everything after `--`
-passed through as it is, waits for /health and records the server in the run directory:
+passed through as it is, waits for /health (--health-timeout-s seconds at most, default 600)
+and records the server in the run directory:
 logs/server.log, logs/server.pid, config/server_argv.txt, config/server_env.txt,
 config/num_gpu_blocks.txt, metrics/metrics_at_start.txt, and once it is healthy
 config/env.json (harness, server processes, versions, machine, GPUs; a command that fails is
@@ -13,7 +14,7 @@ seconds after the server is gone, and at the last of those moments also
 system/after_stop_<s>s.xml, the full `nvidia-smi -q -x`.
 
 Usage: python3 serving/server.py start --run-dir DIR [--port 8000] [--env KEY=VALUE ...]
-           [--nccl-log] [--profiler] -- <vllm flags>
+           [--nccl-log] [--profiler] [--health-timeout-s SECONDS] -- <vllm flags>
        python3 serving/server.py stop --run-dir DIR [--after-stop 5,30]
 """
 
@@ -485,6 +486,14 @@ def end_server(pid: int, timeout_s: float) -> None:
         raise ServerError(f"the process group {pid} still runs {KILL_TIMEOUT_S} s after SIGKILL")
 
 
+def positive_seconds(text: str) -> float:
+    """A number of seconds above 0, for argparse."""
+    seconds = float(text)
+    if not seconds > 0:
+        raise argparse.ArgumentTypeError(f"{text} is not above 0")
+    return seconds
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Start or stop the vLLM server of a run.",
                                      allow_abbrev=False)
@@ -500,6 +509,9 @@ def main() -> None:
                               help="NCCL_DEBUG=INFO into logs/nccl/")
     start_parser.add_argument("--profiler", action="store_true",
                               help="vLLM's torch profiler into profile/traces/")
+    start_parser.add_argument("--health-timeout-s", type=positive_seconds,
+                              default=HEALTH_TIMEOUT_S, metavar="SECONDS",
+                              help=f"how long to wait for /health (default: {HEALTH_TIMEOUT_S})")
     start_parser.add_argument("flags", nargs="*", help="vllm serve flags, after --")
     stop_parser = commands.add_parser(
         "stop", help="SIGTERM the server's process group, SIGKILL after 60 s, and wait",
@@ -513,7 +525,8 @@ def main() -> None:
         if args.command == "start":
             flags: list[str] = args.flags
             start(args.run_dir, args.port, args.env,
-                  flags[1:] if flags[:1] == ["--"] else flags, args.nccl_log, args.profiler)
+                  flags[1:] if flags[:1] == ["--"] else flags, args.nccl_log, args.profiler,
+                  args.health_timeout_s)
             print(f"server healthy; pid in {args.run_dir}/logs/server.pid")
         else:
             stop(args.run_dir, [int(s) for s in args.after_stop.split(",") if s])

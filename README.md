@@ -94,6 +94,12 @@ nccl_log = false
 profile = false
 ```
 
+`[server]` has one optional key:
+
+- `health_timeout_s`, default 600: how many seconds the server start waits for `/health`. Raise
+  it for a server that takes longer to start, such as a large MoE model with
+  `--data-parallel-size 4`. A server that is not healthy in time is stopped and the run fails.
+
 `[load]` has two optional keys:
 
 - `prompt_set`, default `"filler"`: the text after each request's `REQ-` id. `"filler"`

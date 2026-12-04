@@ -28,9 +28,11 @@ prefix cache does not answer prompts the sweep already sent.
 
 Config keys, all required: name; [server] port, env, flags; [load] levels, per_client, warmup,
 idle_s, max_tokens, target_prompt_tokens; [measure] sources, interval_s, nccl_log, profile.
-Optional: [load] prompt_set (filler, ultrachat or magicoder; default filler) and mode (stream
-or routing; default stream). A dataset's file is the one serving/install.sh downloaded, found
-through serving/runtime.env. mode routing needs profile = false.
+Optional: [server] health_timeout_s (a number above 0: how many seconds server.py waits for
+/health; without it server.py's own default), [load] prompt_set (filler, ultrachat or
+magicoder; default filler) and mode (stream or routing; default stream). A dataset's file is
+the one serving/install.sh downloaded, found through serving/runtime.env. mode routing needs
+profile = false.
 `sources` lists any of host, nvsmi, dcgm, nvlink; metrics is always sampled. nccl_log is passed
 to `server.py start --nccl-log`. The copy of the config is the record of what was measured.
 
@@ -241,6 +243,16 @@ def start_sampler(programs: Programs, source: str, interval_s: float, port: int)
     programs.launch(f"sample_{source}", "bench/sample/sample.py", *args)
 
 
+def health_timeout_args(server: dict[str, Any]) -> tuple[str, ...]:
+    """server.py's --health-timeout-s from [server] health_timeout_s; nothing without the key."""
+    if "health_timeout_s" not in server:
+        return ()
+    seconds = server["health_timeout_s"]
+    if type(seconds) not in (int, float) or not seconds > 0:  # a bool is an int, but no number
+        raise RunError(f"[server] health_timeout_s is {seconds!r}; it must be a number above 0")
+    return ("--health-timeout-s", str(seconds))
+
+
 def start_server(programs: Programs, server: dict[str, Any], measure: dict[str, Any]) -> None:
     """Start the server with server.py and fail if that exits non-zero."""
     env = [arg for pair in server.get("env", []) for arg in ("--env", pair)]
@@ -248,7 +260,7 @@ def start_server(programs: Programs, server: dict[str, Any], measure: dict[str, 
                                              ("--profiler", measure["profile"])) if wanted]
     status = programs.call("server_start", "serving/server.py", "start", "--run-dir",
                            str(programs.run_dir), "--port", str(server["port"]), *env, *options,
-                           "--", *server.get("flags", []))
+                           *health_timeout_args(server), "--", *server.get("flags", []))
     if status != 0:
         raise RunError(f"server start exited with {status}; see logs/server_start.log")
 
@@ -509,6 +521,7 @@ def run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> int:
     """Make one run; on any error stop everything that was started and re-raise."""
     sources, interval_s = measure_settings(config)
     choice = load_choice(config, read_runtime())
+    health_timeout_args(config["server"])  # a bad value ends the run before anything starts
     refuse_secrets(config["server"])
     programs = make_run(config, config_file, pod_dir)
     try:
