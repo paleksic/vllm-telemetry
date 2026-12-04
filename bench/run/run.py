@@ -10,9 +10,10 @@ started with this interpreter, with stdout and stderr in <run>/logs/<name>.log. 
   3. send the load (its first phase starts with load.py), then stop the metrics sampler, the
      server and the system samplers
   4. write summary/summary.csv and summary/VALIDATION.txt; with mode = "routing" instead
-     note in runs.log how many rows metrics/routing.csv has and how many are good (no error,
-     shape_ok 1), and exit 1 if any row is bad: summarize.py and validate.py read
-     requests.csv, which a routing run does not write
+     check metrics/routing.csv against the plan (per level warmup + level x per_client rows
+     with distinct request ids, at least one measured row, every row without error and with
+     shape_ok 1), note in runs.log what is missing or bad per level, and exit 1 if anything
+     is: summarize.py and validate.py read requests.csv, which a routing run does not write
 Whatever fails, everything started is stopped (the client and the samplers first, then the
 server) and the exit status is not 0, as for an INVALID run. SIGTERM, SIGINT and SIGHUP stop
 the run the same way. Every step is also a line in <pod-dir>/logs/runs.log: UTC time, run
@@ -52,7 +53,8 @@ import sys
 import time
 import tomllib
 import zlib
-from collections.abc import Callable, Mapping
+from collections import Counter
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -335,9 +337,11 @@ def flag_value(flags: list[str], *names: str) -> int:
 
 
 def gzip_complete(path: Path) -> bool:
-    """Whether a gzip file reads to its end; one still being written does not."""
+    """Whether a gzip file holds data and reads to its end; one still being written does not."""
     try:
         with gzip.open(path) as handle:
+            if not handle.read(1):  # an empty file reads to its end without an error
+                return False
             while handle.read(1 << 20):
                 pass
     except (OSError, EOFError, zlib.error):
@@ -469,17 +473,52 @@ def execute(programs: Programs, config: dict[str, Any], choice: LoadChoice,
     programs.note("server stopped")
     stop_system_samplers(programs, sources)
     if choice.routing:
-        return check_routing(programs)
+        return check_routing(programs, config["load"])
     return summarize(run_dir, programs) if status is None else status
 
 
-def check_routing(programs: Programs) -> int:
-    """Note how many rows routing.csv has and how many are good; 1 when any row is bad."""
+def good_row(row: Mapping[str, str]) -> bool:
+    return not row["error"] and row["shape_ok"] == "1"
+
+
+def level_faults(rows: Sequence[Mapping[str, str]], planned: int) -> list[str]:
+    """What the routing rows of one level lack or get wrong."""
+    faults: list[str] = []
+    if len(rows) != planned:
+        faults.append(f"rows: {len(rows)}, planned {planned}")
+    repeated = len(rows) - len({row["request_id"] for row in rows})
+    if repeated:
+        faults.append(f"repeated request_id: {repeated}")
+    bad = [row for row in rows if not good_row(row)]
+    if bad:
+        faults.append(f"rows with an error or shape_ok not 1: {len(bad)}, "
+                      f"first {bad[0]['request_id']}")
+    return faults
+
+
+def routing_faults(rows: Sequence[Mapping[str, str]], load: Mapping[str, Any]) -> list[str]:
+    """What keeps routing.csv from being the whole plan of [load]; empty when nothing does."""
+    planned: Counter[str] = Counter()
+    for level in load["levels"]:
+        planned[str(level)] += load["warmup"] + level * load["per_client"]
+    faults: list[str] = []
+    for level in dict.fromkeys([*planned, *(row["level"] for row in rows)]):  # in plan order
+        found = level_faults([row for row in rows if row["level"] == level], planned[level])
+        if found:
+            faults.append(f"level {level}: {', '.join(found)}")
+    if not any(row["warmup"] == "0" for row in rows):
+        faults.append("no measured row")
+    return faults
+
+
+def check_routing(programs: Programs, load: Mapping[str, Any]) -> int:
+    """Check routing.csv against the plan and note the outcome; 1 when anything is wrong."""
     with (programs.run_dir / "metrics/routing.csv").open(newline="") as handle:
         rows = list(csv.DictReader(line for line in handle if not line.startswith("#")))
-    good = sum(not row["error"] and row["shape_ok"] == "1" for row in rows)
-    programs.note(f"routing.csv: {len(rows)} rows, {good} with no error and shape_ok 1")
-    return 0 if good == len(rows) else 1
+    faults = routing_faults(rows, load)
+    programs.note(f"routing.csv: {len(rows)} rows, {sum(map(good_row, rows))} with no error and "
+                  f"shape_ok 1; {'; '.join(faults) or 'every level complete'}")
+    return 1 if faults else 0
 
 
 def summarize(run_dir: Path, programs: Programs) -> int:
