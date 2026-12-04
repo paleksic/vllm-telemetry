@@ -7,3 +7,6 @@ dependencies = []
 [dependency-groups]
 dev = ["nvidia-ml-py==13.615.71", "py-spy==0.4.4"]
 data = ["numpy==2.5.5", "pyarrow==26.0.1"]
+
+[tool.uv]
+default-groups = ["dev", "data"]

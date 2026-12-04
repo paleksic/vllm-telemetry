@@ -6,14 +6,18 @@ send them one at a time and never idle between them. The first --warmup requests
 are warm-up, then C x --per-client measured ones follow; --idle-s of rest ends the level.
 The parent starts every process together, and is the only one writing results.
 
-Before the first level a calibration sets the filler words after the fixed-width request id
-so that the server reports prompt_tokens == --target-prompt-tokens. One clock anchor
-(bench/clock.py, given by run.py or taken before the calibration) is in the '# key: value'
-header of every CSV. Output:
+A prompt is the fixed-width request id and then the text of --prompt-set. Before the first
+level a calibration makes the server report prompt_tokens == --target-prompt-tokens: for
+filler it sets the number of filler words; for ultrachat and magicoder it cuts the rows of
+--dataset-file with the server's tokenizer, one row per request in file order (a row that
+cannot land on the target is skipped), and checks three prompts from the rows after those.
+One clock anchor (bench/clock.py, given by run.py or taken before the calibration) is in the
+'# key: value' header of every CSV. Output:
   metrics/requests.csv          one row per request
   metrics/phases.csv            start and end of the calibration and of every idle and load phase
   metrics/client_processes.csv  one row per client process and level, with its start offset
   config/calibration.csv        every calibration request
+  config/prompts.jsonl          ultrachat and magicoder: request_id, row, prompt of every request
   logs/load.pid                 the pid of this process
 With --profile the server's profiler runs from before the first level to after the last load.
 
@@ -22,6 +26,8 @@ A level ends the run with an error when C requests in a row fail. Request number
 the same number is the same prompt, and a server with prefix caching answers it from cache.
 
 Usage: python3 bench/run/load.py --model M --run-dir DIR --levels 4,16,64 --per-client 4
+           [--prompt-set ultrachat|magicoder --dataset-file PATH]
+ultrachat reads parquet with pyarrow, from the data group that uv sync installs.
 """
 
 import argparse
@@ -55,6 +61,10 @@ START_TIMEOUT_S = 120
 CALIBRATION_FIRST_ID = 900000
 CALIBRATION_CHECK_IDS = (0, 500000, 899999)
 CALIBRATION_MAX_STEPS = 12
+CUT_MAX_STEPS = 5
+CALIBRATION_CHECKS = 3
+# /tokenize must see what the chat request renders, so both take these
+CHAT_TEMPLATE_KWARGS = {"enable_thinking": False}
 FILLER = ("river stone garden window paper candle forest bridge morning silver "
           "harbor lantern meadow pencil valley thunder orchard compass blanket mirror").split()
 
@@ -94,9 +104,8 @@ class LevelPlan:
     server: Server
     level: int
     max_tokens: int
-    filler_words: int
     first_number: int
-    total: int
+    prompts: Sequence[str]  # one per request, in the order of their numbers
     warmup: int
 
 
@@ -124,6 +133,12 @@ class Result:
     def gaps_ms(self) -> list[float]:
         """The spacing of consecutive content chunks."""
         return [(b - a) * 1000 for a, b in zip(self.content_times, self.content_times[1:])]
+
+
+class RowPrompt(NamedTuple):
+    request_id: str
+    row: int
+    prompt: str
 
 
 class ProcessReport(NamedTuple):
@@ -189,16 +204,41 @@ def make_prompt(rid: str, filler_words: int) -> str:
     return " ".join([rid] + words)
 
 
+def ultrachat_texts(path: Path) -> Iterator[str]:
+    """Every conversation of the parquet file: the contents of all its turns."""
+    import pyarrow.parquet as parquet  # the data group; filler runs without it
+
+    for batch in parquet.ParquetFile(path).iter_batches(columns=["messages"]):
+        conversations: list[list[dict[str, str]]] = batch.column("messages").to_pylist()
+        for turns in conversations:
+            yield "\n\n".join(turn["content"] for turn in turns)
+
+
+def magicoder_texts(path: Path) -> Iterator[str]:
+    """Every line of the jsonl file: its problem and its solution."""
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            row: dict[str, str] = json.loads(line)
+            yield f"{row['problem']}\n\n{row['solution']}"
+
+
+DATASET_TEXTS = {"ultrachat": ultrachat_texts, "magicoder": magicoder_texts}
+
+
+def chat_messages(prompt: str) -> list[dict[str, str]]:
+    return [{"role": "user", "content": prompt}]
+
+
 def stream_chat(server: Server, prompt: str, max_tokens: int) -> Result:
     """One streaming chat request. Never raises: a failure goes into Result.error.
 
     Tokens come from the server's usage chunk; stream chunks only give timestamps. The request
     ends with an error once server.timeout_s has passed since the send.
     """
-    body = {"model": server.model, "messages": [{"role": "user", "content": prompt}],
+    body = {"model": server.model, "messages": chat_messages(prompt),
             "max_tokens": max_tokens, "temperature": 0, "ignore_eos": True, "stream": True,
             "stream_options": {"include_usage": True},
-            "chat_template_kwargs": {"enable_thinking": False},
+            "chat_template_kwargs": CHAT_TEMPLATE_KWARGS,
             # with ignore_eos the model goes on after <|im_end|>; each token must come as content
             "skip_special_tokens": False}
     result = Result()
@@ -336,20 +376,26 @@ def request_row(level: int, worker: int, seq: int, rid: str, warmup: bool,
     }
 
 
-def probe(server: Server, log: CsvFile, step: int, purpose: str, number: int, words: int) -> int:
+def probe(server: Server, log: CsvFile, step: int, purpose: str, rid: str, prompt: str,
+          filler_words: int | None = None) -> int:
     """Send and log one calibration request, then return its prompt token count."""
-    rid = request_id(number)
-    result = stream_chat(server, make_prompt(rid, words), max_tokens=1)
+    result = stream_chat(server, prompt, max_tokens=1)
     log.write({
         "step": step,
         "purpose": purpose,
         "request_id": rid,
-        "filler_words": words,
+        "filler_words": filler_words,
         **result_fields(result),
     })
     if result.error or result.prompt_tokens is None:
         sys.exit(f"calibration request {rid} failed: {result.error or 'no prompt_tokens'}")
     return result.prompt_tokens
+
+
+def probe_filler(server: Server, log: CsvFile, step: int, purpose: str, number: int,
+                 words: int) -> int:
+    rid = request_id(number)
+    return probe(server, log, step, purpose, rid, make_prompt(rid, words), words)
 
 
 def calibrate(server: Server, target: int, log: CsvFile) -> int:
@@ -358,7 +404,7 @@ def calibrate(server: Server, target: int, log: CsvFile) -> int:
     words = 0
     step = 0
     while True:
-        seen[words] = probe(server, log, step, "search", CALIBRATION_FIRST_ID + step, words)
+        seen[words] = probe_filler(server, log, step, "search", CALIBRATION_FIRST_ID + step, words)
         step += 1
         if seen[words] == target:
             break
@@ -367,10 +413,103 @@ def calibrate(server: Server, target: int, log: CsvFile) -> int:
             sys.exit(f"calibration cannot reach {target} prompt tokens; "
                      f"filler words -> prompt tokens: {seen}")
     for number in CALIBRATION_CHECK_IDS:
-        if probe(server, log, step, "id_check", number, words) != target:
+        if probe_filler(server, log, step, "id_check", number, words) != target:
             sys.exit(f"{request_id(number)} gives another prompt_tokens than {target}")
         step += 1
     return words
+
+
+def post_json(server: Server, path: str, body: dict[str, Any]) -> dict[str, Any]:
+    """POST `body` to the server and return its JSON answer; anything but 200 ends the run."""
+    connection = http.client.HTTPConnection(server.host, server.port, timeout=server.timeout_s)
+    try:
+        connection.request("POST", server.path + path, json.dumps({"model": server.model, **body}),
+                           {"Content-Type": "application/json"})
+        response = connection.getresponse()
+        status, text = response.status, response.read().decode(errors="replace")
+    except (OSError, http.client.HTTPException) as error:
+        sys.exit(f"POST {path} failed: {type(error).__name__}: {error}")
+    finally:
+        connection.close()
+    if status != 200:
+        sys.exit(f"POST {path} returned HTTP {status}: {text[:300]}")
+    return json.loads(text)
+
+
+def cut_prompt(server: Server, rid: str, text: str, target: int) -> str | None:
+    """`rid` and a prefix of `text` that make a chat prompt of exactly `target` tokens.
+
+    None when the text is too short, or no prefix tried lands on the target.
+    """
+    tokens: list[int] = post_json(
+        server, "/tokenize", {"prompt": text, "add_special_tokens": False})["tokens"]
+    keep = min(len(tokens), target)
+    for _ in range(CUT_MAX_STEPS):
+        prefix: str = post_json(server, "/detokenize", {"tokens": tokens[:keep]})["prompt"]
+        prompt = f"{rid} {prefix}"
+        count: int = post_json(
+            server, "/tokenize", {"messages": chat_messages(prompt),
+                                  "chat_template_kwargs": CHAT_TEMPLATE_KWARGS})["count"]
+        if count == target:
+            return prompt
+        keep += target - count
+        if not 0 < keep <= len(tokens):
+            return None
+    return None
+
+
+def row_prompts(server: Server, rows: Iterator[tuple[int, str]], numbers: Sequence[int],
+                target: int) -> list[RowPrompt]:
+    """One prompt per request number, each from the next row that can be cut to the target."""
+    prompts: list[RowPrompt] = []
+    for number in numbers:
+        rid = request_id(number)
+        for row, text in rows:
+            prompt = cut_prompt(server, rid, text, target)
+            if prompt is not None:
+                prompts.append(RowPrompt(rid, row, prompt))
+                break
+        else:
+            sys.exit(f"the dataset has no row left for {rid}; {len(prompts)} prompts built")
+    return prompts
+
+
+def check_row_prompts(server: Server, prompts: Sequence[RowPrompt], target: int,
+                      log: CsvFile) -> None:
+    for step, check in enumerate(prompts):
+        count = probe(server, log, step, "row_check", check.request_id, check.prompt)
+        if count != target:
+            sys.exit(f"{check.request_id} (row {check.row}) has {count} prompt tokens, "
+                     f"not {target}")
+
+
+def write_prompts(path: Path, prompts: Sequence[RowPrompt]) -> None:
+    with path.open("x", encoding="utf-8") as handle:
+        for prompt in prompts:
+            handle.write(json.dumps(prompt._asdict()) + "\n")
+
+
+def dataset_prompts(server: Server, args: argparse.Namespace, numbers: range,
+                    log: CsvFile) -> list[str]:
+    """The run's prompts from the dataset, written to config/prompts.jsonl and checked."""
+    rows = enumerate(DATASET_TEXTS[args.prompt_set](args.dataset_file))
+    target: int = args.target_prompt_tokens
+    prompts = row_prompts(server, rows, numbers, target)
+    write_prompts(args.run_dir / "config/prompts.jsonl", prompts)
+    check_numbers = range(CALIBRATION_FIRST_ID, CALIBRATION_FIRST_ID + CALIBRATION_CHECKS)
+    check_row_prompts(server, row_prompts(server, rows, check_numbers, target), target, log)
+    return [prompt.prompt for prompt in prompts]
+
+
+def prepare_prompts(server: Server, args: argparse.Namespace, numbers: range,
+                    log: CsvFile) -> tuple[list[str], dict[str, str]]:
+    """Calibrate; returns one prompt per request number and the set's requests.csv header."""
+    if args.prompt_set == "filler":
+        words = calibrate(server, args.target_prompt_tokens, log)
+        prompts = [make_prompt(request_id(number), words) for number in numbers]
+        return prompts, {"filler_words": str(words)}
+    prompts = dataset_prompts(server, args, numbers, log)
+    return prompts, {"dataset_file": str(args.dataset_file)}
 
 
 def client_process(plan: LevelPlan, process: int, first_worker: int, threads: int,
@@ -385,10 +524,10 @@ def client_process(plan: LevelPlan, process: int, first_worker: int, threads: in
             with counter.get_lock():
                 seq = counter.value
                 counter.value = seq + 1
-            if seq >= plan.total:
+            if seq >= len(plan.prompts):
                 return
             rid = request_id(plan.first_number + seq)
-            result = stream_chat(plan.server, make_prompt(rid, plan.filler_words), plan.max_tokens)
+            result = stream_chat(plan.server, plan.prompts[seq], plan.max_tokens)
             rows.put(request_row(plan.level, worker_id, seq, rid, seq < plan.warmup, result))
 
     workers = [threading.Thread(target=worker, args=(first_worker + i,)) for i in range(threads)]
@@ -445,7 +584,7 @@ def run_level(plan: LevelPlan, requests: CsvFile, processes: CsvFile) -> tuple[f
         t_go = time.monotonic()
         go.set()
         failed_in_a_row = 0
-        for _ in range(plan.total):
+        for _ in plan.prompts:
             row = next_row(rows, procs)
             requests.write(row)
             failed_in_a_row = failed_in_a_row + 1 if row["error"] else 0
@@ -510,12 +649,19 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--idle-s", type=float, default=10.0, help="rest after each level")
     parser.add_argument("--max-tokens", type=int, default=256)
     parser.add_argument("--target-prompt-tokens", type=int, default=512)
+    parser.add_argument("--prompt-set", choices=["filler", *DATASET_TEXTS], default="filler",
+                        help="the text after the request id (default: filler)")
+    parser.add_argument("--dataset-file", type=Path,
+                        help="the ultrachat parquet or magicoder jsonl file")
     parser.add_argument("--timeout-s", type=float, default=600.0,
                         help="per request, from the send to the end of its stream")
     parser.add_argument("--profile", action="store_true",
                         help="profile the server from before the first level to after the last")
     add_anchor_arguments(parser)
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.prompt_set != "filler" and args.dataset_file is None:
+        parser.error(f"--prompt-set {args.prompt_set} needs --dataset-file")
+    return args
 
 
 def common_header(clock: Clock, args: argparse.Namespace) -> dict[str, str]:
@@ -526,7 +672,7 @@ def common_header(clock: Clock, args: argparse.Namespace) -> dict[str, str]:
     }
 
 
-def requests_header(args: argparse.Namespace, filler_words: int) -> dict[str, str]:
+def requests_header(args: argparse.Namespace, set_header: dict[str, str]) -> dict[str, str]:
     levels = [int(c) for c in args.levels.split(",")]
     processes = ",".join(f"{level}:{math.ceil(level / THREADS_PER_PROCESS)}" for level in levels)
     return {
@@ -539,7 +685,8 @@ def requests_header(args: argparse.Namespace, filler_words: int) -> dict[str, st
         "measured_per_client": str(args.per_client),
         "idle_s": str(args.idle_s),
         "target_prompt_tokens": str(args.target_prompt_tokens),
-        "filler_words": str(filler_words),
+        "prompt_set": args.prompt_set,
+        **set_header,
         "client_processes_per_level": processes,
     }
 
@@ -565,30 +712,30 @@ def main() -> None:
         run_dir / "config/calibration.csv", CALIBRATION_FIELDS,
         {**header, "target_prompt_tokens": str(args.target_prompt_tokens)})
 
+    totals = [args.warmup + level * args.per_client for level in levels]
+    numbers = range(args.first_number, args.first_number + sum(totals))
     calibration_start = time.monotonic()
-    filler_words = calibrate(server, args.target_prompt_tokens, calibration)
+    prompts, set_header = prepare_prompts(server, args, numbers, calibration)
     phases.record("calibration", None, calibration_start, time.monotonic())
     calibration.close()
 
     requests = CsvFile(run_dir / "metrics/requests.csv", REQUEST_FIELDS,
-                       {**header, **requests_header(args, filler_words)})
+                       {**header, **requests_header(args, set_header)})
 
     phases.rest(None, args.idle_s)
     if args.profile:
         post_profile(server, "start_profile", run_dir / "logs/start_profile.txt", 60)
-    next_number = args.first_number
-    for level in levels:
-        total = args.warmup + level * args.per_client
+    sent = 0
+    for level, total in zip(levels, totals):
         plan = LevelPlan(
             server=server,
             level=level,
             max_tokens=args.max_tokens,
-            filler_words=filler_words,
-            first_number=next_number,
-            total=total,
+            first_number=args.first_number + sent,
+            prompts=prompts[sent:sent + total],
             warmup=args.warmup,
         )
-        next_number += total
+        sent += total
         start, end = run_level(plan, requests, processes)
         phases.record("load", level, start, end)
         if args.profile and level == levels[-1]:
