@@ -46,8 +46,9 @@ uv sync
 
 `uv sync` also installs the data group (`pyarrow`, `numpy`).
 
-Install the pinned vLLM version, model revision and dataset files, record the machine,
-and run NCCL all-reduce tests on the idle GPUs.
+Install vLLM from pip, or take the one in the container image, as `vllm_source` in
+`serving/runtime.env` says; download the pinned model revision and dataset files, record
+the machine, and run NCCL all-reduce tests on the idle GPUs.
 
 ```bash
 P=/workspace/results/$(date +%F)-pod1
@@ -167,8 +168,9 @@ it records what is needed to see its cost:
 
 ```text
 serving/
-  install.sh       install vLLM and the model, record the machine, run NCCL tests
-  runtime.env      pinned vLLM, model and paths
+  install.sh       install vLLM from pip or take the image's, as runtime.env says;
+                   download the model, record the machine, run NCCL tests
+  runtime.env      where vLLM comes from, model and paths
   server.py        start and stop the server, record its setup
 bench/
   run/

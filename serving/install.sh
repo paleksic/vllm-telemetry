@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Install vLLM into a venv on the pod; download the pinned model revision and dataset files.
+# Prepare the pod: vLLM as runtime.env's vllm_source says, the pinned model and dataset files.
+# "pip" installs vllm==$vllm_version into $venv. "image" installs nothing for vLLM, which is in
+# the container, and only checks that vllm_python and vllm_bin_dir have it.
 # --dcgm also installs DCGM (the owner's exception to the no-system-install rule, for the pod).
 # --setup-dir DIR keeps the install output in DIR/install.log and records the machine in DIR.
 # --nccl-tests (needs --setup-dir) then builds NVIDIA's nccl-tests and runs all_reduce_perf on
@@ -35,14 +37,41 @@ logged() {
   if [[ -n "$setup" ]]; then "$@" 2>&1 | tee -a "$setup/$file"; else "$@"; fi
 }
 
-install_vllm() {
-  command -v uv > /dev/null || python3 -m pip install uv
+install_pip_vllm() {
   if [[ ! -d "$venv" ]]; then uv venv --python 3.12 "$venv"; fi  # a second call keeps it
   uv pip install --python "$venv/bin/python" "vllm==$vllm_version"
-  HF_HOME="$hf_home" "$venv/bin/hf" download "$model" --revision "$revision"
-  HF_HOME="$hf_home" "$venv/bin/hf" download "$ultrachat_repo" "$ultrachat_file" \
+}
+
+find_vllm='import importlib.util, sys; sys.exit(importlib.util.find_spec("vllm") is None)'
+
+# vLLM is in the container: nothing to install, only to see that runtime.env points at it.
+check_image_vllm() {
+  "$vllm_python" -I -c "$find_vllm" || {
+    echo "vllm_source=image: $vllm_python finds no vllm;" \
+      "set vllm_python in serving/runtime.env" >&2
+    exit 1
+  }
+  "$vllm_bin_dir/vllm" --version || {
+    echo "vllm_source=image: $vllm_bin_dir/vllm --version failed;" \
+      "set vllm_bin_dir in serving/runtime.env" >&2
+    exit 1
+  }
+}
+
+install_vllm() {
+  case "$vllm_source" in
+    pip | image) ;;
+    *)
+      echo "unknown vllm_source '$vllm_source' in serving/runtime.env; use pip or image" >&2
+      exit 64
+      ;;
+  esac
+  command -v uv > /dev/null || python3 -m pip install uv
+  if [[ "$vllm_source" == pip ]]; then install_pip_vllm; else check_image_vllm; fi
+  HF_HOME="$hf_home" "$vllm_bin_dir/hf" download "$model" --revision "$revision"
+  HF_HOME="$hf_home" "$vllm_bin_dir/hf" download "$ultrachat_repo" "$ultrachat_file" \
     --repo-type dataset --revision "$ultrachat_revision"
-  HF_HOME="$hf_home" "$venv/bin/hf" download "$magicoder_repo" "$magicoder_file" \
+  HF_HOME="$hf_home" "$vllm_bin_dir/hf" download "$magicoder_repo" "$magicoder_file" \
     --repo-type dataset --revision "$magicoder_revision"
 }
 
@@ -93,7 +122,30 @@ which_tools='for tool; do
   printf "%s: %s\n" "$tool" "$(command -v "$tool" || echo "not on PATH")"
 done'
 
+print_purelib='import sysconfig; print(sysconfig.get_path("purelib"))'
+site_packages=""  # of vllm_python, set by capture_machine; for pip the venv's
+
+# The image's variables as the container's first process has them (an SSH shell may not), then
+# what vllm says of itself. capture runs it, so a failure goes into the status by hand. That
+# environment may hold a token: it never goes into a variable, which bash -x would print.
+vllm_image_facts() {
+  local name status=0
+  if tr '\0' '\n' < /proc/1/environ > /dev/null; then
+    for name in VLLM_BUILD_COMMIT VLLM_IMAGE_TAG; do
+      tr '\0' '\n' < /proc/1/environ | grep "^$name=" \
+        || echo "$name is not set in /proc/1/environ"
+    done
+  else
+    status=1
+  fi
+  "$vllm_bin_dir/vllm" --version || status=$?
+  return "$status"
+}
+
 capture_machine() {
+  # asked only now: before a first pip install the venv has no Python
+  site_packages=$("$vllm_python" -I -c "$print_purelib") \
+    || echo "warning: $vllm_python gave no site-packages" >&2
   local limits="--query-gpu=index,uuid,pci.bus_id,name,power.limit,enforced.power.limit"
   limits+=",power.default_limit,power.min_limit,power.max_limit,memory.total"
   capture nvidia_smi.txt nvidia-smi
@@ -119,11 +171,12 @@ capture_machine() {
   capture volume_df.txt df -h "$volume"
   capture tools.txt bash -c "$which_tools" _ "${tools[@]}"
   capture nvcc_version.txt nvcc --version
-  capture nccl_h.txt find "$venv" /usr/include /usr/local -name nccl.h
-  capture libnccl.txt find "$venv" /usr/lib /usr/local -name 'libnccl.so*'
+  capture nccl_h.txt find "$site_packages" /usr/include /usr/local -name nccl.h
+  capture libnccl.txt find "$site_packages" /usr/lib /usr/local -name 'libnccl.so*'
   capture python3_version.txt python3 --version
-  capture pip_freeze.txt uv pip freeze --python "$venv/bin/python"
-  capture python_facts.txt "$venv/bin/python" -I -c "$python_facts"
+  capture pip_freeze.txt uv pip freeze --python "$vllm_python"
+  capture python_facts.txt "$vllm_python" -I -c "$python_facts"
+  capture vllm_image.txt vllm_image_facts
   if [[ "$dcgm" == yes ]]; then capture dcgm_version.txt dcgmi --version; fi
 }
 
@@ -153,12 +206,13 @@ nccl_step() {
   fi
 }
 
-# nccl_find FILE-NAME-PATTERN: the first match under the venv's nvidia/nccl.
+# nccl_find FILE-NAME-PATTERN: the first match under nvidia/nccl in $site_packages.
 nccl_find() {
-  find "$venv" -path "*/nvidia/nccl/*" -name "$1" 2> /dev/null | sort | head -n 1
+  find "$site_packages" -path "*/nvidia/nccl/*" -name "$1" 2> /dev/null | sort | head -n 1
 }
 
-# Link nvcc's CUDA_HOME and the venv's NCCL into $nccl_home, the layout nccl-tests builds against.
+# Link nvcc's CUDA_HOME and the NCCL of $site_packages into $nccl_home, the layout nccl-tests
+# builds against.
 nccl_prepare() {
   local tool nvcc_path nccl_h nccl_lib
   for tool in nvcc git make; do
@@ -169,7 +223,7 @@ nccl_prepare() {
   nccl_h=$(nccl_find nccl.h)
   nccl_lib=$(nccl_find 'libnccl.so.2')
   if [[ -z "$nccl_h" || -z "$nccl_lib" ]]; then
-    nccl_reason="no nccl.h or libnccl.so.2 under nvidia/nccl in $venv"
+    nccl_reason="no nccl.h or libnccl.so.2 under nvidia/nccl in $site_packages"
     return 1
   fi
   nccl_log "nvcc: $nvcc_path (CUDA_HOME $cuda_home); nccl.h: $nccl_h; libnccl: $nccl_lib"
@@ -205,7 +259,7 @@ nccl_has_sample() {
 # sampler still running when the budget runs out gets SIGKILL.
 nccl_counters() {
   local run_dir="$nccl_out/nvlink_$1_$2" status=0 pid began=$SECONDS
-  "$venv/bin/python" "$root/bench/sample/sample.py" --source nvlink --run-dir "$run_dir" \
+  "$vllm_python" "$root/bench/sample/sample.py" --source nvlink --run-dir "$run_dir" \
     >> "$nccl_out/run.log" 2>&1 &
   pid=$!
   until { nccl_has_sample "$run_dir/system/nvlink.csv" && (( SECONDS - began >= 2 )); } \
