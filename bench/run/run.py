@@ -29,11 +29,11 @@ prefix cache does not answer prompts the sweep already sent.
 
 Config keys, all required: name; [server] port, env, flags; [load] levels, per_client, warmup,
 idle_s, max_tokens, target_prompt_tokens; [measure] sources, interval_s, nccl_log, profile.
-Optional: [server] health_timeout_s (a number above 0: how many seconds server.py waits for
-/health; without it server.py's own default), [load] prompt_set (filler, ultrachat or
+Optional: [server] health_timeout_s (a finite number above 0: how many seconds server.py waits
+for /health; without it server.py's own default), [load] prompt_set (filler, ultrachat or
 magicoder; default filler) and mode (stream or routing; default stream). A dataset's file is
 the one serving/install.sh downloaded, found through serving/runtime.env. mode routing needs
-profile = false.
+profile = false. interval_s is a finite number above 0 too.
 `sources` lists any of host, nvsmi, dcgm, nvlink; metrics is always sampled. nccl_log is passed
 to `server.py start --nccl-log`. The copy of the config is the record of what was measured.
 
@@ -44,6 +44,7 @@ import argparse
 import csv
 import functools
 import gzip
+import math
 import os
 import re
 import shutil
@@ -245,13 +246,19 @@ def start_sampler(programs: Programs, source: str, interval_s: float, port: int)
     programs.launch(f"sample_{source}", "bench/sample/sample.py", *args)
 
 
+def finite_positive(value: Any) -> bool:
+    """Whether a TOML value is a finite number above 0; a bool is an int, but no number."""
+    return type(value) in (int, float) and 0 < value < math.inf
+
+
 def health_timeout_args(server: dict[str, Any]) -> tuple[str, ...]:
     """server.py's --health-timeout-s from [server] health_timeout_s; nothing without the key."""
     if "health_timeout_s" not in server:
         return ()
     seconds = server["health_timeout_s"]
-    if type(seconds) not in (int, float) or not seconds > 0:  # a bool is an int, but no number
-        raise RunError(f"[server] health_timeout_s is {seconds!r}; it must be a number above 0")
+    if not finite_positive(seconds):
+        raise RunError(f"[server] health_timeout_s is {seconds!r}; "
+                       "it must be a finite number above 0")
     return ("--health-timeout-s", str(seconds))
 
 
@@ -421,9 +428,9 @@ def measure_settings(config: dict[str, Any]) -> tuple[list[str], float]:
                        "(metrics is always sampled)")
     if len(set(sources)) != len(sources):
         raise RunError(f"sources {sources} name a source twice")
-    interval_s: float = measure["interval_s"]
-    if not interval_s > 0:
-        raise RunError(f"interval_s is {interval_s}; it must be above 0")
+    interval_s = measure["interval_s"]
+    if not finite_positive(interval_s):
+        raise RunError(f"interval_s is {interval_s!r}; it must be a finite number above 0")
     return sources, interval_s
 
 

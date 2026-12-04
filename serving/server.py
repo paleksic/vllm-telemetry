@@ -9,8 +9,9 @@ config/env.json (harness, server processes, versions, machine, GPUs; a command t
 recorded with its exit code and error), config/model_config.json, config/vllm_version.py.
 A start that fails after the server is launched stops it again before it reports the error.
 stop() sends SIGTERM to the server's process group, SIGKILL after 60 s, then writes
-system/after_stop_<s>s.txt: what the GPUs, /dev/shm and vLLM's processes look like <s>
-seconds after the server is gone, and at the last of those moments also
+system/after_stop_<s>s.txt: what the GPUs, /dev/shm and vLLM's processes (their command
+lines redacted as argv is) look like <s> seconds after the server is gone, and at the last of
+those moments also
 system/after_stop_<s>s.xml, the full `nvidia-smi -q -x`.
 
 Usage: python3 serving/server.py start --run-dir DIR [--port 8000] [--env KEY=VALUE ...]
@@ -20,6 +21,7 @@ Usage: python3 serving/server.py start --run-dir DIR [--port 8000] [--env KEY=VA
 
 import argparse
 import json
+import math
 import os
 import re
 import shutil
@@ -417,9 +419,20 @@ def record_started(run_dir: Path, runtime: Mapping[str, str], pid: int, port: in
 
 
 def process_pattern(runtime: Mapping[str, str]) -> str:
-    """For pgrep -f: started by vllm_python or from vllm_bin_dir, or titled VLLM::."""
-    python, bin_dir = re.escape(runtime["vllm_python"]), re.escape(runtime["vllm_bin_dir"])
-    return f"^({python}( |$)|{bin_dir}/|VLLM::)"
+    """For pgrep -f: vllm_python as the first word, the vllm command as any word, or a VLLM::
+    title. The command is not only first: its script runs as "<interpreter> <bin>/vllm serve"."""
+    python = re.escape(runtime["vllm_python"])
+    command = re.escape(f"{runtime['vllm_bin_dir']}/vllm")
+    return f"^{python}( |$)|(^| ){command}( |$)|^VLLM::"
+
+
+def shown_listing(output: str) -> str:
+    """pgrep -fa's lines, "<pid> <command line>", each command line redacted as an argv is."""
+    lines: list[str] = []
+    for line in output.splitlines():
+        pid, space, command = line.partition(" ")
+        lines.append(pid + space + " ".join(shown_argv(command.split())))
+    return "".join(f"{line}\n" for line in lines)
 
 
 def after_stop_text(runtime: Mapping[str, str]) -> str:
@@ -427,9 +440,10 @@ def after_stop_text(runtime: Mapping[str, str]) -> str:
     commands = [
         ["nvidia-smi", "--query-gpu=index,uuid,memory.used", "--format=csv"],
         ["nvidia-smi", NVIDIA_SMI_QUERIES[1], "--format=csv"],
-        ["ls", "-la", "/dev/shm"],
-        ["pgrep", "-fa", process_pattern(runtime)]]
+        ["ls", "-la", "/dev/shm"]]
     results = [capture(command) for command in commands]
+    listing = capture(["pgrep", "-fa", process_pattern(runtime)])
+    results.append({**listing, "output": shown_listing(listing["output"])})
     return "".join(f"=== {r['command']} (exit {r['exit_code']})\n{r['output']}{r['error']}"
                    for r in results)
 
@@ -487,10 +501,10 @@ def end_server(pid: int, timeout_s: float) -> None:
 
 
 def positive_seconds(text: str) -> float:
-    """A number of seconds above 0, for argparse."""
+    """A finite number of seconds above 0, for argparse."""
     seconds = float(text)
-    if not seconds > 0:
-        raise argparse.ArgumentTypeError(f"{text} is not above 0")
+    if not 0 < seconds < math.inf:  # inf would wait without end; nan fails both
+        raise argparse.ArgumentTypeError(f"{text} is not a finite number above 0")
     return seconds
 
 
