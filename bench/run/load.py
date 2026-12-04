@@ -1,4 +1,4 @@
-"""Closed-loop streaming load against vLLM's OpenAI API: C clients, one request in flight each.
+"""Closed-loop load against vLLM's OpenAI API: C clients, one request in flight each.
 
 For every level C of --levels, C client threads (at most 32 per process, so a wave of
 finished requests does not queue for one interpreter) take requests from a shared counter,
@@ -12,13 +12,25 @@ filler it sets the number of filler words; for ultrachat and magicoder it cuts t
 --dataset-file with the server's tokenizer, one row per request in file order (a row that
 cannot land on the target is skipped), and checks three prompts from the rows after those.
 One clock anchor (bench/clock.py, given by run.py or taken before the calibration) is in the
-'# key: value' header of every CSV. Output:
-  metrics/requests.csv          one row per request
+'# key: value' header of every CSV.
+
+--mode stream (default) sends streaming requests and times them. --mode routing sends the same
+requests with stream false, times none of them and saves which experts every token went to; the
+server needs --enable-return-routed-experts. The calibration is the same in both. Output, and
+the program that reads it:
+  metrics/requests.csv          stream: one row per request, with its times
+                                (summarize.py, validate.py)
+  metrics/routing.csv           routing: one row per request, with the shape of its array
+                                (for a later analysis of expert load)
+  metrics/routing/<id>.npy.gz   routing: the routed experts of one request (the same analysis)
   metrics/phases.csv            start and end of the calibration and of every idle and load phase
+                                (sample.py, summarize.py, validate.py)
   metrics/client_processes.csv  one row per client process and level, with its start offset
-  config/calibration.csv        every calibration request
+                                (no program)
+  config/calibration.csv        every calibration request (validate.py)
   config/prompts.jsonl          ultrachat and magicoder: request_id, row, prompt of every request
-  logs/load.pid                 the pid of this process
+                                (no program)
+  logs/load.pid                 the pid of this process (run.py)
 With --profile the server's profiler runs from before the first level to after the last load.
 
 A level ends the run with an error when C requests in a row fail. Request numbers start at
@@ -31,7 +43,10 @@ ultrachat reads parquet with pyarrow, from the data group that uv sync installs.
 """
 
 import argparse
+import ast
+import base64
 import csv
+import gzip
 import http.client
 import json
 import math
@@ -44,7 +59,7 @@ import sys
 import threading
 import time
 import urllib.parse
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from multiprocessing.process import BaseProcess
 from multiprocessing.queues import Queue
@@ -81,6 +96,10 @@ PROCESS_FIELDS = [
     "t_go_seen", "go_offset_ms", "exitcode"]
 TOKEN_COUNT_METHOD = ("server usage.prompt_tokens / usage.completion_tokens via "
                       "stream_options.include_usage; stream chunks are never counted as tokens")
+ROUTED_COUNT_METHOD = "server usage.prompt_tokens / usage.completion_tokens of the response"
+ROUTING_FIELDS = [
+    "level", "request_id", "warmup", "prompt_tokens", "completion_tokens", "finish_reason",
+    "http_status", "error", "shape", "dtype", "shape_ok"]
 CALIBRATION_FIELDS = [
     "step", "purpose", "request_id", "filler_words", "t_send", "t_end", "prompt_tokens",
     "completion_tokens", "finish_reason", "http_status", "error"]
@@ -107,6 +126,7 @@ class LevelPlan:
     first_number: int
     prompts: Sequence[str]  # one per request, in the order of their numbers
     warmup: int
+    routing: bool
 
 
 @dataclass
@@ -120,6 +140,7 @@ class Result:
     finish_reason: str | None = None
     http_status: int | None = None
     error: str = ""
+    routed_experts: str | None = None  # base64 .npy, only without streaming
 
     @property
     def t_first_content(self) -> float | None:
@@ -229,18 +250,23 @@ def chat_messages(prompt: str) -> list[dict[str, str]]:
     return [{"role": "user", "content": prompt}]
 
 
+def chat_body(server: Server, prompt: str, max_tokens: int, stream: bool) -> dict[str, Any]:
+    """The chat request of both modes; only streaming asks for the usage chunk."""
+    return {"model": server.model, "messages": chat_messages(prompt),
+            "max_tokens": max_tokens, "temperature": 0, "ignore_eos": True, "stream": stream,
+            **({"stream_options": {"include_usage": True}} if stream else {}),
+            "chat_template_kwargs": CHAT_TEMPLATE_KWARGS,
+            # with ignore_eos the model goes on after <|im_end|>; each token must come as content
+            "skip_special_tokens": False}
+
+
 def stream_chat(server: Server, prompt: str, max_tokens: int) -> Result:
     """One streaming chat request. Never raises: a failure goes into Result.error.
 
     Tokens come from the server's usage chunk; stream chunks only give timestamps. The request
     ends with an error once server.timeout_s has passed since the send.
     """
-    body = {"model": server.model, "messages": chat_messages(prompt),
-            "max_tokens": max_tokens, "temperature": 0, "ignore_eos": True, "stream": True,
-            "stream_options": {"include_usage": True},
-            "chat_template_kwargs": CHAT_TEMPLATE_KWARGS,
-            # with ignore_eos the model goes on after <|im_end|>; each token must come as content
-            "skip_special_tokens": False}
+    body = chat_body(server, prompt, max_tokens, stream=True)
     result = Result()
     errors: list[str] = []
     connection = http.client.HTTPConnection(server.host, server.port, timeout=server.timeout_s)
@@ -333,6 +359,37 @@ def read_stream(events: Iterator[tuple[float, str]], result: Result, errors: lis
         errors.append("no usage chunk in stream")
 
 
+def routed_chat(server: Server, prompt: str, max_tokens: int) -> Result:
+    """One chat request without streaming. Never raises: a failure goes into Result.error."""
+    body = chat_body(server, prompt, max_tokens, stream=False)
+    result = Result()
+    connection = http.client.HTTPConnection(server.host, server.port, timeout=server.timeout_s)
+    try:
+        connection.request("POST", server.path + "/v1/chat/completions", json.dumps(body),
+                           {"Content-Type": "application/json"})
+        response = connection.getresponse()
+        result.http_status = response.status
+        answer = response.read()
+        if response.status != 200:
+            result.error = f"HTTP {response.status}: {answer[:300].decode(errors='replace')}"
+        else:
+            read_answer(json.loads(answer), result)
+    except Exception as exc:  # recorded per request; the level goes on
+        result.error = f"{type(exc).__name__}: {exc}"
+    finally:
+        connection.close()
+    return result
+
+
+def read_answer(answer: dict[str, Any], result: Result) -> None:
+    usage: dict[str, int] = answer["usage"]
+    result.prompt_tokens = usage["prompt_tokens"]
+    result.completion_tokens = usage["completion_tokens"]
+    choice: dict[str, Any] = answer["choices"][0]
+    result.finish_reason = choice.get("finish_reason")
+    result.routed_experts = choice.get("routed_experts")
+
+
 def format_time(timestamp: float | None) -> str | None:
     return None if timestamp is None else f"{timestamp:.6f}"
 
@@ -374,6 +431,74 @@ def request_row(level: int, worker: int, seq: int, rid: str, warmup: bool,
         "median_gap_ms": format_ms(statistics.median(gaps)) if gaps else None,
         **result_fields(result),
     }
+
+
+def routing_row(level: int, rid: str, warmup: bool, result: Result) -> CsvRow:
+    """What a client sends the parent in routing mode; RoutingLog takes routed_experts out."""
+    return {
+        "level": level,
+        "request_id": rid,
+        "warmup": int(warmup),
+        "prompt_tokens": result.prompt_tokens,
+        "completion_tokens": result.completion_tokens,
+        "finish_reason": result.finish_reason,
+        "http_status": result.http_status,
+        "error": result.error,
+        "routed_experts": result.routed_experts,
+    }
+
+
+def npy_shape_dtype(data: bytes) -> tuple[tuple[int, ...], str]:
+    """Shape and dtype from the header of .npy bytes."""
+    if data[:6] != b"\x93NUMPY" or data[6] not in (1, 2, 3):
+        raise ValueError("not .npy bytes")
+    start = 10 if data[6] == 1 else 12  # the header length takes 2 bytes in version 1, else 4
+    length = int.from_bytes(data[8:start], "little")
+    header: dict[str, Any] = ast.literal_eval(
+        data[start:start + length].decode("utf-8" if data[6] == 3 else "latin1"))
+    return header["shape"], str(header["descr"])
+
+
+def save_routed(path: Path, encoded: str, tokens: int) -> CsvRow:
+    """Write the base64 .npy array gzip-compressed; returns its columns of routing.csv.
+
+    The last sampled token was never forwarded, so the array has `tokens` - 1 rows.
+    """
+    data = base64.b64decode(encoded, validate=True)
+    shape, dtype = npy_shape_dtype(data)
+    with path.open("xb") as handle:
+        handle.write(gzip.compress(data))
+    return {"shape": "x".join(str(size) for size in shape), "dtype": dtype,
+            "shape_ok": int(shape[:1] == (tokens - 1,))}
+
+
+class RoutingLog:
+    """metrics/routing.csv and one array file per answered request in metrics/routing/."""
+
+    def __init__(self, metrics: Path, header: dict[str, str]) -> None:
+        self.arrays = metrics / "routing"
+        self.arrays.mkdir()
+        self.log = CsvFile(metrics / "routing.csv", ROUTING_FIELDS, header)
+
+    def write(self, row: CsvRow) -> None:
+        encoded = row.pop("routed_experts")
+        rid = str(row["request_id"])
+        missing = encoded is None and not row["error"]
+        if missing:
+            row["error"] = "no routed_experts in the response"
+        elif encoded is not None:
+            tokens = int(row["prompt_tokens"] or 0) + int(row["completion_tokens"] or 0)
+            try:
+                row.update(save_routed(self.arrays / f"{rid}.npy.gz", str(encoded), tokens))
+            except (OSError, ValueError, SyntaxError, KeyError, IndexError) as error:
+                row["error"] = f"routed_experts not saved: {type(error).__name__}: {error}"
+        self.log.write(row)
+        if missing:
+            sys.exit(f"{rid}: the response has no routed_experts; the server must run with "
+                     "--enable-return-routed-experts")
+
+    def close(self) -> None:
+        self.log.close()
 
 
 def probe(server: Server, log: CsvFile, step: int, purpose: str, rid: str, prompt: str,
@@ -527,8 +652,13 @@ def client_process(plan: LevelPlan, process: int, first_worker: int, threads: in
             if seq >= len(plan.prompts):
                 return
             rid = request_id(plan.first_number + seq)
-            result = stream_chat(plan.server, plan.prompts[seq], plan.max_tokens)
-            rows.put(request_row(plan.level, worker_id, seq, rid, seq < plan.warmup, result))
+            prompt, warmup = plan.prompts[seq], seq < plan.warmup
+            if plan.routing:
+                result = routed_chat(plan.server, prompt, plan.max_tokens)
+                rows.put(routing_row(plan.level, rid, warmup, result))
+            else:
+                result = stream_chat(plan.server, prompt, plan.max_tokens)
+                rows.put(request_row(plan.level, worker_id, seq, rid, warmup, result))
 
     workers = [threading.Thread(target=worker, args=(first_worker + i,)) for i in range(threads)]
     for thread in workers:
@@ -561,7 +691,8 @@ def record_processes(log: CsvFile, level: int, t_go: float, reports: Sequence[Pr
         })
 
 
-def run_level(plan: LevelPlan, requests: CsvFile, processes: CsvFile) -> tuple[float, float]:
+def run_level(plan: LevelPlan, write_request: Callable[[CsvRow], None],
+              processes: CsvFile) -> tuple[float, float]:
     """Send one level; returns the monotonic start and end of its load phase."""
     ctx = multiprocessing.get_context("spawn")
     counter = ctx.Value("q", 0)
@@ -586,7 +717,7 @@ def run_level(plan: LevelPlan, requests: CsvFile, processes: CsvFile) -> tuple[f
         failed_in_a_row = 0
         for _ in plan.prompts:
             row = next_row(rows, procs)
-            requests.write(row)
+            write_request(row)
             failed_in_a_row = failed_in_a_row + 1 if row["error"] else 0
             if failed_in_a_row >= plan.level:  # a server that takes requests and never answers
                 sys.exit(f"C={plan.level}: the last {failed_in_a_row} requests failed, "
@@ -635,11 +766,13 @@ def post_profile(server: Server, name: str, out: Path, timeout_s: float) -> None
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Closed-loop streaming load, one run.",
+    parser = argparse.ArgumentParser(description="Closed-loop load, one run.",
                                      allow_abbrev=False)
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
     parser.add_argument("--model", required=True, help="served model name")
     parser.add_argument("--run-dir", required=True, type=Path)
+    parser.add_argument("--mode", choices=["stream", "routing"], default="stream",
+                        help="stream: time every request; routing: save its routed experts")
     parser.add_argument("--levels", default="1,2,4,8,16", help="concurrency levels, comma list")
     parser.add_argument("--warmup", type=int, default=2, help="warm-up requests per level")
     parser.add_argument("--per-client", type=int, required=True,
@@ -654,7 +787,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dataset-file", type=Path,
                         help="the ultrachat parquet or magicoder jsonl file")
     parser.add_argument("--timeout-s", type=float, default=600.0,
-                        help="per request, from the send to the end of its stream")
+                        help="per request, from the send to the end of its stream; "
+                             "routing: per wait on the socket")
     parser.add_argument("--profile", action="store_true",
                         help="profile the server from before the first level to after the last")
     add_anchor_arguments(parser)
@@ -675,11 +809,12 @@ def common_header(clock: Clock, args: argparse.Namespace) -> dict[str, str]:
 def requests_header(args: argparse.Namespace, set_header: dict[str, str]) -> dict[str, str]:
     levels = [int(c) for c in args.levels.split(",")]
     processes = ",".join(f"{level}:{math.ceil(level / THREADS_PER_PROCESS)}" for level in levels)
+    routing = args.mode == "routing"
     return {
-        "token_count_method": TOKEN_COUNT_METHOD,
+        "token_count_method": ROUTED_COUNT_METHOD if routing else TOKEN_COUNT_METHOD,
         "request": f"max_tokens={args.max_tokens} ignore_eos=true temperature=0 "
                    "chat_template_kwargs.enable_thinking=false skip_special_tokens=false "
-                   "stream=true",
+                   f"stream={'false' if routing else 'true'}",
         "levels": args.levels,
         "warmup_per_level": str(args.warmup),
         "measured_per_client": str(args.per_client),
@@ -688,7 +823,17 @@ def requests_header(args: argparse.Namespace, set_header: dict[str, str]) -> dic
         "prompt_set": args.prompt_set,
         **set_header,
         "client_processes_per_level": processes,
+        **({"mode": args.mode} if routing else {}),
     }
+
+
+def open_request_log(args: argparse.Namespace,
+                     header: dict[str, str]) -> CsvFile | RoutingLog:
+    """The per-request output of the run's mode."""
+    metrics: Path = args.run_dir / "metrics"
+    if args.mode == "routing":
+        return RoutingLog(metrics, header)
+    return CsvFile(metrics / "requests.csv", REQUEST_FIELDS, header)
 
 
 def main() -> None:
@@ -719,8 +864,7 @@ def main() -> None:
     phases.record("calibration", None, calibration_start, time.monotonic())
     calibration.close()
 
-    requests = CsvFile(run_dir / "metrics/requests.csv", REQUEST_FIELDS,
-                       {**header, **requests_header(args, set_header)})
+    requests = open_request_log(args, {**header, **requests_header(args, set_header)})
 
     phases.rest(None, args.idle_s)
     if args.profile:
@@ -734,9 +878,10 @@ def main() -> None:
             first_number=args.first_number + sent,
             prompts=prompts[sent:sent + total],
             warmup=args.warmup,
+            routing=args.mode == "routing",
         )
         sent += total
-        start, end = run_level(plan, requests, processes)
+        start, end = run_level(plan, requests.write, processes)
         phases.record("load", level, start, end)
         if args.profile and level == levels[-1]:
             post_profile(server, "stop_profile", run_dir / "logs/stop_profile.txt", 300)
