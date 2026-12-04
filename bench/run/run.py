@@ -33,7 +33,12 @@ Optional: [server] health_timeout_s (a finite number above 0: how many seconds s
 for /health; without it server.py's own default), [load] prompt_set (filler, ultrachat or
 magicoder; default filler) and mode (stream or routing; default stream). A dataset's file is
 the one serving/install.sh downloaded, found through serving/runtime.env. mode routing needs
-profile = false. interval_s is a finite number above 0 too.
+profile = false, and --enable-return-routed-experts and --enable-prefix-caching in [server]
+flags. interval_s is a finite number above 0 too.
+Before anything starts the whole config is checked: every required key and its type, no
+unknown key in [server], [load] or [measure], the routing flags, a positive integer after -tp,
+-pp, -dp or their long forms, no secret, the dataset file. Every problem is listed, and no run
+directory is made.
 `sources` lists any of host, nvsmi, dcgm, nvlink; metrics is always sampled. nccl_log is passed
 to `server.py start --nccl-log`. The copy of the config is the record of what was measured.
 
@@ -74,6 +79,9 @@ STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 SYSTEM_SOURCES = ("host", "nvsmi", "dcgm", "nvlink")
 PROMPT_SETS = ("filler", "ultrachat", "magicoder")
 MODES = ("stream", "routing")
+ROUTING_FLAGS = ("--enable-return-routed-experts", "--enable-prefix-caching")
+PARALLEL_FLAGS = ("--tensor-parallel-size", "-tp", "--pipeline-parallel-size", "-pp",
+                  "--data-parallel-size", "-dp")
 SAMPLER_START_TIMEOUT_S = 700  # dcgm: the probe, and up to 600 s for the host engine
 FIRST_SAMPLE_TIMEOUT_S = 60
 PROFILE_TIMEOUT_S = 180
@@ -217,16 +225,141 @@ def dataset_file(runtime: Mapping[str, str], prompt_set: str) -> Path:
     return path
 
 
+def positive_int(value: Any) -> bool:
+    return type(value) is int and value > 0  # type(), because a bool is an int
+
+
+def finite_positive(value: Any) -> bool:
+    return type(value) in (int, float) and 0 < value < math.inf
+
+
+def is_text(value: Any) -> bool:
+    return isinstance(value, str)
+
+
+def list_of(value: Any, fits: Callable[[Any], bool]) -> bool:
+    items: Any = value  # isinstance would make `value` a list of unknowns; items stays Any
+    return isinstance(value, list) and all(map(fits, items))
+
+
+type Kind = tuple[Callable[[Any], bool], str]  # whether a value fits, and what it must be
+STRINGS: Kind = (lambda value: list_of(value, is_text), "a list of strings")
+POSITIVE_INT: Kind = (positive_int, "a positive integer")
+FINITE_POSITIVE: Kind = (finite_positive, "a finite number above 0")
+TRUE_OR_FALSE: Kind = (lambda value: type(value) is bool, "true or false")
+REQUIRED: dict[str, dict[str, Kind]] = {
+    "server": {"port": POSITIVE_INT, "env": STRINGS, "flags": STRINGS},
+    "load": {
+        "levels": (lambda value: list_of(value, positive_int) and value != [],
+                   "a non-empty list of positive integers"),
+        "per_client": POSITIVE_INT,
+        "warmup": (lambda value: type(value) is int and value >= 0, "an integer >= 0"),
+        "idle_s": (lambda value: type(value) in (int, float) and 0 <= value < math.inf,
+                   "a finite number >= 0"),
+        "max_tokens": POSITIVE_INT,
+        "target_prompt_tokens": POSITIVE_INT},
+    "measure": {
+        "sources": (lambda value: (list_of(value, SYSTEM_SOURCES.__contains__)
+                                   and len(set(value)) == len(value)),
+                    f"a list of {', '.join(SYSTEM_SOURCES)}, each at most once "
+                    "(metrics is always sampled)"),
+        "interval_s": FINITE_POSITIVE,
+        "nccl_log": TRUE_OR_FALSE,
+        "profile": TRUE_OR_FALSE}}
+OPTIONAL: dict[str, dict[str, Kind]] = {
+    "server": {"health_timeout_s": FINITE_POSITIVE},
+    "load": {
+        "prompt_set": (lambda value: value in PROMPT_SETS, f"one of {', '.join(PROMPT_SETS)}"),
+        "mode": (lambda value: value in MODES, f"one of {', '.join(MODES)}")},
+    "measure": {}}
+
+
+def table_of(config: Mapping[str, Any], name: str) -> dict[str, Any]:
+    """The table `name` of the config; empty when it is missing or no table."""
+    if not isinstance(config.get(name), dict):
+        return {}
+    table: dict[str, Any] = config[name]
+    return table
+
+
+def table_problems(config: Mapping[str, Any], name: str) -> list[str]:
+    """What is wrong with the keys and values of one table."""
+    if not isinstance(config.get(name), dict):
+        return [f"[{name}] must be a table" if name in config else f"[{name}] is missing"]
+    table, kinds = table_of(config, name), REQUIRED[name] | OPTIONAL[name]
+    problems = [f"[{name}] {key} is missing" for key in REQUIRED[name] if key not in table]
+    problems += [f"[{name}] has an unknown key {key!r}" for key in table if key not in kinds]
+    for key, (fits, wanted) in kinds.items():
+        if key in table and not fits(table[key]):
+            # env and flags are never quoted: they may hold a secret
+            got = "" if key in ("env", "flags") else f", not {table[key]!r}"
+            problems.append(f"[{name}] {key} must be {wanted}{got}")
+    return problems
+
+
+def positive_text(text: str) -> bool:
+    try:
+        return int(text) > 0
+    except ValueError:
+        return False
+
+
+def flag_problems(flags: Sequence[str], routing: bool) -> list[str]:
+    """The flags routing needs, and the values of the parallel sizes."""
+    problems = [f"mode routing needs {flag} in [server] flags"
+                for flag in ROUTING_FLAGS if routing and flag not in flags]
+    for position, flag in enumerate(flags):
+        name, equals, value = flag.partition("=")
+        if name not in PARALLEL_FLAGS:
+            continue
+        if not equals:
+            value = flags[position + 1] if position + 1 < len(flags) else ""
+        if not positive_text(value):
+            problems.append(f"[server] flags: {name} needs a positive integer, not {value!r}")
+    return problems
+
+
+def cross_problems(config: Mapping[str, Any], runtime: Mapping[str, str]) -> list[str]:
+    """What no single value shows: the flags, mode and profile, secrets, the dataset file."""
+    server, load, measure = (table_of(config, name) for name in REQUIRED)
+    routing = load.get("mode") == "routing"
+    problems: list[str] = []
+    if routing and measure.get("profile") is True:
+        problems.append("mode routing measures no timing; set profile = false")
+    flags: list[str] = []
+    if list_of(server.get("flags", []), is_text):
+        flags = server.get("flags", [])
+        problems += flag_problems(flags, routing)
+    env: list[str] = server["env"] if list_of(server.get("env"), is_text) else []
+    try:
+        refuse_secrets({"env": env, "flags": flags})
+    except RunError as error:
+        problems.append(str(error))
+    prompt_set = load.get("prompt_set", "filler")
+    if prompt_set in PROMPT_SETS and prompt_set != "filler":
+        try:
+            dataset_file(runtime, prompt_set)
+        except RunError as error:
+            problems.append(str(error))
+    return problems
+
+
+def config_problems(config: Mapping[str, Any], runtime: Mapping[str, str]) -> list[str]:
+    """Everything wrong with a config, one message each; empty when the run can start."""
+    problems: list[str] = []
+    if "name" not in config:
+        problems.append("name is missing")
+    elif not (isinstance(config["name"], str) and config["name"]):
+        problems.append(f"name must be a non-empty string, not {config['name']!r}")
+    for table in REQUIRED:
+        problems += table_problems(config, table)
+    return problems + cross_problems(config, runtime)
+
+
 def load_choice(config: dict[str, Any], runtime: Mapping[str, str]) -> LoadChoice:
-    """Check [load] prompt_set and mode and find the dataset file, before anything starts."""
+    """What [load] prompt_set and mode of a checked config add to load.py's arguments."""
     load = config["load"]
     prompt_set, mode = load.get("prompt_set", "filler"), load.get("mode", "stream")
-    if prompt_set not in PROMPT_SETS:
-        raise RunError(f"unknown prompt_set {prompt_set!r}; use any of {list(PROMPT_SETS)}")
-    if mode not in MODES:
-        raise RunError(f"unknown mode {mode!r}; use any of {list(MODES)}")
-    if mode == "routing" and config["measure"]["profile"]:
-        raise RunError("mode routing measures no timing; set profile = false")
     mode_args = ("--mode", mode) if "mode" in load else ()
     prompt_args = ("--prompt-set", prompt_set) if "prompt_set" in load else ()
     if prompt_set != "filler":
@@ -246,20 +379,11 @@ def start_sampler(programs: Programs, source: str, interval_s: float, port: int)
     programs.launch(f"sample_{source}", "bench/sample/sample.py", *args)
 
 
-def finite_positive(value: Any) -> bool:
-    """Whether a TOML value is a finite number above 0; a bool is an int, but no number."""
-    return type(value) in (int, float) and 0 < value < math.inf
-
-
 def health_timeout_args(server: dict[str, Any]) -> tuple[str, ...]:
     """server.py's --health-timeout-s from [server] health_timeout_s; nothing without the key."""
     if "health_timeout_s" not in server:
         return ()
-    seconds = server["health_timeout_s"]
-    if not finite_positive(seconds):
-        raise RunError(f"[server] health_timeout_s is {seconds!r}; "
-                       "it must be a finite number above 0")
-    return ("--health-timeout-s", str(seconds))
+    return ("--health-timeout-s", str(server["health_timeout_s"]))
 
 
 def start_server(programs: Programs, server: dict[str, Any], measure: dict[str, Any]) -> None:
@@ -419,19 +543,9 @@ def has_first_sample(sampler_csv: Path) -> bool:
 
 
 def measure_settings(config: dict[str, Any]) -> tuple[list[str], float]:
-    """Check [measure] and return its system sources and sampling interval."""
+    """The system sources and the sampling interval of a checked [measure]."""
     measure = config["measure"]
-    sources: list[str] = measure["sources"]
-    unknown = [source for source in sources if source not in SYSTEM_SOURCES]
-    if unknown:
-        raise RunError(f"unknown sources {unknown}; use any of {list(SYSTEM_SOURCES)} "
-                       "(metrics is always sampled)")
-    if len(set(sources)) != len(sources):
-        raise RunError(f"sources {sources} name a source twice")
-    interval_s = measure["interval_s"]
-    if not finite_positive(interval_s):
-        raise RunError(f"interval_s is {interval_s!r}; it must be a finite number above 0")
-    return sources, interval_s
+    return measure["sources"], measure["interval_s"]
 
 
 def start_and_note(programs: Programs, config: dict[str, Any]) -> None:
@@ -564,11 +678,12 @@ def verdict(config: dict[str, Any], status: int) -> tuple[str, str]:
 
 
 def run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> int:
-    """Make one run; on any error stop everything that was started and re-raise."""
+    """Check the config, then make one run; on any error stop everything started and re-raise."""
+    problems = config_problems(config, read_runtime())
+    if problems:
+        raise RunError("\n  ".join([f"the config has {len(problems)} problem(s):", *problems]))
     sources, interval_s = measure_settings(config)
     choice = load_choice(config, read_runtime())
-    health_timeout_args(config["server"])  # a bad value ends the run before anything starts
-    refuse_secrets(config["server"])
     programs = make_run(config, config_file, pod_dir)
     try:
         status = execute(programs, config, choice, sources, interval_s)
