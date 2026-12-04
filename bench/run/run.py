@@ -18,10 +18,10 @@ name, step, outcome.
 With profile = true the server starts with --profiler, but the profile is taken outside the
 measured sweep, on the same server: after the sweep all samplers stop and the summary is
 written, then one short load (`load.py --profile`, level 64, into <run>/profile) runs, the run
-waits up to 180 s for the profiler files of every rank (tensor x pipeline parallel size; a
-data-parallel engine numbers its workers from 0 again) in <run>/profile/traces, and only then
-stops the server. The profile load numbers its requests after the sweep's, so that the prefix
-cache does not answer prompts the sweep already sent.
+waits up to 180 s for the profiler files of every worker (tensor x pipeline x data-parallel
+size) in <run>/profile/traces, and only then stops the server. The profile load numbers its
+requests after the sweep's, so that the prefix cache does not answer prompts the sweep already
+sent.
 
 Config keys, all required: name; [server] port, env, flags; [load] levels, per_client, warmup,
 idle_s, max_tokens, target_prompt_tokens; [measure] sources, interval_s, nccl_log, profile.
@@ -270,25 +270,25 @@ def gzip_complete(path: Path) -> bool:
     return True
 
 
-def rank_profiled(profile_dir: Path, rank: int) -> bool:
-    """Whether a rank has a non-empty profiler summary and one complete trace.
+def workers_profiled(profile_dir: Path, workers: int) -> bool:
+    """Whether there are `workers` non-empty profiler summaries and as many complete traces.
 
-    The trace is named <worker name>.<time>.pt.trace.json.gz, and the worker name ends in
-    rank<N> and may start with dp<D>_pp<P>_tp<T>_ before it.
+    Files are counted, not looked up by rank: ranks repeat in every data-parallel engine.
     """
-    summary = profile_dir / f"profiler_out_{rank}.txt"
-    return (summary.is_file() and summary.stat().st_size > 0
-            and any(gzip_complete(trace)
-                    for trace in profile_dir.glob(f"*rank{rank}.*.pt.trace.json.gz")))
+    summaries = [path for path in profile_dir.glob("*profiler_out*.txt") if path.stat().st_size]
+    if len(summaries) < workers:  # the traces are large: read them only after the summaries
+        return False
+    return sum(map(gzip_complete, profile_dir.glob("*.pt.trace.json.gz"))) >= workers
 
 
 def wait_for_profile(programs: Programs, flags: list[str]) -> None:
-    """Wait until every rank (tensor x pipeline parallel size) has its profiler files."""
-    ranks = (flag_value(flags, "--tensor-parallel-size", "-tp")
-             * flag_value(flags, "--pipeline-parallel-size", "-pp"))
+    """Wait until every worker (tensor x pipeline x data-parallel size) has its profiler files."""
+    workers = (flag_value(flags, "--tensor-parallel-size", "-tp")
+               * flag_value(flags, "--pipeline-parallel-size", "-pp")
+               * flag_value(flags, "--data-parallel-size", "-dp"))
     profile_dir = programs.run_dir / "profile/traces"
-    wait_until(programs, lambda: all(rank_profiled(profile_dir, rank) for rank in range(ranks)),
-               f"the profiler files of {ranks} rank(s)", PROFILE_TIMEOUT_S)
+    wait_until(programs, lambda: workers_profiled(profile_dir, workers),
+               f"the profiler files of {workers} worker(s)", PROFILE_TIMEOUT_S)
 
 
 def make_run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> Programs:
