@@ -9,7 +9,10 @@ started with this interpreter, with stdout and stderr in <run>/logs/<name>.log. 
      sample: validate.py wants a /metrics sample from before the first phase
   3. send the load (its first phase starts with load.py), then stop the metrics sampler, the
      server and the system samplers
-  4. write summary/summary.csv and summary/VALIDATION.txt
+  4. write summary/summary.csv and summary/VALIDATION.txt; with mode = "routing" instead
+     note in runs.log how many rows metrics/routing.csv has and how many are good (no error,
+     shape_ok 1), and exit 1 if any row is bad: summarize.py and validate.py read
+     requests.csv, which a routing run does not write
 Whatever fails, everything started is stopped (the client and the samplers first, then the
 server) and the exit status is not 0, as for an INVALID run. SIGTERM, SIGINT and SIGHUP stop
 the run the same way. Every step is also a line in <pod-dir>/logs/runs.log: UTC time, run
@@ -17,14 +20,17 @@ name, step, outcome.
 
 With profile = true the server starts with --profiler, but the profile is taken outside the
 measured sweep, on the same server: after the sweep all samplers stop and the summary is
-written, then one short load (`load.py --profile`, level 64, into <run>/profile) runs, the run
-waits up to 180 s for the profiler files of every worker (tensor x pipeline x data-parallel
-size) in <run>/profile/traces, and only then stops the server. The profile load numbers its
-requests after the sweep's, so that the prefix cache does not answer prompts the sweep already
-sent.
+written, then one short load (`load.py --profile`, level 64, into <run>/profile, with the
+sweep's prompt set, always streaming) runs, the run waits up to 180 s for the profiler files
+of every worker (tensor x pipeline x data-parallel size) in <run>/profile/traces, and only
+then stops the server. The profile load numbers its requests after the sweep's, so that the
+prefix cache does not answer prompts the sweep already sent.
 
 Config keys, all required: name; [server] port, env, flags; [load] levels, per_client, warmup,
 idle_s, max_tokens, target_prompt_tokens; [measure] sources, interval_s, nccl_log, profile.
+Optional: [load] prompt_set (filler, ultrachat or magicoder; default filler) and mode (stream
+or routing; default stream). A dataset's file is the one serving/install.sh downloaded, found
+through serving/runtime.env. mode routing needs profile = false.
 `sources` lists any of host, nvsmi, dcgm, nvlink; metrics is always sampled. nccl_log is passed
 to `server.py start --nccl-log`. The copy of the config is the record of what was measured.
 
@@ -33,6 +39,7 @@ Usage: .venv/bin/python bench/run/run.py --config FILE --pod-dir results/<date>-
 
 import argparse
 import csv
+import functools
 import gzip
 import os
 import re
@@ -43,7 +50,8 @@ import sys
 import time
 import tomllib
 import zlib
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -59,6 +67,8 @@ NAME_WORDS = re.compile(r"[_-]")
 URL_CREDENTIALS = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*://)[^/?#\s]*@")
 STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 SYSTEM_SOURCES = ("host", "nvsmi", "dcgm", "nvlink")
+PROMPT_SETS = ("filler", "ultrachat", "magicoder")
+MODES = ("stream", "routing")
 SAMPLER_START_TIMEOUT_S = 700  # dcgm: the probe, and up to 600 s for the host engine
 FIRST_SAMPLE_TIMEOUT_S = 60
 PROFILE_TIMEOUT_S = 180
@@ -66,6 +76,14 @@ PROFILE_TIMEOUT_S = 180
 
 class RunError(Exception):
     """The run cannot go on; the message says why."""
+
+
+@dataclass(frozen=True)
+class LoadChoice:
+    """What [load] prompt_set and mode add to load.py's arguments; nothing for an absent key."""
+    routing: bool
+    mode_args: tuple[str, ...]
+    prompt_args: tuple[str, ...]  # also the profile load's
 
 
 class StopRequested(Exception):
@@ -161,12 +179,54 @@ class Programs:
         self.running.clear()
 
 
+@functools.cache
+def read_runtime() -> dict[str, str]:
+    """serving/runtime.env, read once; $name in a value is an earlier setting, as in server.py."""
+    values: dict[str, str] = {}
+    for line in (ROOT / "serving/runtime.env").read_text().splitlines():
+        key, equals, value = line.partition("=")
+        if equals and not line.startswith("#"):
+            values[key] = re.sub(r"\$(\w+)", lambda m: values[m[1]], value.strip('"'))
+    return values
+
+
+def setting(runtime: Mapping[str, str], name: str) -> str:
+    if name not in runtime:
+        raise RunError(f"no {name} in serving/runtime.env")
+    return runtime[name]
+
+
 def served_model() -> str:
     """The model name set in serving/runtime.env."""
-    found = re.search(r'^model="(.*)"', (ROOT / "serving/runtime.env").read_text(), re.M)
-    if not found:
-        raise RunError("no model in serving/runtime.env")
-    return found[1]
+    return setting(read_runtime(), "model")
+
+
+def dataset_file(runtime: Mapping[str, str], prompt_set: str) -> Path:
+    """The dataset's file in the Hugging Face cache that install.sh downloads into."""
+    repo = setting(runtime, f"{prompt_set}_repo").replace("/", "--")
+    snapshot = (Path(setting(runtime, "hf_home")) / "hub" / f"datasets--{repo}" / "snapshots"
+                / setting(runtime, f"{prompt_set}_revision"))
+    path = snapshot / setting(runtime, f"{prompt_set}_file")
+    if not path.is_file():
+        raise RunError(f"no {prompt_set} dataset file at {path}; run serving/install.sh")
+    return path
+
+
+def load_choice(config: dict[str, Any], runtime: Mapping[str, str]) -> LoadChoice:
+    """Check [load] prompt_set and mode and find the dataset file, before anything starts."""
+    load = config["load"]
+    prompt_set, mode = load.get("prompt_set", "filler"), load.get("mode", "stream")
+    if prompt_set not in PROMPT_SETS:
+        raise RunError(f"unknown prompt_set {prompt_set!r}; use any of {list(PROMPT_SETS)}")
+    if mode not in MODES:
+        raise RunError(f"unknown mode {mode!r}; use any of {list(MODES)}")
+    if mode == "routing" and config["measure"]["profile"]:
+        raise RunError("mode routing measures no timing; set profile = false")
+    mode_args = ("--mode", mode) if "mode" in load else ()
+    prompt_args = ("--prompt-set", prompt_set) if "prompt_set" in load else ()
+    if prompt_set != "filler":
+        prompt_args += ("--dataset-file", str(dataset_file(runtime, prompt_set)))
+    return LoadChoice(mode == "routing", mode_args, prompt_args)
 
 
 def start_sampler(programs: Programs, source: str, interval_s: float, port: int) -> None:
@@ -227,26 +287,29 @@ def run_load(programs: Programs, name: str, config: dict[str, Any], run_dir: Pat
         raise RunError(f"{name} exited with {status}; see logs/{name}.log")
 
 
-def send_load(programs: Programs, config: dict[str, Any]) -> None:
+def send_load(programs: Programs, config: dict[str, Any], choice: LoadChoice) -> None:
     """Send the measured sweep, with the levels and sizes from [load]."""
     load = config["load"]
     run_load(programs, "load", config, programs.run_dir,
              "--levels", ",".join(str(level) for level in load["levels"]),
              "--per-client", str(load["per_client"]), "--warmup", str(load["warmup"]),
-             "--idle-s", str(load["idle_s"]), "--max-tokens", str(load["max_tokens"]))
+             "--idle-s", str(load["idle_s"]), "--max-tokens", str(load["max_tokens"]),
+             *choice.mode_args, *choice.prompt_args)
 
 
-def send_profile_load(programs: Programs, config: dict[str, Any]) -> None:
+def send_profile_load(programs: Programs, config: dict[str, Any], choice: LoadChoice) -> None:
     """A short load with the profiler on, into <run>/profile, outside the measured sweep.
 
     Its requests are numbered after the sweep's: the same number is the same prompt, which the
     prefix cache would answer instead of prefilling it, and the profile would show that.
+    Its text is of the sweep's prompt set.
     """
     load = config["load"]
     first_number = 1 + sum(load["warmup"] + level * load["per_client"] for level in load["levels"])
     run_load(programs, "profile_load", config, programs.run_dir / "profile",
              "--first-number", str(first_number), "--levels", "64", "--per-client", "2",
-             "--warmup", "2", "--max-tokens", "64", "--idle-s", "0", "--profile")
+             "--warmup", "2", "--max-tokens", "64", "--idle-s", "0", "--profile",
+             *choice.prompt_args)
 
 
 def flag_value(flags: list[str], *names: str) -> int:
@@ -365,9 +428,9 @@ def stop_system_samplers(programs: Programs, sources: list[str]) -> None:
             programs.stop(f"sample_{source}")
 
 
-def execute(programs: Programs, config: dict[str, Any], sources: list[str],
-            interval_s: float) -> int:
-    """The run's steps; returns validate.py's exit status."""
+def execute(programs: Programs, config: dict[str, Any], choice: LoadChoice,
+            sources: list[str], interval_s: float) -> int:
+    """The run's steps; returns validate.py's exit status, or for routing that of its rows."""
     run_dir, port = programs.run_dir, config["server"]["port"]
     for source in sources:
         start_sampler(programs, source, interval_s, port)
@@ -378,7 +441,7 @@ def execute(programs: Programs, config: dict[str, Any], sources: list[str],
     start_sampler(programs, "metrics", interval_s, port)
     wait_until(programs, lambda: has_first_sample(run_dir / "metrics/metrics.csv"),
                "the first /metrics sample", FIRST_SAMPLE_TIMEOUT_S)
-    send_load(programs, config)
+    send_load(programs, config, choice)
     programs.note("load done")
     programs.check_samplers()
     time.sleep(interval_s)  # one more sample, so the last one is after the last phase
@@ -387,13 +450,24 @@ def execute(programs: Programs, config: dict[str, Any], sources: list[str],
     if config["measure"]["profile"]:
         stop_system_samplers(programs, sources)
         status = summarize(run_dir, programs)  # first, so a failed profile keeps summary/
-        send_profile_load(programs, config)
+        send_profile_load(programs, config, choice)
         wait_for_profile(programs, config["server"].get("flags", []))
         programs.note("profile captured")
     stop_server(programs)
     programs.note("server stopped")
     stop_system_samplers(programs, sources)
+    if choice.routing:
+        return check_routing(programs)
     return summarize(run_dir, programs) if status is None else status
+
+
+def check_routing(programs: Programs) -> int:
+    """Note how many rows routing.csv has and how many are good; 1 when any row is bad."""
+    with (programs.run_dir / "metrics/routing.csv").open(newline="") as handle:
+        rows = list(csv.DictReader(line for line in handle if not line.startswith("#")))
+    good = sum(not row["error"] and row["shape_ok"] == "1" for row in rows)
+    programs.note(f"routing.csv: {len(rows)} rows, {good} with no error and shape_ok 1")
+    return 0 if good == len(rows) else 1
 
 
 def summarize(run_dir: Path, programs: Programs) -> int:
@@ -424,13 +498,21 @@ def stop_server_after_error(programs: Programs) -> None:
         kill_group(int(pid_file.read_text()))
 
 
+def verdict(config: dict[str, Any], status: int) -> tuple[str, str]:
+    """The run's last word and where to look when it is bad; a routing run is not validated."""
+    if config["load"].get("mode") == "routing":
+        return "ROUTING OK" if status == 0 else "ROUTING BAD", "metrics/routing.csv"
+    return "VALID" if status == 0 else "INVALID", "summary"
+
+
 def run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> int:
     """Make one run; on any error stop everything that was started and re-raise."""
     sources, interval_s = measure_settings(config)
+    choice = load_choice(config, read_runtime())
     refuse_secrets(config["server"])
     programs = make_run(config, config_file, pod_dir)
     try:
-        status = execute(programs, config, sources, interval_s)
+        status = execute(programs, config, choice, sources, interval_s)
     except BaseException as error:
         try:
             programs.note(f"error: {type(error).__name__}: {error}")
@@ -438,7 +520,7 @@ def run(config: dict[str, Any], config_file: Path, pod_dir: Path) -> int:
             programs.kill_all()  # the client and the samplers before the server
             stop_server_after_error(programs)
         raise
-    programs.note("VALID" if status == 0 else "INVALID")
+    programs.note(verdict(config, status)[0])
     return status
 
 
@@ -459,7 +541,8 @@ def main() -> None:
         sys.exit(f"error: missing config key {error}")
     except (RunError, StopRequested) as error:
         sys.exit(f"error: {error}")
-    print("VALID" if status == 0 else f"INVALID; see {args.pod_dir}/runs/{config['name']}/summary")
+    word, where = verdict(config, status)
+    print(word if status == 0 else f"{word}; see {args.pod_dir}/runs/{config['name']}/{where}")
     sys.exit(status)
 
 

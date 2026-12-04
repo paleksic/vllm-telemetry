@@ -44,8 +44,10 @@ cd vllm-telemetry
 uv sync
 ```
 
-Install the pinned vLLM version and model revision, record the machine, and run
-NCCL all-reduce tests on the idle GPUs.
+`uv sync` also installs the data group (`pyarrow`, `numpy`).
+
+Install the pinned vLLM version, model revision and dataset files, record the machine,
+and run NCCL all-reduce tests on the idle GPUs.
 
 ```bash
 P=/workspace/results/$(date +%F)-pod1
@@ -91,6 +93,14 @@ nccl_log = false
 profile = false
 ```
 
+`[load]` has two optional keys:
+
+- `prompt_set`, default `"filler"`: the text after each request's `REQ-` id. `"filler"`
+  repeats a word list; `"ultrachat"` and `"magicoder"` take rows of the dataset files that
+  `install.sh` downloads, at the revisions in `serving/runtime.env`.
+- `mode`, default `"stream"`: `"stream"` times streaming requests; `"routing"` records which
+  experts every token went to and measures no timing (see [Routing runs](#routing-runs)).
+
 For each concurrency level `C`, the client sends `warmup` warm-up requests and
 `C × per_client` measured requests. The prompt length is calibrated using the
 server's reported token count. The requested output length is `max_tokens`.
@@ -101,6 +111,28 @@ samplers. Set `nccl_log = true` to record the server's NCCL debug logs, or
 
 Pass secrets through the shell. The driver rejects secret-named variables and
 flags, and URLs containing a password, in the server configuration.
+
+## Routing runs
+
+A run with `mode = "routing"` sends the same requests without streaming. It needs
+`profile = false` and these two flags in `[server] flags`:
+`--enable-return-routed-experts` and `--enable-prefix-caching`. Among other conditions,
+vLLM 0.31.0 accepts the first only with prefix caching, for MoE models, with Model Runner V2
+and without pipeline or context parallelism
+([its check](https://github.com/vllm-project/vllm/blob/v0.31.0/vllm/config/vllm.py#L1160-L1202)).
+
+Each request's array is saved as `metrics/routing/<request_id>.npy.gz`, with one row per
+request in `metrics/routing.csv`. No summary or validation report is written. The driver notes
+in `logs/runs.log` how many rows there are and how many are good (no error, `shape_ok` 1),
+and exits with status 1 if any row is bad.
+
+Prefix caching does not change the arrays here: every prompt starts with its own request id,
+so no prompt shares a first block with another. vLLM
+[hashes full blocks only](https://github.com/vllm-project/vllm/blob/v0.31.0/vllm/v1/core/kv_cache_utils.py#L872-L876),
+[each hash including the one before it](https://github.com/vllm-project/vllm/blob/v0.31.0/vllm/v1/core/kv_cache_utils.py#L684-L714),
+and a block is [16 tokens by default](https://github.com/vllm-project/vllm/blob/v0.31.0/vllm/config/cache.py#L71).
+This holds while the id lies within the first block: a chat template that puts a system prompt
+before the user text, or a smaller block, would break it, so check it for the model you serve.
 
 ## Multi-GPU runs
 
@@ -149,10 +181,11 @@ results/<date>-<pod>/
   runs/<name>/
     config/              TOML, env.json, server settings and calibration
     metrics/             requests.csv, phases.csv, client_processes.csv and
-                         metrics.csv
+                         metrics.csv; a routing run has routing.csv and routing/
+                         instead of requests.csv
     system/              host and GPU samples, after-stop snapshots
     logs/                program logs and PID files
-    summary/             summary.csv and VALIDATION.txt
+    summary/             summary.csv and VALIDATION.txt; empty in a routing run
     profile/             present when profile = true
 ```
 
@@ -161,7 +194,8 @@ results/<date>-<pod>/
 - **Load:** closed loop; at level `C`, `C` clients each keep one streaming request in
   flight (`temperature=0`, `ignore_eos`, thinking off, `stream_options.include_usage`).
 - **Prompt length:** before the sweep, filler words after a unique `REQ-` id are
-  adjusted until the server's `prompt_tokens` equals `target_prompt_tokens`.
+  adjusted until the server's `prompt_tokens` equals `target_prompt_tokens`; a dataset row
+  after the id is instead cut with the server's tokenizer to that count.
 - **Percentiles:** nearest-rank over the steady set.
 - **TTFT** is the time from sending a request to the first streaming chunk with
   non-empty content.
