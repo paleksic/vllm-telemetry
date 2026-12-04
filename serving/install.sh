@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install vLLM into a venv on the pod and download the pinned model revision.
+# Install vLLM into a venv on the pod; download the pinned model revision and dataset files.
 # --dcgm also installs DCGM (the owner's exception to the no-system-install rule, for the pod).
 # --setup-dir DIR keeps the install output in DIR/install.log and records the machine in DIR.
 # --nccl-tests (needs --setup-dir) then builds NVIDIA's nccl-tests and runs all_reduce_perf on
@@ -40,6 +40,10 @@ install_vllm() {
   if [[ ! -d "$venv" ]]; then uv venv --python 3.12 "$venv"; fi  # a second call keeps it
   uv pip install --python "$venv/bin/python" "vllm==$vllm_version"
   HF_HOME="$hf_home" "$venv/bin/hf" download "$model" --revision "$revision"
+  HF_HOME="$hf_home" "$venv/bin/hf" download "$ultrachat_repo" "$ultrachat_file" \
+    --repo-type dataset --revision "$ultrachat_revision"
+  HF_HOME="$hf_home" "$venv/bin/hf" download "$magicoder_repo" "$magicoder_file" \
+    --repo-type dataset --revision "$magicoder_revision"
 }
 
 install_dcgm() {
