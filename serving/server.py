@@ -419,9 +419,11 @@ def record_started(run_dir: Path, runtime: Mapping[str, str], pid: int, port: in
 
 
 def process_pattern(runtime: Mapping[str, str]) -> str:
-    """For pgrep -f: vllm_python as the first word, the vllm command as any word, or a VLLM::
-    title. The command is not only first: its script runs as "<interpreter> <bin>/vllm serve"."""
-    python = re.escape(runtime["vllm_python"])
+    """For pgrep -f: vllm_python, under any of its version suffixes (python, python3,
+    python3.12), as the first word, the vllm command as any word, or a VLLM:: title. The command
+    is not only first: its script runs as "<interpreter> <bin>/vllm serve"."""
+    stem = re.sub(r"3(\.\d+)?$", "", runtime["vllm_python"])
+    python = re.escape(stem) + r"(3(\.[0-9]+)?)?"  # pgrep takes a POSIX ERE, which has no \d
     command = re.escape(f"{runtime['vllm_bin_dir']}/vllm")
     return f"^{python}( |$)|(^| ){command}( |$)|^VLLM::"
 
