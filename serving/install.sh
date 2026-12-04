@@ -253,8 +253,9 @@ nccl_out_of_budget() {
 }
 
 # A row of a sampler CSV that is neither the header nor one of the sampler's own (sampler.*).
+# One grep: in a pipe, grep -q leaves early and pipefail reports the SIGPIPE of the first grep.
 nccl_has_sample() {
-  grep -v -e '^#' -e '^wall_ts,' -e 'sampler[.]' "$1" 2> /dev/null | grep -q .
+  grep -q -v -e '^#' -e '^wall_ts,' -e 'sampler[.]' "$1" 2> /dev/null || return 1  # 2: no file
 }
 
 # nccl_counters WHEN NAME: the NVLink counters until the sampler has a first sample and 2 s have
