@@ -20,8 +20,10 @@ server needs --enable-return-routed-experts. The calibration is the same in both
 the program that reads it:
   metrics/requests.csv          stream: one row per request, with its times
                                 (summarize.py, validate.py)
-  metrics/routing.csv           routing: one row per request, with the shape of its array
-                                (for a later analysis of expert load)
+  metrics/routing.csv           routing: one row per request, with the shape of its array and
+                                an error when the array is not whole (then not saved) or the
+                                answer is not the planned request (for a later analysis of
+                                expert load)
   metrics/routing/<id>.npy.gz   routing: the routed experts of one request (the same analysis)
   metrics/phases.csv            start and end of the calibration and of every idle and load phase
                                 (sample.py, summarize.py, validate.py)
@@ -53,6 +55,7 @@ import math
 import multiprocessing
 import os
 import queue
+import re
 import socket
 import statistics
 import sys
@@ -448,34 +451,73 @@ def routing_row(level: int, rid: str, warmup: bool, result: Result) -> CsvRow:
     }
 
 
-def npy_shape_dtype(data: bytes) -> tuple[tuple[int, ...], str]:
-    """Shape and dtype from the header of .npy bytes."""
-    if data[:6] != b"\x93NUMPY" or data[6] not in (1, 2, 3):
+def npy_header(data: bytes) -> tuple[Any, int]:
+    """The header of .npy bytes, as written, and where the array's data starts."""
+    if len(data) < 12 or data[:6] != b"\x93NUMPY" or data[6] not in (1, 2, 3):
         raise ValueError("not .npy bytes")
     start = 10 if data[6] == 1 else 12  # the header length takes 2 bytes in version 1, else 4
-    length = int.from_bytes(data[8:start], "little")
-    header: dict[str, Any] = ast.literal_eval(
-        data[start:start + length].decode("utf-8" if data[6] == 3 else "latin1"))
-    return header["shape"], str(header["descr"])
+    end = start + int.from_bytes(data[8:start], "little")
+    if end > len(data):
+        raise ValueError("the .npy header is cut short")
+    text = data[start:end].decode("utf-8" if data[6] == 3 else "latin1")
+    try:
+        return ast.literal_eval(text), end
+    except (SyntaxError, TypeError) as error:
+        raise ValueError(f"the .npy header does not parse: {error}") from error
+
+
+def whole_array(data: bytes) -> tuple[tuple[int, int, int], str]:
+    """Shape and dtype of .npy bytes that hold a whole routed-experts array, else ValueError.
+
+    Whole: three dimensions, an integer dtype, and prod(shape) x itemsize bytes of data.
+    """
+    header, start = npy_header(data)
+    match header:
+        case {"shape": (int(tokens), int(layers), int(experts)), "descr": str(dtype)}:
+            shape = (tokens, layers, experts)
+        case _:
+            raise ValueError(f"not a three-dimensional array: header {header}")
+    integer = re.fullmatch(r"[<>|=]?[iu]([1248])", dtype)
+    if integer is None:
+        raise ValueError(f"dtype {dtype} is not an integer type")
+    needed = math.prod(shape) * int(integer[1])
+    if len(data) - start != needed:
+        raise ValueError(f"{len(data) - start} bytes of data, shape {shape} of {dtype} "
+                         f"needs {needed}")
+    return shape, dtype
 
 
 def save_routed(path: Path, encoded: str, tokens: int) -> CsvRow:
-    """Write the base64 .npy array gzip-compressed; returns its columns of routing.csv.
+    """Write a whole base64 .npy array gzip-compressed; returns its columns of routing.csv.
 
     The last sampled token was never forwarded, so the array has `tokens` - 1 rows.
     """
     data = base64.b64decode(encoded, validate=True)
-    shape, dtype = npy_shape_dtype(data)
+    shape, dtype = whole_array(data)  # before the file: a broken array leaves none
     with path.open("xb") as handle:
         handle.write(gzip.compress(data))
     return {"shape": "x".join(str(size) for size in shape), "dtype": dtype,
-            "shape_ok": int(shape[:1] == (tokens - 1,))}
+            "shape_ok": int(shape[0] == tokens - 1)}
+
+
+def unplanned(row: CsvRow, max_tokens: int, target: int) -> str:
+    """How the answer differs from the planned request; empty when it does not.
+
+    With ignore_eos every request runs to max_tokens.
+    """
+    planned = {"finish_reason": "length", "completion_tokens": max_tokens, "prompt_tokens": target}
+    wrong = [f"{name} {row[name]} (planned {value})"
+             for name, value in planned.items() if row[name] != value]
+    return f"not the planned request: {', '.join(wrong)}" if wrong else ""
 
 
 class RoutingLog:
-    """metrics/routing.csv and one array file per answered request in metrics/routing/."""
+    """metrics/routing.csv and one file in metrics/routing/ for every whole array."""
 
-    def __init__(self, metrics: Path, header: dict[str, str]) -> None:
+    def __init__(self, metrics: Path, header: dict[str, str], max_tokens: int,
+                 target: int) -> None:
+        self.max_tokens = max_tokens
+        self.target = target
         self.arrays = metrics / "routing"
         self.arrays.mkdir()
         self.log = CsvFile(metrics / "routing.csv", ROUTING_FIELDS, header)
@@ -487,15 +529,22 @@ class RoutingLog:
         if missing:
             row["error"] = "no routed_experts in the response"
         elif encoded is not None:
-            tokens = int(row["prompt_tokens"] or 0) + int(row["completion_tokens"] or 0)
-            try:
-                row.update(save_routed(self.arrays / f"{rid}.npy.gz", str(encoded), tokens))
-            except (OSError, ValueError, SyntaxError, KeyError, IndexError) as error:
-                row["error"] = f"routed_experts not saved: {type(error).__name__}: {error}"
+            faults = [self.save(rid, str(encoded), row),
+                      unplanned(row, self.max_tokens, self.target)]
+            row["error"] = "; ".join(fault for fault in faults if fault)
         self.log.write(row)
         if missing:
             sys.exit(f"{rid}: the response has no routed_experts; the server must run with "
                      "--enable-return-routed-experts")
+
+    def save(self, rid: str, encoded: str, row: CsvRow) -> str:
+        """Save the array and add its columns to the row; why not, or empty when saved."""
+        tokens = int(row["prompt_tokens"] or 0) + int(row["completion_tokens"] or 0)
+        try:
+            row.update(save_routed(self.arrays / f"{rid}.npy.gz", encoded, tokens))
+        except (OSError, ValueError) as error:
+            return f"routed_experts not saved: {type(error).__name__}: {error}"
+        return ""
 
     def close(self) -> None:
         self.log.close()
@@ -832,7 +881,7 @@ def open_request_log(args: argparse.Namespace,
     """The per-request output of the run's mode."""
     metrics: Path = args.run_dir / "metrics"
     if args.mode == "routing":
-        return RoutingLog(metrics, header)
+        return RoutingLog(metrics, header, args.max_tokens, args.target_prompt_tokens)
     return CsvFile(metrics / "requests.csv", REQUEST_FIELDS, header)
 
 
