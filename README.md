@@ -236,8 +236,8 @@ and the data needed by the summary. Among other checks, it verifies:
 
 ## Scope
 
-The server setup is pinned to vLLM 0.31.0 and a model revision in
-`serving/runtime.env`.
+vLLM comes from `serving/runtime.env`: a pinned pip version or the one inside a container
+image; a run's `config/env.json` records which. The model revision is pinned there too.
 
 The harness is intended for experiments on GPU pods. Analysis changes are
 checked against saved runs.

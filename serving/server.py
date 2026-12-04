@@ -1,6 +1,6 @@
 """Start and stop the vLLM server of a run; the command line only calls start() and stop().
 
-start() launches `vllm serve` from the venv of runtime.env with everything after `--`
+start() launches `vllm serve` from vllm_bin_dir of runtime.env with everything after `--`
 passed through as it is, waits for /health and records the server in the run directory:
 logs/server.log, logs/server.pid, config/server_argv.txt, config/server_env.txt,
 config/num_gpu_blocks.txt, metrics/metrics_at_start.txt, and once it is healthy
@@ -8,7 +8,7 @@ config/env.json (harness, server processes, versions, machine, GPUs; a command t
 recorded with its exit code and error), config/model_config.json, config/vllm_version.py.
 A start that fails after the server is launched stops it again before it reports the error.
 stop() sends SIGTERM to the server's process group, SIGKILL after 60 s, then writes
-system/after_stop_<s>s.txt: what the GPUs, /dev/shm and the venv's processes look like <s>
+system/after_stop_<s>s.txt: what the GPUs, /dev/shm and vLLM's processes look like <s>
 seconds after the server is gone, and at the last of those moments also
 system/after_stop_<s>s.xml, the full `nvidia-smi -q -x`.
 
@@ -39,6 +39,7 @@ HEALTH_TIMEOUT_S = 600
 STOP_TIMEOUT_S = 60
 KILL_TIMEOUT_S = 30
 COMMAND_TIMEOUT_S = 60
+VLLM_SETTINGS = ("vllm_source", "vllm_bin_dir", "vllm_python")  # recorded in env.json
 ENV_PREFIXES = ("NCCL_", "VLLM_", "CUDA_", "HF_", "TORCH_", "PYTORCH_")
 SECRET_WORDS = ("TOKEN", "KEY", "SECRET", "PASSWORD")
 NAME_WORDS = re.compile(r"[_-]")
@@ -135,7 +136,7 @@ def capture(command: Sequence[str | Path]) -> dict[str, Any]:
 
 
 def server_argv(runtime: Mapping[str, str], port: int, flags: Sequence[str]) -> list[str]:
-    return [f"{runtime['venv']}/bin/vllm", "serve", runtime["model"],
+    return [f"{runtime['vllm_bin_dir']}/vllm", "serve", runtime["model"],
             "--revision", runtime["revision"], "--served-model-name", runtime["model"],
             "--gpu-memory-utilization", runtime["gpu_memory_utilization"],
             "--host", HOST, "--port", str(port), *flags]
@@ -262,9 +263,17 @@ def descendants(root: int) -> list[int]:
     return found
 
 
-def package_version(venv: str, package: str) -> dict[str, Any]:
-    return capture([f"{venv}/bin/python", "-I", "-c",
+def package_version(python: str, package: str) -> dict[str, Any]:
+    return capture([python, "-I", "-c",
                     f"import importlib.metadata as m; print(m.version('{package}'))"])
+
+
+def package_file(python: str, package: str) -> Path | None:
+    """The file `python` would import as `package`, found without importing the package."""
+    found = capture([python, "-I", "-c",
+                     f"import importlib.util as u; print(u.find_spec('{package}').origin)"])
+    origin = found["output"].strip()
+    return Path(origin) if found["exit_code"] == 0 and origin else None
 
 
 def own_cgroup() -> Path:
@@ -307,7 +316,9 @@ def environment(runtime: Mapping[str, str], pid: int, kv_cache: Mapping[str, Any
             "command": shown_argv(sys.argv)},
         "server": {**process_info(pid), "children": [process_info(c) for c in descendants(pid)]},
         "kv_cache": dict(kv_cache),
-        "versions": {name: package_version(runtime["venv"], name) for name in ("vllm", "torch")},
+        "vllm": {name: runtime[name] for name in VLLM_SETTINGS},
+        "versions": {name: package_version(runtime["vllm_python"], name)
+                     for name in ("vllm", "torch")},
         "machine": machine_info(runtime["volume"]),
         "gpu": {"nvidia_smi": capture(["nvidia-smi"]),
                 "query_gpu": capture(["nvidia-smi", NVIDIA_SMI_QUERIES[0], "--format=csv"]),
@@ -330,9 +341,9 @@ def record_environment(run_dir: Path, runtime: Mapping[str, str], pid: int,
     snapshot = (Path(runtime["hf_home"]) / "hub" / f"models--{runtime['model'].replace('/', '--')}"
                 / "snapshots" / runtime["revision"])
     copy_for_the_record(snapshot / "config.json", config / "model_config.json")
-    site_packages = Path(runtime["venv"]).glob("lib/python3*/site-packages")
-    version_files = sorted(path / "vllm/_version.py" for path in site_packages)
-    copy_for_the_record(version_files[0] if version_files else None, config / "vllm_version.py")
+    vllm_init = package_file(runtime["vllm_python"], "vllm")
+    copy_for_the_record(vllm_init.with_name("_version.py") if vllm_init else None,
+                        config / "vllm_version.py")
 
 
 def record_metrics_at_start(run_dir: Path, port: int) -> int:
@@ -404,24 +415,30 @@ def record_started(run_dir: Path, runtime: Mapping[str, str], pid: int, port: in
                           f"x data_parallel_size {data_parallel_size} = {expected}")
 
 
-def after_stop_text(venv: str) -> str:
-    """The state of the GPUs, /dev/shm and the venv's processes, each command with its status."""
+def process_pattern(runtime: Mapping[str, str]) -> str:
+    """For pgrep -f: started by vllm_python or from vllm_bin_dir, or titled VLLM::."""
+    python, bin_dir = re.escape(runtime["vllm_python"]), re.escape(runtime["vllm_bin_dir"])
+    return f"^({python}( |$)|{bin_dir}/|VLLM::)"
+
+
+def after_stop_text(runtime: Mapping[str, str]) -> str:
+    """The state of the GPUs, /dev/shm and vLLM's processes, each command with its status."""
     commands = [
         ["nvidia-smi", "--query-gpu=index,uuid,memory.used", "--format=csv"],
         ["nvidia-smi", NVIDIA_SMI_QUERIES[1], "--format=csv"],
         ["ls", "-la", "/dev/shm"],
-        ["pgrep", "-fa", f"^({re.escape(venv)}/bin/|VLLM::)"]]
+        ["pgrep", "-fa", process_pattern(runtime)]]
     results = [capture(command) for command in commands]
     return "".join(f"=== {r['command']} (exit {r['exit_code']})\n{r['output']}{r['error']}"
                    for r in results)
 
 
-def record_after_stop(run_dir: Path, venv: str, seconds: Sequence[int]) -> None:
+def record_after_stop(run_dir: Path, runtime: Mapping[str, str], seconds: Sequence[int]) -> None:
     stopped = time.monotonic()
     (run_dir / "system").mkdir(parents=True, exist_ok=True)
     for after_s in sorted(seconds):
         time.sleep(max(0.0, stopped + after_s - time.monotonic()))
-        (run_dir / f"system/after_stop_{after_s}s.txt").write_text(after_stop_text(venv))
+        (run_dir / f"system/after_stop_{after_s}s.txt").write_text(after_stop_text(runtime))
     if seconds:
         full_smi = capture(["nvidia-smi", "-q", "-x"])
         (run_dir / f"system/after_stop_{max(seconds)}s.xml").write_text(
@@ -434,7 +451,7 @@ def stop(run_dir: Path, after_stop: Sequence[int] = (5, 30),
     if not pid_file.exists():
         raise ServerError(f"no {pid_file}; was the server started with this --run-dir?")
     end_server(int(pid_file.read_text()), timeout_s)
-    record_after_stop(run_dir, read_runtime()["venv"], after_stop)
+    record_after_stop(run_dir, read_runtime(), after_stop)
 
 
 def signal_group(pid: int, signum: int) -> None:
