@@ -12,6 +12,7 @@ set -euo pipefail
 source "$(dirname "$0")/runtime.env"
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+harness_python="$root/.venv/bin/python"  # from uv sync; it runs the harness code
 usage="usage: serving/install.sh [--dcgm] [--setup-dir DIR] [--nccl-tests]"
 dcgm=no
 nccl_tests=no
@@ -215,6 +216,8 @@ nccl_find() {
 # builds against.
 nccl_prepare() {
   local tool nvcc_path nccl_h nccl_lib
+  [[ -x "$harness_python" ]] \
+    || { nccl_reason="no $harness_python for the NVLink sampler; run uv sync"; return 1; }
   for tool in nvcc git make; do
     command -v "$tool" > /dev/null || { nccl_reason="$tool is not on PATH"; return 1; }
   done
@@ -256,10 +259,11 @@ nccl_has_sample() {
 
 # nccl_counters WHEN NAME: the NVLink counters until the sampler has a first sample and 2 s have
 # passed, stopped with SIGTERM (it has no handler before that, and would leave no file); a
-# sampler still running when the budget runs out gets SIGKILL.
+# sampler still running when the budget runs out gets SIGKILL. The sampler is harness code, so
+# the harness's Python runs it: that one has nvidia-ml-py, vLLM's Python may not.
 nccl_counters() {
   local run_dir="$nccl_out/nvlink_$1_$2" status=0 pid began=$SECONDS
-  "$vllm_python" "$root/bench/sample/sample.py" --source nvlink --run-dir "$run_dir" \
+  "$harness_python" "$root/bench/sample/sample.py" --source nvlink --run-dir "$run_dir" \
     >> "$nccl_out/run.log" 2>&1 &
   pid=$!
   until { nccl_has_sample "$run_dir/system/nvlink.csv" && (( SECONDS - began >= 2 )); } \
