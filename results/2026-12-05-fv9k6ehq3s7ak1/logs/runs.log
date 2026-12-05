@@ -48,3 +48,8 @@
 2026-12-05T18:23:48Z routing-magicoder server stopped
 2026-12-05T18:23:48Z routing-magicoder routing.csv: 2002 rows, 2002 with no error and shape_ok 1; every level complete
 2026-12-05T18:23:48Z routing-magicoder ROUTING OK
+2026-12-05T18:25:16Z e-eplb start: config e-eplb.toml
+2026-12-05T18:27:15Z e-eplb server healthy after 93 s, pid 74100, num_gpu_blocks 9632
+2026-12-05T18:32:12Z e-eplb load done
+2026-12-05T18:32:47Z e-eplb server stopped
+2026-12-05T18:32:49Z e-eplb VALID
