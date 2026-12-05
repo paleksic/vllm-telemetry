@@ -20,3 +20,8 @@
 2026-12-05T17:45:29Z a-tp4 profile captured
 2026-12-05T17:46:04Z a-tp4 server stopped
 2026-12-05T17:46:04Z a-tp4 VALID
+2026-12-05T17:46:49Z d-dp4 start: config d-dp4.toml
+2026-12-05T17:50:14Z d-dp4 server healthy after 179 s, pid 44707, num_gpu_blocks 9864
+2026-12-05T17:58:45Z d-dp4 load done
+2026-12-05T17:59:28Z d-dp4 server stopped
+2026-12-05T17:59:32Z d-dp4 VALID
