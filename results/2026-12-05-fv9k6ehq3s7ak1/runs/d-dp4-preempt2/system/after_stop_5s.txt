@@ -1,0 +1,29 @@
+=== nvidia-smi --query-gpu=index,uuid,memory.used --format=csv (exit 0)
+index, uuid, memory.used [MiB]
+0, GPU-37cf6d37-ecda-f94e-7cad-2c7f900f28f1, 0 MiB
+1, GPU-3c9a5481-9a41-7324-e576-e75c80d78bf2, 0 MiB
+2, GPU-d2688468-4579-a015-dec2-8fae142019b2, 0 MiB
+3, GPU-86833cdb-b0d6-af0a-e67d-b5c0399fa01b, 0 MiB
+=== nvidia-smi --query-compute-apps=pid,gpu_uuid,used_memory --format=csv (exit 0)
+pid, gpu_uuid, used_gpu_memory [MiB]
+=== ls -la /dev/shm (exit 0)
+total 64
+drwxrwxrwt 2 root root 360 Dec  5 20:16 .
+drwxr-xr-x 7 root root 540 Dec  5 16:12 ..
+-rw------- 1 root root  32 Dec  5 20:14 sem.mp-0uwj29lc
+-rw------- 1 root root  32 Dec  5 20:14 sem.mp-3bihwqvw
+-rw------- 1 root root  32 Dec  5 20:14 sem.mp-5augdvfr
+-rw------- 1 root root  32 Dec  5 20:14 sem.mp-5to6qxku
+-rw------- 1 root root  32 Dec  5 20:14 sem.mp-6c00agyi
+-rw------- 1 root root  32 Dec  5 20:14 sem.mp-9ck1_hlz
+-rw------- 1 root root  32 Dec  5 20:14 sem.mp-cofeoofg
+-rw------- 1 root root  32 Dec  5 20:14 sem.mp-g68zyxi6
+-rw------- 1 root root  32 Dec  5 20:14 sem.mp-hlrlir4d
+-rw------- 1 root root  32 Dec  5 20:14 sem.mp-kjvl7dri
+-rw------- 1 root root  32 Dec  5 20:14 sem.mp-lfjc5noq
+-rw------- 1 root root  32 Dec  5 20:14 sem.mp-nkoxuitu
+-rw------- 1 root root  32 Dec  5 20:14 sem.mp-qjh9yxig
+-rw------- 1 root root  32 Dec  5 20:14 sem.mp-rt1ui83e
+-rw------- 1 root root  32 Dec  5 20:14 sem.mp-ukjvujo_
+-rw------- 1 root root  32 Dec  5 20:14 sem.mp-vxvxxgof
+=== pgrep -fa ^/usr/bin/python(3(\.[0-9]+)?)?( |$)|(^| )/usr/local/bin/vllm( |$)|^VLLM:: (exit 1)
