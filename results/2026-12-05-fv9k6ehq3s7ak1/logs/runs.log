@@ -59,3 +59,9 @@
 2026-12-05T18:39:46Z a-tp4-256-r2 profile captured
 2026-12-05T18:40:21Z a-tp4-256-r2 server stopped
 2026-12-05T18:40:21Z a-tp4-256-r2 VALID
+2026-12-05T18:40:53Z c-dp4-ep-256-r2 start: config c-dp4-ep-256-r2.toml
+2026-12-05T18:42:52Z c-dp4-ep-256-r2 server healthy after 93 s, pid 85669, num_gpu_blocks 9876
+2026-12-05T18:45:30Z c-dp4-ep-256-r2 load done
+2026-12-05T18:47:38Z c-dp4-ep-256-r2 profile captured
+2026-12-05T18:48:12Z c-dp4-ep-256-r2 server stopped
+2026-12-05T18:48:12Z c-dp4-ep-256-r2 VALID
