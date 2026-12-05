@@ -1,0 +1,3 @@
+VLLM_BUILD_COMMIT=f247de72ba79b767ef778ec3b8ae042f77f56c13
+VLLM_IMAGE_TAG=vllm/vllm-openai:qwen4
+0.1.dev26393+gf247de72b

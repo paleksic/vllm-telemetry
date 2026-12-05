@@ -1,0 +1,17 @@
+nvcc: /usr/local/cuda/bin/nvcc
+nsys: not on PATH
+gcc: /usr/bin/gcc
+g++: /usr/bin/g++
+make: /usr/bin/make
+git: /usr/bin/git
+pidstat: not on PATH
+py-spy: not on PATH
+ps: /usr/bin/ps
+pgrep: /usr/bin/pgrep
+curl: /usr/bin/curl
+rsync: not on PATH
+tmux: /usr/bin/tmux
+uv: /usr/local/bin/uv
+nvidia-smi: /usr/bin/nvidia-smi
+dcgmi: /usr/bin/dcgmi
+nv-hostengine: /usr/bin/nv-hostengine

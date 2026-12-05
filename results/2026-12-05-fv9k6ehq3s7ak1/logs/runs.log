@@ -1,0 +1,6 @@
+2026-12-05T16:51:08Z c-dp4-ep start: config c-dp4-ep.toml
+2026-12-05T17:03:25Z c-dp4-ep server healthy after 699 s, pid 8244, num_gpu_blocks 9876
+2026-12-05T17:12:19Z c-dp4-ep load done
+2026-12-05T17:13:15Z c-dp4-ep profile captured
+2026-12-05T17:13:49Z c-dp4-ep server stopped
+2026-12-05T17:13:49Z c-dp4-ep VALID

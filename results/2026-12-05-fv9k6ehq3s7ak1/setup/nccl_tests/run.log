@@ -1,0 +1,18 @@
+2026-12-05T16:46:57Z === nccl tests start; budget 600 s; work dir /workspace/nccl-tests-build
+2026-12-05T16:46:58Z nvcc: /usr/local/cuda-13.2/bin/nvcc (CUDA_HOME /usr/local/cuda-13.2); nccl.h: /usr/local/lib/python3.14/dist-packages/nvidia/nccl/include/nccl.h; libnccl: /usr/local/lib/python3.14/dist-packages/nvidia/nccl/lib/libnccl.so.2
+2026-12-05T16:46:58Z step: clone: git clone --branch master --depth 1 https://github.com/NVIDIA/nccl-tests.git /workspace/nccl-tests-build/nccl-tests (budget left 599 s)
+Cloning into '/workspace/nccl-tests-build/nccl-tests'...
+2026-12-05T16:46:59Z step: clone: exit status 0, 1 s
+2026-12-05T16:46:59Z step: source_commit: git -C /workspace/nccl-tests-build/nccl-tests rev-parse HEAD (budget left 598 s)
+2026-12-05T16:46:59Z step: source_commit: exit status 0, 0 s
+2026-12-05T16:46:59Z step: build: make --directory /workspace/nccl-tests-build/nccl-tests --jobs 8 CUDA_HOME=/usr/local/cuda-13.2 NCCL_HOME=/workspace/nccl-tests-build/nccl-home (budget left 598 s)
+2026-12-05T16:50:26Z step: build: exit status 0, 207 s
+2026-12-05T16:50:29Z nvlink counters before default: exit status 0
+2026-12-05T16:50:29Z step: all_reduce_perf (default): env LD_LIBRARY_PATH=/workspace/nccl-tests-build/nccl-home/lib:/usr/local/nvidia/lib64:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda/lib64 NCCL_DEBUG=INFO NCCL_DEBUG_SUBSYS=INIT,GRAPH,ENV NCCL_DEBUG_FILE=results/2026-12-05-fv9k6ehq3s7ak1/setup/nccl_tests/default.nccl.log /workspace/nccl-tests-build/nccl-tests/build/all_reduce_perf -b 8 -e 1G -f 2 -g 4 (budget left 388 s)
+2026-12-05T16:50:37Z step: all_reduce_perf (default): exit status 0, 8 s
+2026-12-05T16:50:40Z nvlink counters after default: exit status 0
+2026-12-05T16:50:43Z nvlink counters before p2p_disabled: exit status 0
+2026-12-05T16:50:43Z step: all_reduce_perf (p2p_disabled): env LD_LIBRARY_PATH=/workspace/nccl-tests-build/nccl-home/lib:/usr/local/nvidia/lib64:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda/lib64 NCCL_DEBUG=INFO NCCL_DEBUG_SUBSYS=INIT,GRAPH,ENV NCCL_DEBUG_FILE=results/2026-12-05-fv9k6ehq3s7ak1/setup/nccl_tests/p2p_disabled.nccl.log NCCL_P2P_DISABLE=1 /workspace/nccl-tests-build/nccl-tests/build/all_reduce_perf -b 8 -e 1G -f 2 -g 4 (budget left 374 s)
+2026-12-05T16:50:50Z step: all_reduce_perf (p2p_disabled): exit status 0, 7 s
+2026-12-05T16:50:53Z nvlink counters after p2p_disabled: exit status 0
+2026-12-05T16:50:53Z result: done=yes reason=both runs ended with exit status 0 in 236 s 

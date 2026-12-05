@@ -1,0 +1,51 @@
+2026-12-05T16:46:40Z exit status 0 (nvidia-smi) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/nvidia_smi.txt
+2026-12-05T16:46:40Z exit status 0 (nvidia-smi -q -x) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/gpu_q.xml
+2026-12-05T16:46:40Z exit status 0 (nvidia-smi --help-query-gpu) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/help_query_gpu.txt
+2026-12-05T16:46:40Z exit status 0 (nvidia-smi --help-query-compute-apps) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/help_query_compute_apps.txt
+2026-12-05T16:46:40Z exit status 0 (nvidia-smi topo -h) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/help_topo.txt
+2026-12-05T16:46:40Z exit status 0 (nvidia-smi nvlink -h) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/help_nvlink.txt
+2026-12-05T16:46:41Z exit status 0 (nvidia-smi topo -m) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/topo_m.txt
+2026-12-05T16:46:41Z exit status 0 (nvidia-smi topo -p2p rwnap) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/topo_p2p.txt
+2026-12-05T16:46:41Z exit status 0 (nvidia-smi nvlink --status) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/nvlink_status.txt
+2026-12-05T16:46:41Z exit status 0 (nvidia-smi nvlink -c) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/nvlink_capabilities.txt
+2026-12-05T16:46:42Z exit status 0 (nvidia-smi nvlink -e) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/nvlink_errors.txt
+2026-12-05T16:46:42Z exit status 0 (nvidia-smi nvlink -gt d) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/nvlink_throughput.txt
+2026-12-05T16:46:42Z exit status 0 (nvidia-smi --query-gpu=index,uuid,pci.bus_id,name,power.limit,enforced.power.limit,power.default_limit,power.min_limit,power.max_limit,memory.total --format=csv) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/gpu_limits.csv
+2026-12-05T16:46:42Z exit status 0 (nvidia-smi --query-compute-apps=pid,gpu_uuid,used_memory --format=csv) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/compute_apps.csv
+2026-12-05T16:46:42Z exit status 0 (df --block-size=1 /dev/shm) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/shm_df.txt
+2026-12-05T16:46:42Z exit status 0 (ls -la /dev/shm) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/shm_ls.txt
+2026-12-05T16:46:42Z exit status 0 (grep ^Cap /proc/self/status) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/caps.txt
+2026-12-05T16:46:42Z exit status 2 (grep -H . /sys/fs/cgroup/memory.max /sys/fs/cgroup/cpu.max) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/cgroup.txt
+2026-12-05T16:46:42Z exit status 0 (nproc) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/nproc.txt
+2026-12-05T16:46:42Z exit status 1 (bash -o pipefail -c dmesg | tail -n 20) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/dmesg_tail.txt
+2026-12-05T16:46:42Z exit status 0 (df -h /workspace) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/volume_df.txt
+2026-12-05T16:46:42Z exit status 0 (bash -c for tool; do
+  printf "%s: %s\n" "$tool" "$(command -v "$tool" || echo "not on PATH")"
+done _ nvcc nsys gcc g++ make git pidstat py-spy ps pgrep curl rsync tmux uv nvidia-smi dcgmi nv-hostengine) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/tools.txt
+2026-12-05T16:46:42Z exit status 0 (nvcc --version) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/nvcc_version.txt
+2026-12-05T16:46:44Z exit status 0 (find /usr/local/lib/python3.14/dist-packages /usr/include /usr/local -name nccl.h) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/nccl_h.txt
+2026-12-05T16:46:45Z exit status 0 (find /usr/local/lib/python3.14/dist-packages /usr/lib /usr/local -name libnccl.so*) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/libnccl.txt
+2026-12-05T16:46:45Z exit status 0 (python3 --version) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/python3_version.txt
+2026-12-05T16:46:45Z exit status 0 (uv pip freeze --python /usr/bin/python3) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/pip_freeze.txt
+2026-12-05T16:46:48Z exit status 0 (/usr/bin/python3 -I -c 
+import importlib.metadata as metadata, sys, torch
+print("python", sys.version.replace("\n", " "))
+for name in ("vllm", "flashinfer-python", "nvidia-nccl-cu13", "nvidia-ml-py", "triton",
+             "setproctitle"):
+    try:
+        print(f"{name}=={metadata.version(name)}")
+    except metadata.PackageNotFoundError:
+        print(f"{name}: not installed")
+print("torch.__version__", torch.__version__)
+print("torch.version.cuda", torch.version.cuda)
+print("torch.cuda.nccl.version()", torch.cuda.nccl.version())
+count = torch.cuda.device_count()
+print("torch.cuda.device_count()", count)
+for a in range(count):
+    for b in range(count):
+        if a != b:
+            peer = torch.cuda.can_device_access_peer(a, b)
+            print(f"torch.cuda.can_device_access_peer({a}, {b})", peer)
+) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/python_facts.txt
+2026-12-05T16:46:57Z exit status 0 (vllm_image_facts) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/vllm_image.txt
+2026-12-05T16:46:57Z exit status 0 (dcgmi --version) -> results/2026-12-05-fv9k6ehq3s7ak1/setup/dcgm_version.txt

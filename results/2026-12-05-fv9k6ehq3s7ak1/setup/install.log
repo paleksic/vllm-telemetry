@@ -1,0 +1,9 @@
+0.1.dev26393+gf247de72b
+Hint: A new version of huggingface_hub (2.6.0) is available! You are using version 2.5.0.
+To update, run: hf update
+Hint: The `hf-cli` skill is not installed. Run `hf skills add -g` to teach your AI agents how to use the `hf` CLI.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+path=/workspace/hf-cache/hub/models--Qwen--Qwen4-35B-A3B-FP8/snapshots/4d35041fcd017a5608bd83bb65388757919d029c
+path=/workspace/hf-cache/hub/datasets--HuggingFaceH4--ultrachat_200k/snapshots/8049631c405ae6576f93f445c6b8166f76f5505a/data/test_sft-00000-of-00001-f7dfac4afe5b93f4.parquet
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+path=/workspace/hf-cache/hub/datasets--ise-uiuc--Magicoder-OSS-Instruct-75K/snapshots/5f839b1f368a76b161028bb9edff055db34022b2/data-oss_instruct-decontaminated.jsonl
