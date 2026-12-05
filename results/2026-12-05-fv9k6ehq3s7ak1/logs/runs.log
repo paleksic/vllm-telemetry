@@ -70,3 +70,8 @@
 2026-12-05T18:56:58Z d-dp4-kv load done
 2026-12-05T18:57:33Z d-dp4-kv server stopped
 2026-12-05T18:57:35Z d-dp4-kv VALID
+2026-12-05T18:57:59Z e-eplb-kv start: config e-eplb-kv.toml
+2026-12-05T19:00:02Z e-eplb-kv server healthy after 97 s, pid 98364, num_gpu_blocks 9632
+2026-12-05T19:04:48Z e-eplb-kv load done
+2026-12-05T19:05:23Z e-eplb-kv server stopped
+2026-12-05T19:05:25Z e-eplb-kv VALID
