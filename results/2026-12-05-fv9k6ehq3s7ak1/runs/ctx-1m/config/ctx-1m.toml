@@ -1,0 +1,39 @@
+# TP4, long context: 1048320 prompt tokens, 1 client
+name = "ctx-1m"
+
+[server]
+port = 8000
+health_timeout_s = 1800
+env = [
+    "VLLM_USE_RUST_FRONTEND=0",
+    "VLLM_ENGINE_READY_TIMEOUT_S=1800",
+]
+flags = [
+    "--trust-remote-code",
+    "--language-model-only",
+    "--kv-cache-dtype", "fp8",
+    "--attention-config.indexer_kv_dtype", "fp8",
+    "--no-enable-prefix-caching",
+    "--max-model-len", "1048576",
+    "--disable-flashinfer-autotune",
+    "--compilation-config", '{"max_cudagraph_capture_size":512}',
+    "--api-server-count", "4",
+    "--tensor-parallel-size", "4",
+    "--max-num-seqs", "512",
+    "--max-num-batched-tokens", "8192",
+]
+
+[load]
+prompt_set = "filler"
+levels = [1]
+per_client = 12
+warmup = 1
+idle_s = 10
+max_tokens = 256
+target_prompt_tokens = 1048320
+
+[measure]
+sources = ["host", "nvsmi", "dcgm", "nvlink"]
+interval_s = 1
+nccl_log = false
+profile = false

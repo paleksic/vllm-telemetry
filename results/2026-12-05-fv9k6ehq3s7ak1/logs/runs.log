@@ -80,3 +80,6 @@
 2026-12-05T19:10:24Z ctx-128k load done
 2026-12-05T19:10:59Z ctx-128k server stopped
 2026-12-05T19:10:59Z ctx-128k VALID
+2026-12-05T19:11:12Z ctx-1m start: config ctx-1m.toml
+2026-12-05T19:14:43Z ctx-1m server healthy after 185 s, pid 109609, num_gpu_blocks 9510
+2026-12-05T19:14:46Z ctx-1m error: RunError: load exited with 1; see logs/load.log

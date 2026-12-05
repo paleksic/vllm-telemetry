@@ -1,0 +1,9 @@
+# wall_anchor_unix: 1796497872.244051
+# wall_anchor_utc: 2026-12-05T19:11:12.244051+00:00
+# monotonic_anchor: 1606924.619798
+# base_url: http://127.0.0.1:8000
+# model: Qwen/Qwen4-35B-A3B-FP8
+# target_prompt_tokens: 1048320
+step,purpose,request_id,filler_words,t_send,t_end,prompt_tokens,completion_tokens,finish_reason,http_status,error
+0,search,REQ-900000,0,1607136.496110,1607136.551181,31,1,length,200,
+1,search,REQ-900001,1048289,1607136.608923,1607136.908109,,,,400,"HTTP 400: {""error"":{""message"":""This model's maximum context length is 1048576 tokens. However, your prompt contains 1153148 input tokens, which exceeds this limit even without any output tokens. Please reduce the length of the input prompt. (parameter=input_tokens, value=1153148)"",""type"":""BadRequestError"",""pa"
