@@ -1,0 +1,10 @@
+# wall_anchor_unix: 1796499992.379201
+# wall_anchor_utc: 2026-12-05T19:46:32.379201+00:00
+# monotonic_anchor: 1609044.754947
+# base_url: http://127.0.0.1:8000
+# model: Qwen/Qwen4-35B-A3B-FP8
+# target_prompt_tokens: 256
+step,purpose,request_id,filler_words,t_send,t_end,prompt_tokens,completion_tokens,finish_reason,http_status,error
+0,row_check,REQ-900000,,1609361.097182,1609361.154544,256,1,length,200,
+1,row_check,REQ-900001,,1609361.154885,1609361.199301,256,1,length,200,
+2,row_check,REQ-900002,,1609361.199502,1609361.244094,256,1,length,200,

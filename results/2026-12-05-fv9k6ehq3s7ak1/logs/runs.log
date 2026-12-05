@@ -94,3 +94,7 @@
 2026-12-05T19:46:07Z a-tp4-kv2048 server stopped
 2026-12-05T19:46:09Z a-tp4-kv2048 VALID
 2026-12-05T19:46:32Z d-dp4-preempt start: config d-dp4-preempt.toml
+2026-12-05T19:50:05Z d-dp4-preempt server healthy after 187 s, pid 133217, num_gpu_blocks 9660
+2026-12-05T19:58:52Z d-dp4-preempt load done
+2026-12-05T19:59:28Z d-dp4-preempt server stopped
+2026-12-05T19:59:32Z d-dp4-preempt VALID
