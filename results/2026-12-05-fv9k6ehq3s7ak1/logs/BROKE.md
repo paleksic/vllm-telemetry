@@ -23,3 +23,5 @@ Error: "calibration request REQ-900001 failed: HTTP 400 ... This model's maximum
 Cause: calibrate() in bench/run/load.py first adds one filler word per missing token (31 tokens at 0 words, so 1048289 words); that made 1153148 tokens.
 Versions: vllm 0.1.dev26393+gf247de72b, repo at 516cae9.
 Fix: no code change. Rerun with a target whose first guess stays under the limit (ctx-950k, target_prompt_tokens 950000).
+
+Note added later: ctx-950k was prepared but not run; its place in the queue went to d-dp4-preempt.

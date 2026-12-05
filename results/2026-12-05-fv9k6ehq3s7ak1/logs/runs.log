@@ -93,3 +93,4 @@
 2026-12-05T19:45:31Z a-tp4-kv2048 load done
 2026-12-05T19:46:07Z a-tp4-kv2048 server stopped
 2026-12-05T19:46:09Z a-tp4-kv2048 VALID
+2026-12-05T19:46:32Z d-dp4-preempt start: config d-dp4-preempt.toml
