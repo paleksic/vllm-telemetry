@@ -1,0 +1,8 @@
+# wall_anchor_unix: 1796495593.789620
+# wall_anchor_utc: 2026-12-05T18:33:13.789620+00:00
+# monotonic_anchor: 1604646.165366
+# base_url: http://127.0.0.1:8000
+# model: Qwen/Qwen4-35B-A3B-FP8
+level,process,pid,workers,first_worker,last_worker,t_ready,t_go,t_go_seen,go_offset_ms,exitcode
+64,0,85186,32,0,31,1604996.726701,1604996.799833,1604996.799895,0.061,0
+64,1,85187,32,32,63,1604996.799716,1604996.799833,1604996.799898,0.064,0

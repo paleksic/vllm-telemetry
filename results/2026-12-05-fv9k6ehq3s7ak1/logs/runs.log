@@ -53,3 +53,9 @@
 2026-12-05T18:32:12Z e-eplb load done
 2026-12-05T18:32:47Z e-eplb server stopped
 2026-12-05T18:32:49Z e-eplb VALID
+2026-12-05T18:33:13Z a-tp4-256-r2 start: config a-tp4-256-r2.toml
+2026-12-05T18:36:21Z a-tp4-256-r2 server healthy after 161 s, pid 80699, num_gpu_blocks 9659
+2026-12-05T18:38:59Z a-tp4-256-r2 load done
+2026-12-05T18:39:46Z a-tp4-256-r2 profile captured
+2026-12-05T18:40:21Z a-tp4-256-r2 server stopped
+2026-12-05T18:40:21Z a-tp4-256-r2 VALID
