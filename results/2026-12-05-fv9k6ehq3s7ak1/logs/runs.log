@@ -83,3 +83,8 @@
 2026-12-05T19:11:12Z ctx-1m start: config ctx-1m.toml
 2026-12-05T19:14:43Z ctx-1m server healthy after 185 s, pid 109609, num_gpu_blocks 9510
 2026-12-05T19:14:46Z ctx-1m error: RunError: load exited with 1; see logs/load.log
+2026-12-05T19:15:31Z d-dp4-kv2048 start: config d-dp4-kv2048.toml
+2026-12-05T19:19:17Z d-dp4-kv2048 server healthy after 199 s, pid 113437, num_gpu_blocks 9660
+2026-12-05T19:27:57Z d-dp4-kv2048 load done
+2026-12-05T19:28:32Z d-dp4-kv2048 server stopped
+2026-12-05T19:28:36Z d-dp4-kv2048 VALID

@@ -1,0 +1,22 @@
+#Entity         140               153          
+ID              C                  C           
+GPU 0           45                50           
+GPU 1           37                58           
+GPU 2           37                57           
+GPU 3           44                48           
+GPU 0           45                50           
+GPU 1           37                58           
+GPU 2           37                57           
+GPU 3           44                48           
+GPU 0           45                50           
+GPU 1           37                58           
+GPU 2           38                57           
+GPU 3           44                48           
+GPU 0           45                50           
+GPU 1           37                58           
+GPU 2           37                57           
+GPU 3           44                48           
+GPU 0           45                50           
+GPU 1           36                58           
+GPU 2           37                57           
+GPU 3           45                48           
