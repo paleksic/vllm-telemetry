@@ -98,3 +98,8 @@
 2026-12-05T19:58:52Z d-dp4-preempt load done
 2026-12-05T19:59:28Z d-dp4-preempt server stopped
 2026-12-05T19:59:32Z d-dp4-preempt VALID
+2026-12-05T19:59:50Z a-tp4-256-mtp start: config a-tp4-256-mtp.toml
+2026-12-05T20:03:36Z a-tp4-256-mtp server healthy after 199 s, pid 143071, num_gpu_blocks 8615
+2026-12-05T20:07:02Z a-tp4-256-mtp load done
+2026-12-05T20:07:37Z a-tp4-256-mtp server stopped
+2026-12-05T20:07:38Z a-tp4-256-mtp VALID
