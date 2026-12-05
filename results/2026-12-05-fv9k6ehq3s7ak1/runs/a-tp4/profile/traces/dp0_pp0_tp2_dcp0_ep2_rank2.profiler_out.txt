@@ -1,0 +1,107 @@
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                 execute_context_0(0)_generation_64(64)         0.00%       0.000us         0.00%       0.000us       0.000us        3.345s       113.80%        3.345s       5.818ms           575  
+                   execute_context_0(0)_generation_2(2)         0.00%       0.000us         0.00%       0.000us       0.000us     960.327ms        32.67%     960.327ms       3.149ms           305  
+                                       fused_moe_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     437.470ms        14.88%     437.470ms      27.342us         16000  
+                                     record_param_comms         0.14%       2.898ms         0.33%       6.939ms      10.708us     342.852ms        11.66%     342.852ms     529.093us           648  
+void (anonymous namespace)::multimem_all_reduce_kern...         0.00%       0.000us         0.00%       0.000us       0.000us     342.852ms        11.66%     342.852ms     529.093us           648  
+                               _C_custom_ar::all_reduce         0.09%       1.837ms         0.27%       5.777ms      23.772us     298.240ms        10.15%     298.240ms       1.227ms           243  
+void vllm::cross_device_reduce_2stage<__nv_bfloat16,...         0.00%       0.000us         0.00%       0.000us       0.000us     297.801ms        10.13%     297.801ms       1.226ms           243  
+               execute_context_16(8191)_generation_1(1)         0.00%       0.000us         0.00%       0.000us       0.000us     244.754ms         8.33%     244.754ms      61.188ms             4  
+               execute_context_1(512)_generation_32(32)         0.00%       0.000us         0.00%       0.000us       0.000us     229.223ms         7.80%     229.223ms      57.306ms             4  
+                                _hc_combine_norm_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     177.970ms         6.05%     177.970ms      11.264us         15800  
+                                               aten::mm         4.57%      96.994ms         6.22%     131.870ms      32.385us     152.616ms         5.19%     152.616ms      37.479us          4072  
+             execute_context_16(7729)_generation_48(48)         0.00%       0.000us         0.00%       0.000us       0.000us     130.868ms         4.45%     130.868ms      65.434ms             2  
+             execute_context_17(8160)_generation_32(32)         0.00%       0.000us         0.00%       0.000us       0.000us     128.800ms         4.38%     128.800ms      64.400ms             2  
+             execute_context_17(8176)_generation_16(16)         0.00%       0.000us         0.00%       0.000us       0.000us     127.653ms         4.34%     127.653ms      63.826ms             2  
+             execute_context_17(8145)_generation_47(47)         0.00%       0.000us         0.00%       0.000us       0.000us     127.467ms         4.34%     127.467ms      63.733ms             2  
+             execute_context_16(8160)_generation_32(32)         0.00%       0.000us         0.00%       0.000us       0.000us     123.968ms         4.22%     123.968ms      61.984ms             2  
+             execute_context_16(7681)_generation_16(16)         0.00%       0.000us         0.00%       0.000us       0.000us     122.742ms         4.18%     122.742ms      61.371ms             2  
+                 execute_context_1(512)_generation_2(2)         0.00%       0.000us         0.00%       0.000us       0.000us     118.326ms         4.03%     118.326ms      59.163ms             2  
+                 execute_context_0(0)_generation_63(63)         0.00%       0.000us         0.00%       0.000us       0.000us     116.302ms         3.96%     116.302ms       5.815ms            20  
+                               vllm::moe_forward_shared        12.32%     261.255ms        19.43%     412.017ms     936.402us     107.443ms         3.66%     229.256ms     521.035us           440  
+void flashinfer::trtllm_mnnvl_allreduce::oneshotAllr...         0.00%       0.000us         0.00%       0.000us       0.000us     100.861ms         3.43%     100.861ms       6.659us         15147  
+void at::native::elementwise_kernel<128, 4, at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us      95.858ms         3.26%      95.858ms      11.690us          8200  
+                          _hc_up_gate_mix_triton_kernel         0.00%       0.000us         0.00%       0.000us       0.000us      90.374ms         3.07%      90.374ms      92.977us           972  
+fused_recurrent_gated_delta_rule_packed_decode_kerne...         0.00%       0.000us         0.00%       0.000us       0.000us      78.499ms         2.67%      78.499ms      13.993us          5610  
+void per_token_group_quant_8bit_register_kernel<c10:...         0.00%       0.000us         0.00%       0.000us       0.000us      60.682ms         2.06%      60.682ms       3.793us         16000  
+                 nvjet_sm90_tst_64x8_64x16_2x4_h_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      57.184ms         1.95%      57.184ms       5.764us          9920  
+         nvjet_sm90_tst_16x64_64x16_4x1_v_bz_splitK_TNN         0.00%       0.000us         0.00%       0.000us       0.000us      55.706ms         1.90%      55.706ms       5.852us          9520  
+                 execute_context_0(0)_generation_48(48)         0.00%       0.000us         0.00%       0.000us       0.000us      55.013ms         1.87%      55.013ms       5.501ms            10  
+                   execute_context_0(0)_generation_1(1)         0.00%       0.000us         0.00%       0.000us       0.000us      54.623ms         1.86%      54.623ms       3.642ms            15  
+                execute_context_1(79)_generation_63(63)         0.00%       0.000us         0.00%       0.000us       0.000us      52.702ms         1.79%      52.702ms       1.198ms            44  
+ncclDevKernel_AllReduce_u8_RING(ncclDevKernelArgsSto...         0.00%       0.000us         0.00%       0.000us       0.000us      50.123ms         1.71%      50.123ms     250.617us           200  
+void flashinfer::trtllm_mnnvl_allreduce::twoshotAllr...         0.00%       0.000us         0.00%       0.000us       0.000us      49.822ms         1.69%      49.822ms     307.546us           162  
+void vllm::moe::moe_sum_vec_kernel<c10::BFloat16, in...         0.00%       0.000us         0.00%       0.000us       0.000us      48.648ms         1.66%      48.648ms       6.081us          8000  
+void vllm::act_and_mul_kernel<c10::BFloat16, __nv_bf...         0.00%       0.000us         0.00%       0.000us       0.000us      48.615ms         1.65%      48.615ms       3.038us         16000  
+                                            aten::copy_         1.54%      32.738ms         4.12%      87.384ms       9.395us      48.132ms         1.64%      48.177ms       5.180us          9301  
+                    _qsa_sparse_paged_gqa_splitk_kernel         0.00%       0.000us         0.00%       0.000us       0.000us      47.116ms         1.60%      47.116ms      22.225us          2120  
+void at::native::vectorized_elementwise_kernel<8, at...         0.00%       0.000us         0.00%       0.000us       0.000us      43.656ms         1.49%      43.656ms       5.457us          8000  
+                nvjet_sm90_tst_64x64_64x13_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      43.406ms         1.48%      43.406ms       4.503us          9639  
+                nvjet_sm90_tst_40x64_64x16_4x1_v_bz_TNN         0.00%       0.000us         0.00%       0.000us       0.000us      40.724ms         1.39%      40.724ms       8.555us          4760  
+                 nvjet_sm90_tst_64x8_64x16_4x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      40.366ms         1.37%      40.366ms       5.123us          7880  
+         nvjet_sm90_tst_256x128_64x4_1x2_h_bz_coopA_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      38.590ms         1.31%      38.590ms      58.470us           660  
+                 nvjet_sm90_tst_64x8_64x16_1x1_h_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      38.517ms         1.31%      38.517ms       5.631us          6840  
+               nvjet_sm90_tst_144x128_64x6_1x2_h_bz_TNN         0.00%       0.000us         0.00%       0.000us       0.000us      38.476ms         1.31%      38.476ms      60.119us           640  
+                                        _moe_C::moe_sum         0.12%       2.557ms         0.22%       4.765ms      10.830us      33.297ms         1.13%      33.297ms      75.674us           440  
+                          vllm::qwen_gdn_attention_core         8.50%     180.269ms        12.47%     264.442ms     801.341us      33.064ms         1.12%      37.248ms     112.873us           330  
+                 execute_context_0(0)_generation_17(17)         0.00%       0.000us         0.00%       0.000us       0.000us      32.979ms         1.12%      32.979ms       6.596ms             5  
+void at::native::elementwise_kernel<128, 4, at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us      31.615ms         1.08%      31.615ms       4.157us          7606  
+                 execute_context_0(0)_generation_18(18)         0.00%       0.000us         0.00%       0.000us       0.000us      30.417ms         1.03%      30.417ms       6.083ms             5  
+                         Memcpy DtoD (Device -> Device)         0.00%       0.000us         0.00%       0.000us       0.000us      30.415ms         1.03%      30.415ms       8.857us          3434  
+                 execute_context_1(512)_generation_0(0)         0.00%       0.000us         0.00%       0.000us       0.000us      29.420ms         1.00%      29.420ms      14.710ms             2  
+void vllm::moe::moe_align_block_size_kernel<int>(int...         0.00%       0.000us         0.00%       0.000us       0.000us      28.883ms         0.98%      28.883ms       5.309us          5440  
+                 nvjet_sm90_tst_8x64_64x16_4x1_v_bz_TNN         0.00%       0.000us         0.00%       0.000us       0.000us      27.436ms         0.93%      27.436ms       5.236us          5240  
+void vllm::moe::topkGating<8, 256, 4, 16, 32, int, _...         0.00%       0.000us         0.00%       0.000us       0.000us      27.108ms         0.92%      27.108ms       3.389us          8000  
+                nvjet_sm90_tst_64x32_64x16_4x2_h_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      25.276ms         0.86%      25.276ms       5.310us          4760  
+                 nvjet_sm90_tst_8x64_64x16_2x1_v_bz_TNN         0.00%       0.000us         0.00%       0.000us       0.000us      22.710ms         0.77%      22.710ms       6.154us          3690  
+                                        _hc_silu_kernel         0.00%       0.000us         0.00%       0.000us       0.000us      21.025ms         0.72%      21.025ms       1.954us         10760  
+void at::native::vectorized_elementwise_kernel<8, at...         0.00%       0.000us         0.00%       0.000us       0.000us      20.946ms         0.71%      20.946ms       2.618us          8000  
+kernel_cutlass_kernel_vllmmodelsqwen4_expnvidiaopscu...         0.00%       0.000us         0.00%       0.000us       0.000us      20.395ms         0.69%      20.395ms       4.179us          4880  
+                nvjet_sm90_tst_24x64_64x16_4x1_v_bz_TNN         0.00%       0.000us         0.00%       0.000us       0.000us      20.188ms         0.69%      20.188ms       4.241us          4760  
+                                    _hc_gate_mix_kernel         0.00%       0.000us         0.00%       0.000us       0.000us      18.587ms         0.63%      18.587ms       1.851us         10044  
+void vllm::moe::count_and_sort_expert_tokens_kernel<...         0.00%       0.000us         0.00%       0.000us       0.000us      18.523ms         0.63%      18.523ms       3.405us          5440  
+kernel_cutlass_kernel_vllmmodelsqwen4_expnvidiaopscu...         0.00%       0.000us         0.00%       0.000us       0.000us      17.902ms         0.61%      17.902ms       3.453us          5184  
+                                       vllm::all_gather         0.70%      14.899ms         1.26%      26.642ms     133.212us      17.116ms         0.58%      22.677ms     113.386us           200  
+ncclDevKernel_AllGather_RING(ncclDevKernelArgsStorag...         0.00%       0.000us         0.00%       0.000us       0.000us      17.116ms         0.58%      17.116ms      85.582us           200  
+void cublasLt::splitKreduce_kernel<32, 16, int, floa...         0.00%       0.000us         0.00%       0.000us       0.000us      16.923ms         0.58%      16.923ms       1.728us          9792  
+                                       _C::silu_and_mul         0.30%       6.318ms         0.55%      11.627ms      13.213us      16.051ms         0.55%      16.051ms      18.240us           880  
+                                              aten::mul         0.17%       3.503ms         0.25%       5.318ms      11.791us      15.256ms         0.52%      15.256ms      33.826us           451  
+                           _moe_C::moe_align_block_size         0.26%       5.504ms         0.69%      14.563ms      33.099us      14.837ms         0.50%      14.837ms      33.721us           440  
+                                  layer_norm_fwd_kernel         0.00%       0.000us         0.00%       0.000us       0.000us      14.551ms         0.50%      14.551ms       2.425us          6000  
+                          _C::per_token_group_fp8_quant         0.19%       4.083ms         0.43%       9.103ms      10.345us      14.477ms         0.49%      14.477ms      16.451us           880  
+                           _causal_conv1d_update_kernel         0.00%       0.000us         0.00%       0.000us       0.000us      13.579ms         0.46%      13.579ms       2.420us          5610  
+                          _qsa_mqa_paged_uniform_kernel         0.00%       0.000us         0.00%       0.000us       0.000us      12.597ms         0.43%      12.597ms       6.330us          1990  
+          nvjet_sm90_tst_512x64_64x2_2x1_v_bz_coopB_TNN         0.00%       0.000us         0.00%       0.000us       0.000us      11.357ms         0.39%      11.357ms      93.086us           122  
+                                    _qsa_prepare_kernel         0.00%       0.000us         0.00%       0.000us       0.000us      10.961ms         0.37%      10.961ms       5.481us          2000  
+         nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      10.929ms         0.37%      10.929ms     163.116us            67  
+                                              aten::add         0.30%       6.309ms         0.45%       9.471ms      14.799us      10.173ms         0.35%      10.173ms      15.896us           640  
+kernel_cutlass_kernel_flashinfergdn_kernelsdelta_rul...         0.00%       0.000us         0.00%       0.000us       0.000us       8.801ms         0.30%       8.801ms      36.670us           240  
+               nvjet_sm90_tst_128x128_64x6_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       8.780ms         0.30%       8.780ms      15.486us           567  
+                              _causal_conv1d_fwd_kernel         0.00%       0.000us         0.00%       0.000us       0.000us       8.687ms         0.30%       8.687ms      24.130us           360  
+               _lookup_ple_embedding_from_pinned_kernel         0.00%       0.000us         0.00%       0.000us       0.000us       8.664ms         0.29%       8.664ms      43.319us           200  
+                                       cuLaunchKernelEx         4.19%      88.808ms         4.28%      90.803ms       6.839us       8.120ms         0.28%       8.120ms       0.612us         13277  
+         nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN         0.00%       0.000us         0.00%       0.000us       0.000us       7.456ms         0.25%       7.456ms     124.269us            60  
+                nvjet_sm90_tst_32x64_64x16_4x2_h_bz_TNN         0.00%       0.000us         0.00%       0.000us       0.000us       5.963ms         0.20%       5.963ms      14.906us           400  
+                                _fused_post_conv_kernel         0.00%       0.000us         0.00%       0.000us       0.000us       5.683ms         0.19%       5.683ms      15.787us           360  
+void reduce_1Block_kernel<float, 128, 7, cublasGemvT...         0.00%       0.000us         0.00%       0.000us       0.000us       5.619ms         0.19%       5.619ms       2.195us          2560  
+         nvjet_sm90_tst_256x160_64x4_2x1_v_bz_coopA_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       5.600ms         0.19%       5.600ms      34.570us           162  
+                nvjet_sm90_tst_128x8_64x12_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       5.559ms         0.19%       5.559ms      84.233us            66  
+void dot_kernel<float, 128, 0, cublasDotParams<cubla...         0.00%       0.000us         0.00%       0.000us       0.000us       5.293ms         0.18%       5.293ms       2.068us          2560  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us       5.190ms         0.18%       5.190ms       1.519us          3417  
+          fused_sigmoid_gating_delta_rule_update_kernel         0.00%       0.000us         0.00%       0.000us       0.000us       4.833ms         0.16%       4.833ms      13.426us           360  
+                               _qsa_merge_splitk_kernel         0.00%       0.000us         0.00%       0.000us       0.000us       4.698ms         0.16%       4.698ms       2.303us          2040  
+                                       _ple_conv_kernel         0.00%       0.000us         0.00%       0.000us       0.000us       4.370ms         0.15%       4.370ms      20.615us           212  
+                               vllm::fla_rms_norm_gated         1.51%      32.022ms         2.17%      45.926ms     139.170us       4.348ms         0.15%      10.432ms      31.611us           330  
+                          _grouped_gemma_rmsnorm_kernel         0.00%       0.000us         0.00%       0.000us       0.000us       4.345ms         0.15%       4.345ms      10.863us           400  
+                 nvjet_sm90_tst_64x8_64x16_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       4.326ms         0.15%       4.326ms      18.025us           240  
+                                   _moe_C::topk_softmax         0.24%       5.049ms         0.46%       9.767ms      22.198us       4.201ms         0.14%       4.201ms       9.548us           440  
+                                  _gumbel_sample_kernel         0.00%       0.000us         0.00%       0.000us       0.000us       4.189ms         0.14%       4.189ms      20.945us           200  
+                nvjet_sm90_tst_16x64_64x16_1x2_h_bz_TNN         0.00%       0.000us         0.00%       0.000us       0.000us       3.484ms         0.12%       3.484ms      14.518us           240  
+                                    _C::persistent_topk         0.05%     979.541us         0.10%       2.031ms      15.621us       3.107ms         0.11%       3.107ms      23.897us           130  
+void vllm::filtered_topk::FilteredTopKUnifiedKernel<...         0.00%       0.000us         0.00%       0.000us       0.000us       3.107ms         0.11%       3.107ms      23.897us           130  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 2.120s
+Self CUDA time total: 2.939s
+

@@ -14,3 +14,9 @@
 2026-12-05T17:31:47Z c-dp4-ep-filler load done
 2026-12-05T17:32:32Z c-dp4-ep-filler server stopped
 2026-12-05T17:32:34Z c-dp4-ep-filler VALID
+2026-12-05T17:32:50Z a-tp4 start: config a-tp4.toml
+2026-12-05T17:36:21Z a-tp4 server healthy after 185 s, pid 37574, num_gpu_blocks 9659
+2026-12-05T17:44:40Z a-tp4 load done
+2026-12-05T17:45:29Z a-tp4 profile captured
+2026-12-05T17:46:04Z a-tp4 server stopped
+2026-12-05T17:46:04Z a-tp4 VALID
