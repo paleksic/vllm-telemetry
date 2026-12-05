@@ -1,0 +1,2 @@
+level,t_last_dispatch,ttft_p50_ms,ttft_p95_ms,tpot_p50_ms,tpot_p95_ms,tpot_p95_ms_all,agg_tok_s,load_phase_s,kv_cache_usage_perc_peak,num_requests_waiting_peak,num_requests_running_peak,num_preemptions_delta
+2048,1608885.743553,76651.675,78873.290,80.661,129.093,83.148,14678.044,587.734,1.0000,1896,1265,398

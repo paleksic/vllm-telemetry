@@ -88,3 +88,8 @@
 2026-12-05T19:27:57Z d-dp4-kv2048 load done
 2026-12-05T19:28:32Z d-dp4-kv2048 server stopped
 2026-12-05T19:28:36Z d-dp4-kv2048 VALID
+2026-12-05T19:29:05Z a-tp4-kv2048 start: config a-tp4-kv2048.toml
+2026-12-05T19:32:19Z a-tp4-kv2048 server healthy after 167 s, pid 123251, num_gpu_blocks 8422
+2026-12-05T19:45:31Z a-tp4-kv2048 load done
+2026-12-05T19:46:07Z a-tp4-kv2048 server stopped
+2026-12-05T19:46:09Z a-tp4-kv2048 VALID
