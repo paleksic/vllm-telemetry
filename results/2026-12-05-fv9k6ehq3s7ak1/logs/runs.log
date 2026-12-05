@@ -36,3 +36,9 @@
 2026-12-05T18:12:05Z routing-filler server stopped
 2026-12-05T18:12:05Z routing-filler routing.csv: 2002 rows, 2002 with no error and shape_ok 1; every level complete
 2026-12-05T18:12:05Z routing-filler ROUTING OK
+2026-12-05T18:13:28Z routing-ultrachat start: config routing-ultrachat.toml
+2026-12-05T18:14:37Z routing-ultrachat server healthy after 69 s, pid 63907, num_gpu_blocks 9702
+2026-12-05T18:17:09Z routing-ultrachat load done
+2026-12-05T18:17:44Z routing-ultrachat server stopped
+2026-12-05T18:17:44Z routing-ultrachat routing.csv: 2002 rows, 2002 with no error and shape_ok 1; every level complete
+2026-12-05T18:17:44Z routing-ultrachat ROUTING OK
