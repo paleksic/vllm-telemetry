@@ -166,3 +166,26 @@ Versions: vllm 0.1.dev26393+gf247de72b, repo at 516cae9.
 Fix: no code change. Rerun with a target whose first guess stays under the limit (ctx-950k, target_prompt_tokens 950000).
 
 Note added later: ctx-950k was prepared but not run; its place in the queue went to d-dp4-preempt.
+
+## Addendum: runs finished after the report above
+
+| run | result | commit | clients | in/out | TTFT p50 / p95 ms | TPOT p50 ms | output tok/s | kv peak | preemptions |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| d-dp4-preempt | VALID | 5fedef0 | 2048 | 256/1792 | 1968 / 71119 | 41.7 | 38115 | 0.9992 | 0 |
+| a-tp4-256-mtp | VALID | 4f7907f | 256 | 512/256 | 292 / 311 | 30.1 | 8193 | 0.2972 | 0 |
+
+MTP (`--speculative-config {"method":"mtp","num_speculative_tokens":1}`, TP4, 256 clients) against `a-tp4` and `a-tp4-256-r2` at 256 clients (13369 and 13430 tok/s, TPOT p50 17.6 and 17.8 ms): lower throughput and higher TPOT here, measured once; the cause was not studied. Draft tokens 584874, accepted 461923 (79.0%), from the first to the last sample of metrics/metrics.csv.
+
+### KV blocks per running request (kv_cache_usage_perc x num_gpu_blocks / running, median of samples)
+
+| run | attention block (server.log) | prompt + output | blocks per running request | preemptions |
+| --- | --- | --- | --- | --- |
+| d-dp4 | 2112 | 512+256 | 24.01 | 0 |
+| d-dp4-kv2048 | 2112 | 1024+1024 | 24.01 | 0 |
+| d-dp4-preempt | 2112 | 256+1792 | 24.01 | 0 |
+| a-tp4 | 1088 | 512+256 | 6.00 | 0 |
+| a-tp4-kv2048 | 1088 | 1024+1024 | 7.00 | 398 |
+
+Reading (inferred from these numbers, not isolated by a test): with an attention block of 2112 tokens a request of at most 2048 tokens gets all its blocks when admitted and never needs another, so the DP4 runs had nothing to preempt for; with 1088 a 1024+1024 request needs one more block during generation. A DP4 run whose requests cross 2112 tokens (a larger --max-model-len) would test this. d-dp4-preempt was meant to force preemption and did not.
+
+ctx-950k was not run.
