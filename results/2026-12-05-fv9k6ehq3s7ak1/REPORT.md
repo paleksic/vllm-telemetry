@@ -189,3 +189,7 @@ MTP (`--speculative-config {"method":"mtp","num_speculative_tokens":1}`, TP4, 25
 Reading (inferred from these numbers, not isolated by a test): with an attention block of 2112 tokens a request of at most 2048 tokens gets all its blocks when admitted and never needs another, so the DP4 runs had nothing to preempt for; with 1088 a 1024+1024 request needs one more block during generation. A DP4 run whose requests cross 2112 tokens (a larger --max-model-len) would test this. d-dp4-preempt was meant to force preemption and did not.
 
 ctx-950k was not run.
+
+## d-dp4-preempt2 (stopped on purpose, not VALID, no summary)
+
+DP4, --max-model-len 4096, filler 1024 in / 2048 out, 2048 clients, 512 seqs per rank. Stopped by SIGTERM at 20:16:40 UTC because of pod credit. From `runs/d-dp4-preempt2/metrics/metrics.csv`: vllm:num_preemptions_total reached 232 (sum of 4 engines) at the last sample 20:16:39 UTC, first above zero at 20:16:00 UTC; kv_cache_usage_perc peak 1.0000. So DP4 does preempt when requests can grow past one attention block, which fits the reading above; it is not a controlled one-variable comparison (prompt set, output length and max-model-len all changed).
