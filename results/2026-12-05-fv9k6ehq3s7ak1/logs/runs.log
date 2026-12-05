@@ -4,3 +4,8 @@
 2026-12-05T17:13:15Z c-dp4-ep profile captured
 2026-12-05T17:13:49Z c-dp4-ep server stopped
 2026-12-05T17:13:49Z c-dp4-ep VALID
+2026-12-05T17:14:51Z b-tp4-ep start: config b-tp4-ep.toml
+2026-12-05T17:17:47Z b-tp4-ep server healthy after 149 s, pid 25193, num_gpu_blocks 9716
+2026-12-05T17:26:09Z b-tp4-ep load done
+2026-12-05T17:26:44Z b-tp4-ep server stopped
+2026-12-05T17:26:45Z b-tp4-ep VALID
