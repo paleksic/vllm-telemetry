@@ -1,0 +1,42 @@
+# TP4 + EP, routed experts of magicoder prompts
+name = "routing-magicoder"
+
+[server]
+port = 8000
+health_timeout_s = 1800
+env = [
+    "VLLM_USE_RUST_FRONTEND=0",
+    "VLLM_ENGINE_READY_TIMEOUT_S=1800",
+]
+flags = [
+    "--trust-remote-code",
+    "--language-model-only",
+    "--kv-cache-dtype", "fp8",
+    "--attention-config.indexer_kv_dtype", "fp8",
+    "--enable-prefix-caching",
+    "--enable-return-routed-experts",
+    "--max-model-len", "2048",
+    "--disable-flashinfer-autotune",
+    "--compilation-config", '{"max_cudagraph_capture_size":512}',
+    "--api-server-count", "4",
+    "--tensor-parallel-size", "4",
+    "--enable-expert-parallel",
+    "--max-num-seqs", "512",
+    "--max-num-batched-tokens", "8192",
+]
+
+[load]
+mode = "routing"
+prompt_set = "magicoder"
+levels = [50]
+per_client = 40
+warmup = 2
+idle_s = 10
+max_tokens = 256
+target_prompt_tokens = 512
+
+[measure]
+sources = ["host"]
+interval_s = 1
+nccl_log = false
+profile = false
