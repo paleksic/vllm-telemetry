@@ -125,8 +125,10 @@ def note_text(flags: Sequence[Mapping[str, str]]) -> str:
 
 def schedule_text(flags: Sequence[Mapping[str, str]]) -> str:
     """E.g. "Data-parallel servers schedule up to 256 requests and 2,048 tokens per step on
-    each GPU; tensor-parallel servers up to 512 and 8,192." vLLM applies --max-num-seqs per
-    data-parallel rank (docs/serving/data_parallel_deployment.md at f31448d)."""
+    each GPU; tensor-parallel servers up to 512 and 8,192." In vLLM f31448d every data-parallel
+    rank is its own engine process with the one config (v1/engine/utils.py:281-313), and each
+    engine builds its own Scheduler (v1/engine/core.py:194-215), which takes both limits from
+    that config (v1/core/sched/scheduler.py:148, 156-160); with tp=1 a rank is one GPU."""
     limits: dict[str, set[tuple[str, str]]] = {}
     for f in flags:
         limits.setdefault(server_kind(f), set()).add(
