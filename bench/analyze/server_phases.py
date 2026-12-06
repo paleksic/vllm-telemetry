@@ -15,8 +15,9 @@ end minus its last sample at or before the phase start (runfiles.change). Rows, 
                      engine's label of vllm:cache_config_info in metrics/metrics_at_start.txt
   spec_decode_<counter>  per engine (and position, for the _per_pos counters): change of
                      vllm:spec_decode_<counter>_total; with acceptance_rate = accepted / draft
-                     tokens and mean_acceptance_length = 1 + accepted / drafts, as vLLM
-                     f31448d defines them (vllm/v1/spec_decode/metrics.py:120-130)
+                     tokens (a fraction; vLLM f31448d logs the same ratio x 100 as a
+                     percentage) and mean_acceptance_length = 1 + accepted / drafts
+                     (vllm/v1/spec_decode/metrics.py:120-130)
   waiting            engine "all", num_requests_waiting summed over engines per sample:
                      peak, peak_at_s (from the phase start), samples, samples_gt0,
                      last_gt0_at_s, samples_gt0_after_10s; first_c_send_span_s: the span of

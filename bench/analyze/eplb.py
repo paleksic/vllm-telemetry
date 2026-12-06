@@ -1,4 +1,4 @@
-"""Collect the EPLB balancedness the server logged, per phase, and count expert rearrangements.
+"""Collect the EPLB balancedness the server logged, per phase, and count its rearrangement lines.
 
 With --enable-eplb and log_balancedness, vLLM logs per step "avg_tokens=..., max_tokens=...,
 balancedness=..." (vLLM f31448d vllm/distributed/eplb/eplb_state.py:883-901; the pod ran
@@ -11,7 +11,7 @@ phases.csv anchor; it has one-second resolution, so a line belongs to the first 
 start - 1 s <= time <= end + 1 s, as in the analysis of 2026-12-06. How vLLM formats the time
 is unverified. A line in no phase counts in phase "outside". Level "run" holds
 rearrange_lines: the lines "Rearranging experts" and "Rearranged experts"
-(eplb_state.py:997, :1141). No verdict.
+(eplb_state.py:997, :1141), so one finished rearrangement gives two. No verdict.
 
 Usage: python3 bench/analyze/eplb.py --run-dir DIR [--out FILE]
 """

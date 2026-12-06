@@ -7,7 +7,10 @@ the last sample at or before it; a process or thread first seen inside the phase
 its first sample. cores = change of utime + stime / clk_tck / phase duration. Rows:
   pid "all"      the processes of a label (server, client) summed
   tid empty      one process
-  tid set        one thread; threads that used no CPU time in the phase are left out
+  tid set        one thread
+A process or thread that used no CPU time in the phase has no row: with rows only on change,
+an idle one and one that already ended look the same (a server may leave thousands of ended
+compiler processes behind).
 role is the process's name from the "(<role> pid=<pid>)" prefix of logs/server.log; "?" when
 no line names the pid (the client, and a process that never logged). No verdict.
 
@@ -68,7 +71,7 @@ def phase_rows(phase: Phase, ticks: dict[Ident, list[Samples]], clk: float,
     rows = [[label, "all", "", "", "", fmt(value, 6)] for label, value in sorted(totals.items())]
     ranked = sorted(cores.items(), key=lambda item: (bool(item[0][2]), -item[1]))
     rows += [[label, pid, tid, role.get(pid, "?"), comm, fmt(value, 6)]
-             for (label, pid, tid, comm), value in ranked if not tid or value > 0]
+             for (label, pid, tid, comm), value in ranked if value > 0]
     return [[phase.name, phase.level, *row] for row in rows]
 
 
