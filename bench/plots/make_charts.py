@@ -4,8 +4,9 @@ Kinds:
   by-level  one quantity of summary/summary.csv against the number of clients (--column)
   tradeoff  output (agg_tok_s) against time per output token (tpot_p50_ms), a point per level
 A run is DIR or DIR=LABEL. Without a label its legend name is said in words from the run's
-config/server_argv.txt (tensor, data and expert parallel, EPLB, speculative decoding); settings
-in which the runs also differ are named in the chart's note. The chart reads only summary/ and
+config/server_argv.txt (tensor, data and expert parallel, GPUs, EPLB, speculative decoding).
+When the runs' scheduler limits differ, the note says so in one sentence; every setting that
+differs, the profiler included, is a column of the CSV. The chart reads only summary/ and
 config/server_argv.txt of each run. It writes --out and, beside it, the same name with .csv:
 the values drawn as summary.csv writes them; neither is ever overwritten.
 
@@ -32,6 +33,7 @@ NAMED = {"--tensor-parallel-size", "--data-parallel-size", "--pipeline-parallel-
          "--enable-expert-parallel", "--enable-eplb", "--eplb-config", "--speculative-config"}
 NOT_SETTINGS = {"--host", "--port", "--served-model-name"}
 PROFILER = "--profiler-config"  # its sub-options name the run's own folder; only on or off counts
+SCHEDULER = ("--max-num-seqs", "--max-num-batched-tokens")
 
 
 def parse() -> argparse.Namespace:
@@ -73,21 +75,29 @@ def server_argv(run_dir: Path) -> tuple[str, dict[str, str]]:
     return model, flags
 
 
-def layout_name(flags: Mapping[str, str]) -> str:
-    """The server's layout in words, e.g. "tensor parallel + expert parallel, 4 GPUs"."""
+def sizes(flags: Mapping[str, str]) -> tuple[int, int, int]:
+    """Tensor, data and pipeline parallel sizes; 1 when not set."""
     tp, dp, pp = (int(flags.get(f"--{kind}-parallel-size", "1"))
                   for kind in ("tensor", "data", "pipeline"))
+    return tp, dp, pp
+
+
+def layout_name(flags: Mapping[str, str]) -> str:
+    """The server's layout in words, e.g. "tensor parallel + expert parallel, 4 GPUs"."""
+    tp, dp, pp = sizes(flags)
     ep = " + expert parallel" if "--enable-expert-parallel" in flags else ""
     if dp > 1 and tp > 1:
         name = f"data parallel ×{dp} of tensor parallel ×{tp}{ep}"
     elif dp > 1:
         name = f"data parallel ×{dp}{ep}"
     elif tp > 1:
-        name = f"tensor parallel{ep}, {tp} GPUs"
+        name = f"tensor parallel{ep}"
     else:
         name = "one GPU"
     if pp > 1:
         name += f", pipeline parallel ×{pp}"
+    if tp * dp * pp > 1:
+        name += f", {tp * dp * pp} GPUs"
     if "--enable-eplb" in flags:
         name += ", EPLB"
     if "--speculative-config" in flags:
@@ -96,34 +106,55 @@ def layout_name(flags: Mapping[str, str]) -> str:
     return name
 
 
-def differences(names: Sequence[str], flags: Sequence[Mapping[str, str]]) -> str:
-    """The settings, other than those in the names, that are not the same in every run;
-    settings that split the runs the same way are named together."""
+def differing(flags: Sequence[Mapping[str, str]]) -> list[str]:
+    """The settings, other than those the names say, that are not the same in every run."""
     keys = sorted({key for f in flags for key in f} - NAMED - NOT_SETTINGS)
-    split: dict[tuple[int, ...], list[str]] = {}  # per run, the first run with its value
-    for key in keys:
-        values = tuple(f.get(key, "not set") for f in flags)
-        if len(set(values)) > 1:
-            split.setdefault(tuple(values.index(v) for v in values), []).append(key)
-    parts = [", ".join(group_text(names, flags, together, run) for run in sorted(set(by)))
-             for by, together in split.items()]
-    return f"The configurations also differ in: {'; '.join(parts)}." if parts else ""
+    return [key for key in keys if len({f.get(key, "not set") for f in flags}) > 1]
 
 
-def group_text(names: Sequence[str], flags: Sequence[Mapping[str, str]], keys: Sequence[str],
-               first: int) -> str:
-    """"--a 1 and --b 2 (names)" for the runs whose values equal those of run `first`."""
-    values = [flags[first].get(key, "not set") for key in keys]
-    same = [n for n, f in zip(names, flags, strict=True)
-            if [f.get(key, "not set") for key in keys] == values]
-    settings = " and ".join(setting_text(key, value) for key, value in zip(keys, values))
-    return f"{settings} ({'; '.join(same)})"
+def note_text(flags: Sequence[Mapping[str, str]]) -> str:
+    """The note's sentence on settings that differ: the scheduler's limits in words; any other
+    setting (the profiler aside) only as a pointer to the CSV, which lists them all."""
+    keys = differing(flags)
+    other = [key for key in keys if key not in SCHEDULER and key != PROFILER]
+    text = schedule_text(flags) if any(key in SCHEDULER for key in keys) else ""
+    if other:
+        text += " The runs also differ in other server settings, listed in the CSV."
+    return text.strip()
 
 
-def setting_text(key: str, value: str) -> str:
-    if key == PROFILER:
-        return "torch profiler " + ("set" if value == "on" else "not set")
-    return f"{key} {'set' if value == 'on' else value}"
+def schedule_text(flags: Sequence[Mapping[str, str]]) -> str:
+    """E.g. "Data-parallel servers schedule up to 256 requests and 2,048 tokens per step on
+    each GPU; tensor-parallel servers up to 512 and 8,192." vLLM applies --max-num-seqs per
+    data-parallel rank (docs/serving/data_parallel_deployment.md at f31448d)."""
+    limits: dict[str, set[tuple[str, str]]] = {}
+    for f in flags:
+        limits.setdefault(server_kind(f), set()).add(
+            (f.get("--max-num-seqs", ""), f.get("--max-num-batched-tokens", "")))
+    if any(len(pairs) != 1 or "" in next(iter(pairs)) for pairs in limits.values()):
+        return "The runs also differ in how many requests and tokens one step may schedule."
+    parts: list[str] = []
+    for kind, pairs in limits.items():
+        seqs, tokens = (int(value) for value in next(iter(pairs)))
+        parts.append(f"{kind} servers up to {seqs:,} and {tokens:,}{where(kind)}" if parts else
+                     f"{kind.capitalize()} servers schedule up to {seqs:,} requests and "
+                     f"{tokens:,} tokens per step{where(kind)}")
+    return "; ".join(parts) + "."
+
+
+def server_kind(flags: Mapping[str, str]) -> str:
+    tp, dp, _ = sizes(flags)
+    return "data-parallel" if dp > 1 else "tensor-parallel" if tp > 1 else "one-GPU"
+
+
+def where(kind: str) -> str:
+    """Where a data-parallel server's limit applies: on each rank, here one rank per GPU."""
+    return " on each GPU" if kind == "data-parallel" else ""
+
+
+def settings_columns(flags: Mapping[str, str], keys: Sequence[str]) -> dict[str, str]:
+    """The differing settings of one run, for its rows of the CSV."""
+    return {key: flags.get(key, "not set") for key in keys}
 
 
 def write_csv(rows: Sequence[Mapping[str, str]], path: Path) -> None:
@@ -148,13 +179,16 @@ def main() -> None:
     runs = {name: read_rows(path / SUMMARY) for name, (path, _) in zip(names, given)}
     models = {model for model, _ in argv}
     context = f"model {models.pop()}" if len(models) == 1 else "models differ between the runs"
-    note = differences(names, [flags for _, flags in argv])
+    flags = [f for _, f in argv]
+    note = note_text(flags)
     if out.exists() or out.with_suffix(".csv").exists():
         sys.exit(f"{out} or its .csv exists; not overwritten")
     if column:
         chart, rows = by_level.chart(runs, column, context, note)
     else:
         chart, rows = tradeoff.chart(runs, context, note)
+    settings = {name: settings_columns(f, differing(flags)) for name, f in zip(names, flags)}
+    rows = [{**row, **settings[row["series"]]} for row in rows]
     style.draw_lines(chart, out)
     write_csv(rows, out.with_suffix(".csv"))
     print(f"wrote {out} and {out.with_suffix('.csv')}")

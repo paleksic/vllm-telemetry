@@ -3,8 +3,9 @@
 The look is that of the published beyondthegpu figures (post3/output-vs-tpot.svg) as
 inference-lab's bench/plots/style.py drew them: 711 px wide, one axes covering the figure in px
 from the top left (72 dpi, 1 pt = 1 px), title 18 px at weight 600, legend 15 px, subtitle,
-ticks, point labels and note 14 px, light-mode colours. Text stays text (svg.fonttype none); the
-same chart gives the same bytes (no date, fixed hash salt).
+ticks, point labels and note 14 px, lines 1.8 px, light-mode colours, the blog's font stack.
+Text stays text (svg.fonttype none); the same chart gives the same bytes (no date, fixed hash
+salt).
 
 matplotlib 3.11.2 types **kwargs of its drawing calls as unknown, so each such call carries an
 ignore of pyright's reportUnknownMemberType (project rule 8); they stay in this module.
@@ -27,6 +28,11 @@ from matplotlib.ticker import MaxNLocator
 WIDTH, LEFT, RIGHT = 711, 64, 20
 PLOT_W, PLOT_H = WIDTH - LEFT - RIGHT, 250
 LINE_H = 18  # baseline to baseline of 14 px lines
+NOTE_LINES = 4  # the most lines a note may take
+LINE_W = 1.8  # px, as the blog's .l1-.l4
+X_END = 1.03  # a linear x axis ends this far past the largest value
+LOG_PAD = 0.25  # octaves a log x axis reaches past the outer ticks
+FONT = "font-family: system-ui, -apple-system, 'Segoe UI', sans-serif"  # the blog's stack
 BG, TEXT, STRONG, MUTED = "#fcfcfb", "#52514e", "#0b0b0b", "#898781"
 GRID, AXIS = "#e1e0d9", "#c3c2b7"
 PALETTE = ("#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#8a5cd6", "#52514e")
@@ -54,7 +60,8 @@ Point = tuple[float, float]
 
 @dataclass(frozen=True)
 class Series:
-    """One line: its legend name, its points (x, y) and the label written at each point."""
+    """One line: its legend name, its points (x, y) and the label written at each point, or
+    no labels at all."""
     name: str
     points: Sequence[Point]
     labels: Sequence[str]
@@ -62,10 +69,11 @@ class Series:
 
 @dataclass(frozen=True)
 class LineChart:
-    """A line chart. x_ticks given: x is log2 with a tick at each of them; else linear from 0."""
+    """A line chart. x_ticks given: x is log2 with a tick at each of them; else linear from 0
+    to just past the largest x. A series without labels has none at its points."""
     title: str
     subtitle: str
-    note: str
+    note: str  # paragraphs split by "\n", each starting a new line
     x_label: str
     y_label: str
     series: Sequence[Series]
@@ -115,6 +123,11 @@ class Canvas:
         # Keep the backend's viewBox; give the size in CSS px, as the blog's figures do.
         svg = stream.getvalue().replace(f'width="{WIDTH}pt" height="{height:g}pt"',
                                         f'width="{WIDTH}px" height="{height:g}px"', 1)
+        # matplotlib quotes every family name but its own aliases, so it cannot write the CSS
+        # keyword system-ui; it measures with DejaVu Sans, the browser draws with the blog's.
+        svg, count = re.subn(r"font-family: [^;\"]*", FONT, svg)
+        if not count:
+            raise ValueError("no font-family in the SVG to replace")
         path.write_text(svg, encoding="utf-8")
 
 
@@ -129,7 +142,11 @@ def draw_lines(chart: LineChart, out: Path) -> None:
     plot(canvas, chart, top, bottom)
     canvas.text(WIDTH - RIGHT, bottom + 42, chart.x_label, "small", "end")
     y = bottom + 48
-    for line in wrap(chart.note, "small"):
+    note = [line for paragraph in chart.note.split("\n")
+            for line in textwrap.wrap(paragraph, width=int(PLOT_W / CHAR_W["small"]))]
+    if len(note) > NOTE_LINES:
+        raise ValueError(f"the note takes {len(note)} lines, more than {NOTE_LINES}: {note}")
+    for line in note:
         y += LINE_H
         canvas.text(LEFT, y, line, "small")
     canvas.save(out, y + 14)
@@ -192,11 +209,11 @@ def plot(canvas: Canvas, chart: LineChart, top: float, bottom: float) -> None:
     placed = [[(x_of(x), bottom - y / y_ticks[-1] * PLOT_H) for x, y in series.points]
               for series in chart.series]
     for index, points in enumerate(placed):
-        canvas.line([x for x, _ in points], [y for _, y in points], colour_of(index), 1.1, 0.75)
+        canvas.line([x for x, _ in points], [y for _, y in points], colour_of(index), LINE_W)
         canvas.rings += [(x, y, colour_of(index)) for x, y in points]
     labels = [(point, text, colour_of(index))
               for index, (series, points) in enumerate(zip(chart.series, placed, strict=True))
-              for point, text in zip(points, series.labels, strict=True)]
+              if series.labels for point, text in zip(points, series.labels, strict=True)]
     segments = [(a, b) for points in placed for a, b in zip(points, points[1:])]
     markers = [point for points in placed for point in points]
     for (x, y), anchor, text, colour in place_labels(labels, markers, segments,
@@ -207,11 +224,12 @@ def plot(canvas: Canvas, chart: LineChart, top: float, bottom: float) -> None:
 def x_axis(chart: LineChart) -> tuple[Callable[[float], float], list[float]]:
     """The value-to-px function of x and its ticks."""
     if chart.x_ticks:
-        lo = math.log2(min(chart.x_ticks)) - 0.5
-        hi = math.log2(max(chart.x_ticks)) + 0.5
+        lo = math.log2(min(chart.x_ticks)) - LOG_PAD
+        hi = math.log2(max(chart.x_ticks)) + LOG_PAD
         return (lambda v: LEFT + (math.log2(v) - lo) / (hi - lo) * PLOT_W), list(chart.x_ticks)
-    ticks = nice_ticks(max(x for series in chart.series for x, _ in series.points), 6)
-    return (lambda v: LEFT + v / ticks[-1] * PLOT_W), ticks
+    end = max(x for series in chart.series for x, _ in series.points) * X_END
+    ticks = [value for value in nice_ticks(end, 6) if value <= end]
+    return (lambda v: LEFT + v / end * PLOT_W), ticks
 
 
 def nice_ticks(hi: float, bins: int) -> list[float]:

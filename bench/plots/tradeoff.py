@@ -28,5 +28,5 @@ def chart(runs: Mapping[str, Rows], context: str,
         subtitle=("Output: tokens/s from vLLM's generation counter; time per output token: "
                   f"median over the steady requests, ms; the number at a point is the number "
                   f"of clients; {CLIENTS}; {context}"),
-        note=f"{MEASURED} {note}".strip(), x_label="time per output token, p50, ms",
+        note=f"{MEASURED}\n{note}".strip(), x_label="time per output token, p50, ms",
         y_label="output, tokens/s", series=series), csv_rows
