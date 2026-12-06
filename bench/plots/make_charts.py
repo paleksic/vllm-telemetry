@@ -54,7 +54,11 @@ def main() -> None:
     out: Path = args.out
     if (kind == "by-level") != (column is not None):
         sys.exit("--column is required for by-level and only for it")
-    runs = {label: read_summary(path) for path, label in map(run_label, args.runs)}
+    given = [run_label(arg) for arg in args.runs]
+    labels = [label for _, label in given]
+    if len(set(labels)) != len(labels):
+        sys.exit(f"two runs share a label: {', '.join(labels)}; give DIR=LABEL")
+    runs = {label: read_summary(path) for path, label in given}
     for label, rows in runs.items():
         needed = [column] if column else [tradeoff.X, tradeoff.Y]
         missing = [name for name in needed if rows and name not in rows[0]]

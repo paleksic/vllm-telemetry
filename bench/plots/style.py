@@ -4,8 +4,8 @@ A chart is a title, a subtitle, one line of points per series and a table whose 
 numbers drawn, copied as text from the run's files. The same inputs give the same bytes: the SVG
 has no date and a fixed hash salt, and text stays text (svg.fonttype none).
 
-matplotlib 3.11.2 types **kwargs of its drawing calls as unknown, so each such call carries
-# pyright: ignore[reportUnknownMemberType] (project rule 8); they stay in this module.
+matplotlib 3.11.2 types **kwargs of its drawing calls as unknown, so each such call carries an
+ignore of pyright's reportUnknownMemberType (project rule 8); they stay in this module.
 """
 
 from collections.abc import Sequence
