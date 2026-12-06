@@ -85,6 +85,8 @@ PARALLEL_FLAGS = ("--tensor-parallel-size", "-tp", "--pipeline-parallel-size", "
 SAMPLER_START_TIMEOUT_S = 700  # dcgm: the probe, and up to 600 s for the host engine
 FIRST_SAMPLE_TIMEOUT_S = 60
 PROFILE_TIMEOUT_S = 180
+ANALYSES = ("starved_steps", "gpu_symmetry", "nvlink_bytes_per_token", "server_phases",
+            "client_turnaround", "cpu", "eplb", "routing", "plot_timeline")  # bench/analyze
 
 
 class RunError(Exception):
@@ -594,8 +596,11 @@ def execute(programs: Programs, config: dict[str, Any], choice: LoadChoice,
     programs.note("server stopped")
     stop_system_samplers(programs, sources)
     if choice.routing:
-        return check_routing(programs, config["load"])
-    return summarize(run_dir, programs) if status is None else status
+        status = check_routing(programs, config["load"])
+    elif status is None:
+        status = summarize(run_dir, programs)
+    analyze(programs)
+    return status
 
 
 def good_row(row: Mapping[str, str]) -> bool:
@@ -652,6 +657,16 @@ def summarize(run_dir: Path, programs: Programs) -> int:
     return programs.call("validate", "bench/analyze/validate.py", "--run-dir", str(run_dir),
                          "--summary", str(summary / "summary.csv"),
                          "--out", str(summary / "VALIDATION.txt"))
+
+
+def analyze(programs: Programs) -> None:
+    """Run every analysis on the stopped run, each logging into logs/<name>.log. A failed one
+    is noted in runs.log and changes neither the run's VALID nor its routing check."""
+    for name in ANALYSES:
+        status = programs.call(name, f"bench/analyze/{name}.py", "--run-dir",
+                               str(programs.run_dir))
+        if status != 0:
+            programs.note(f"error: {name} exited with {status}; see logs/{name}.log")
 
 
 def stop_server_after_error(programs: Programs) -> None:
