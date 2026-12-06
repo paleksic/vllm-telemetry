@@ -1,0 +1,163 @@
+# bench/analyze
+
+Turns one finished run into numbers. Every script reads the raw files of one run directory
+and writes one table into that run's `summary/`. No script draws, and none gives a verdict:
+the numbers stand next to the values they come from, and reading them is the reader's job.
+
+## How it runs
+
+`bench/run/run.py` calls everything here by itself, after the server has stopped:
+
+1. `summarize.py`, then `validate.py`: the run's `summary/summary.csv` and
+   `summary/VALIDATION.txt` (VALID or INVALID). A routing run skips these two.
+2. The analyses in `ANALYSES` (top of `run.py`), one process each, for every kind of run:
+   `starved_steps`, `gpu_symmetry`, `nvlink_bytes_per_token`, `server_phases`,
+   `client_turnaround`, `cpu`, `eplb`, `routing`. Each logs into `logs/<name>.log`. A failed
+   analysis leaves a line in `logs/runs.log` and changes neither VALID nor the routing check.
+
+To run one analysis by hand on a saved run:
+
+```sh
+python3 bench/analyze/<name>.py --run-dir results/<pod>/runs/<run> [--out FILE]
+```
+
+Without `--out` it writes `summary/<name>.csv` of the run. An existing file is never
+overwritten, so give `--out` to write somewhere else. An analysis that finds nothing to
+compute (no EPLB lines, no routing files, no load phase) writes no file and prints one line
+`nema podataka: <reason>` into its log.
+
+Any CSV of a run may be gzip-compressed as `<name>.csv.gz`; the analyses read both
+(`summarize.py` and `validate.py` read plain CSV only).
+
+## Files
+
+| file | reads | writes |
+| --- | --- | --- |
+| `runfiles.py` | shared reader, used by every analysis | nothing |
+| `summarize.py` | `metrics/requests.csv`, `phases.csv`, `metrics.csv` | `summary/summary.csv` |
+| `validate.py` | the same, `config/calibration.csv`, `summary.csv` | `summary/VALIDATION.txt` |
+| `starved_steps.py` | `metrics/metrics.csv`, `requests.csv`, `config/server_argv.txt` | `summary/starved_steps.csv` |
+| `gpu_symmetry.py` | `system/dcgm.csv`, `system/nvsmi.csv`, `metrics/phases.csv` | `summary/gpu_symmetry.csv` |
+| `nvlink_bytes_per_token.py` | `system/nvlink.csv`, `metrics/metrics.csv`, `phases.csv` | `summary/nvlink_bytes_per_token.csv` |
+| `server_phases.py` | `metrics/metrics.csv`, `metrics_at_start.txt`, `phases.csv`, `requests.csv` | `summary/server_phases.csv` |
+| `client_turnaround.py` | `metrics/requests.csv` | `summary/client_turnaround.csv` |
+| `cpu.py` | `system/host.csv`, `metrics/phases.csv`, `logs/server.log` | `summary/cpu.csv` |
+| `eplb.py` | `logs/server.log`, `metrics/phases.csv` | `summary/eplb.csv` (EPLB runs) |
+| `routing.py` | `metrics/routing.csv`, `metrics/routing/*.npy.gz`, `config/model_config.json` | `summary/routing.csv` (routing runs) |
+
+## Questions and answers
+
+Which question each script answers, and where to read the answer.
+
+### runfiles.py
+
+| question | answer |
+| --- | --- |
+| Is this file plain or gzipped? | `find` returns whichever of `<name>` and `<name>.gz` exists. |
+| What did the sampler write above the table? | `read_header`: the leading `# key: value` lines. |
+| How do I read a long table (`wall_ts, metric, labels, value`)? | `read_long`, then `grouped` to sum label sets per engine or GPU. |
+| What was a value at time t? | `last_at`: the last sample at or before t. |
+| How much did a counter grow between a and b? | `change`: last value at or before b minus last value at or before a. |
+| Where are the phases of the run? | `read_phases`: `metrics/phases.csv` on the wall clock. |
+| Which window counts as steady for a level? | `steady_windows`: the same window as `summarize.py`. |
+| Which flags did the server get? | `server_argv`, `flag`: from `config/server_argv.txt`. |
+
+### summarize.py
+
+| question | answer |
+| --- | --- |
+| What latency did the client see per level? | TTFT p50/p95 and TPOT p50 over the steady requests. |
+| How many tokens per second did the server generate? | `agg_tok_s`, from `vllm:generation_tokens_total` in the steady window. |
+| How full did the KV cache get, and how long was the queue? | KV usage, running and waiting peaks over the load phase. |
+| Did the server preempt requests? | `num_preemptions_delta` per level. |
+
+### validate.py
+
+| question | answer |
+| --- | --- |
+| Can the numbers of this run be trusted? | VALID or INVALID with every failed check. |
+| Did every request succeed and stop at max_tokens? | Checks 1 and 2. |
+| Did every prompt have the target length? | Check 3. |
+| Did the client really keep C requests in flight? | Check 4, with the mean reported per level. |
+| Do the /metrics samples cover every phase without gaps? | Checks 5, 7, 8 and 11. |
+
+### starved_steps.py
+
+| question | answer |
+| --- | --- |
+| How many steps did each engine run in a level? | `steps`. |
+| How many steps scheduled only a few tokens? | `steps_le_<edge>` for every histogram edge, and `share_le_128`. |
+| Are big steps (many tokens) common? | The same rows at the high edges. |
+| Is every scheduled token counted once as prompt or output? | `identity_difference` at the end of the run (only a record with prefix caching or preemptions). |
+| Which limits did the scheduler have? | `--max-num-batched-tokens`, `--max-num-seqs` and PP size beside the rows. |
+
+### gpu_symmetry.py
+
+| question | answer |
+| --- | --- |
+| Did all GPUs do the same work in a phase? | Median, min and max of every DCGM and nvidia-smi quantity per GPU. |
+| Did one card draw more power or run hotter? | The power and temperature rows side by side. |
+| Was a clock slowed, and why? | `share_active` per `clocks_event_reasons.<reason>`, `share_nonzero` of DCGM field 112. |
+| How much memory stays used when the card is idle? | `last` of `fb_used` and `memory.used` in an idle phase. |
+
+### nvlink_bytes_per_token.py
+
+| question | answer |
+| --- | --- |
+| How much NVLink traffic did each GPU send and receive in a phase? | `delta_kib` per counter (data and raw, TX and RX). |
+| How many bytes cross NVLink per processed token? | `bytes_per_token` = `delta_kib` x 1024 / `tokens_delta`. |
+| Do the token counts agree? | `tokens_delta` beside `tokens_delta_prompt_plus_generation`. |
+
+### server_phases.py
+
+| question | answer |
+| --- | --- |
+| Where did a request spend its time on the server? | `request_<queue/prefill/decode/inference>_time`: mean and histogram per engine. |
+| How many KV blocks does one running request hold? | `kv_blocks_per_running`, median per phase and per tenth of it. |
+| Does that grow during the phase? | The same rows per tenth, `median_d1` to `median_d10`. |
+| How many draft tokens were accepted? | `spec_decode_*`, `acceptance_rate`, `mean_acceptance_length` (runs with a speculative config). |
+| When in the phase did the queue peak, and did it drain? | `waiting`: peak, peak time, samples above 0, last time above 0. |
+| How fast did the client start its first C requests? | `first_c_send_span_s`. |
+| When did preemptions happen, and how full was the KV cache then? | `preemptions`: first rise, delta per third of the phase, `kv_at_rise_*`. |
+
+### client_turnaround.py
+
+| question | answer |
+| --- | --- |
+| Does the server really get C requests at once? | The gap between a worker's request end and its next send, per level. |
+| How long is that gap? | min, median, p95 and max in ms. |
+| How often is it long? | `pairs_gt_1ms`, `pairs_gt_10ms`. |
+
+### cpu.py
+
+| question | answer |
+| --- | --- |
+| How many CPU cores did the server and the client use in a phase? | Rows with pid `all` per label. |
+| Which process used them? | Rows per process, with its role from `logs/server.log` (EngineCore, Worker, API server). |
+| Is one thread at a full core? | Rows per thread. |
+
+### eplb.py
+
+| question | answer |
+| --- | --- |
+| How even was the expert load across EP ranks? | `balancedness` (avg/max tokens per rank; 1 is even): n, mean, min, max per phase. |
+| Did EPLB move experts? | `rearrange_lines` for the whole run (two lines per finished rearrangement). |
+
+### routing.py
+
+| question | answer |
+| --- | --- |
+| Are some experts chosen much more often than others? | `max_over_mean` per layer, and its median, min and max over layers. |
+| Are some experts never chosen? | `zero_experts`. |
+| How much of the routing goes to the most popular experts? | `top<k>_share`. |
+| Does one request keep choosing the same experts? | `concentration` and `distinct` per request and layer. |
+| Does the prompt route differently from the generated tokens? | The same rows for part `prompt` and part `gen`. |
+
+## What is not verified
+
+- The pod ran vLLM `f247de72`; the meaning of metrics and log lines is cited from `f31448d`,
+  the nearest public commit, in each script's docstring.
+- `routing.py`: the order of positions in the routed-experts array is verified on `f31448d`
+  only.
+- `eplb.py`: the format of vLLM's log time is unverified; a line is matched to a phase
+  within one second.
