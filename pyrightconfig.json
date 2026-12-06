@@ -5,6 +5,7 @@
   ],
   "extraPaths": [
     "bench/analyze",
+    "bench/plots",
     "bench/run",
     "bench/sample"
   ],
