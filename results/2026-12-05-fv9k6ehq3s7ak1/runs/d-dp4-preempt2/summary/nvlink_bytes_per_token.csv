@@ -1,0 +1,35 @@
+# source: bench/analyze/nvlink_bytes_per_token.py; system/nvlink.csv (link=all), metrics/metrics.csv, metrics/phases.csv
+# bytes_per_token = delta_kib x 1024 / tokens_delta; 1 KiB = 1024 bytes
+phase,level,gpu,counter,delta_kib,tokens_delta,tokens_delta_prompt_plus_generation,bytes_per_token
+calibration,,0,nvlink_throughput_data_rx,88959,3197,2171,28493.592743
+calibration,,0,nvlink_throughput_data_tx,88963,3197,2171,28494.873944
+calibration,,0,nvlink_throughput_raw_rx,196647,3197,2171,62986.089459
+calibration,,0,nvlink_throughput_raw_tx,179245,3197,2171,57412.223960
+calibration,,1,nvlink_throughput_data_rx,152333,3197,2171,48792.302784
+calibration,,1,nvlink_throughput_data_tx,122051,3197,2171,39092.969659
+calibration,,1,nvlink_throughput_raw_rx,298291,3197,2171,95542.691273
+calibration,,1,nvlink_throughput_raw_tx,266701,3197,2171,85424.405380
+calibration,,2,nvlink_throughput_data_rx,180770,3197,2171,57900.681889
+calibration,,2,nvlink_throughput_data_tx,131768,3197,2171,42205.327495
+calibration,,2,nvlink_throughput_raw_rx,342879,3197,2171,109824.240225
+calibration,,2,nvlink_throughput_raw_tx,304463,3197,2171,97519.584611
+calibration,,3,nvlink_throughput_data_rx,162458,3197,2171,52035.343134
+calibration,,3,nvlink_throughput_data_tx,327718,3197,2171,104968.167657
+calibration,,3,nvlink_throughput_raw_rx,505463,3197,2171,161899.941195
+calibration,,3,nvlink_throughput_raw_tx,517593,3197,2171,165785.183610
+idle,,0,nvlink_throughput_data_rx,1420719,4100,5126,354833.233171
+idle,,0,nvlink_throughput_data_tx,1490744,4100,5126,372322.403902
+idle,,0,nvlink_throughput_raw_rx,3059803,4100,5126,764204.456585
+idle,,0,nvlink_throughput_raw_tx,2899861,4100,5126,724257.966829
+idle,,1,nvlink_throughput_data_rx,1427342,4100,5126,356487.367805
+idle,,1,nvlink_throughput_data_tx,1285195,4100,5126,320985.287805
+idle,,1,nvlink_throughput_raw_rx,2877705,4100,5126,718724.370732
+idle,,1,nvlink_throughput_raw_tx,2669567,4100,5126,666740.636098
+idle,,2,nvlink_throughput_data_rx,1226463,4100,5126,306316.612683
+idle,,2,nvlink_throughput_data_tx,1269345,4100,5126,317026.653659
+idle,,2,nvlink_throughput_raw_rx,2631397,4100,5126,657207.445854
+idle,,2,nvlink_throughput_raw_tx,2488186,4100,5126,621439.625366
+idle,,3,nvlink_throughput_data_rx,1238680,4100,5126,309367.882927
+idle,,3,nvlink_throughput_data_tx,1181945,4100,5126,295197.970732
+idle,,3,nvlink_throughput_raw_rx,2566886,4100,5126,641095.430244
+idle,,3,nvlink_throughput_raw_tx,2399991,4100,5126,599412.386341

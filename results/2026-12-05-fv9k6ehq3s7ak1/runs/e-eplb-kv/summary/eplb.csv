@@ -1,0 +1,10 @@
+# source: bench/analyze/eplb.py; server.log, metrics/phases.csv
+# log time read as UTC, matched to a phase with 1 s slack
+phase,level,stat,value,n
+calibration,,mean,0.772533,3
+calibration,,min,0.742000,3
+calibration,,max,0.818700,3
+load,1024,mean,0.853523,5131
+load,1024,min,0.673700,5131
+load,1024,max,0.907600,5131
+run,,rearrange_lines,2,

@@ -1,0 +1,26 @@
+# source: bench/analyze/starved_steps.py; metrics.csv, metrics/requests.csv (steady window), config/server_argv.txt
+# steps and steps_le_<edge>: change of vllm:iteration_tokens_total_count and _bucket between the first and last /metrics sample in the level's steady window
+level,engine,stat,value
+run,,max_num_batched_tokens,8192
+run,,max_num_seqs,512
+run,,pipeline_parallel_size,1
+256,0,first_sample_unix,1796495854.265
+256,0,last_sample_unix,1796495927.244
+256,0,steps,15497
+256,0,steps_le_1,0
+256,0,steps_le_8,0
+256,0,steps_le_16,0
+256,0,steps_le_32,1
+256,0,steps_le_64,6896
+256,0,steps_le_128,14541
+256,0,steps_le_256,14541
+256,0,steps_le_512,14541
+256,0,steps_le_1024,14695
+256,0,steps_le_2048,14975
+256,0,steps_le_4096,15426
+256,0,steps_le_8192,15497
+256,0,steps_le_16384,15497
+256,0,steps_le_+Inf,15497
+256,0,share_le_128,0.9383
+run,0,identity_difference,0
+run,sum,identity_difference,0

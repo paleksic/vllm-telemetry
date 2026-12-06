@@ -1,0 +1,1619 @@
+# source: bench/analyze/gpu_symmetry.py; metrics/phases.csv, system/dcgm.csv, system/nvsmi.csv
+# statistics over the samples inside each phase; no verdict
+phase,level,quantity,source,gpu,statistic,value,n
+calibration,,sm_clock,dcgm.csv field 100,0,median,1980,172
+calibration,,sm_clock,dcgm.csv field 100,0,min,1980,172
+calibration,,sm_clock,dcgm.csv field 100,0,max,1980,172
+calibration,,sm_clock,dcgm.csv field 100,1,median,1980,172
+calibration,,sm_clock,dcgm.csv field 100,1,min,1980,172
+calibration,,sm_clock,dcgm.csv field 100,1,max,1980,172
+calibration,,sm_clock,dcgm.csv field 100,2,median,1980,172
+calibration,,sm_clock,dcgm.csv field 100,2,min,1980,172
+calibration,,sm_clock,dcgm.csv field 100,2,max,1980,172
+calibration,,sm_clock,dcgm.csv field 100,3,median,1980,172
+calibration,,sm_clock,dcgm.csv field 100,3,min,1980,172
+calibration,,sm_clock,dcgm.csv field 100,3,max,1980,172
+calibration,,mem_clock,dcgm.csv field 101,0,median,2619,172
+calibration,,mem_clock,dcgm.csv field 101,0,min,2619,172
+calibration,,mem_clock,dcgm.csv field 101,0,max,2619,172
+calibration,,mem_clock,dcgm.csv field 101,1,median,2619,172
+calibration,,mem_clock,dcgm.csv field 101,1,min,2619,172
+calibration,,mem_clock,dcgm.csv field 101,1,max,2619,172
+calibration,,mem_clock,dcgm.csv field 101,2,median,2619,172
+calibration,,mem_clock,dcgm.csv field 101,2,min,2619,172
+calibration,,mem_clock,dcgm.csv field 101,2,max,2619,172
+calibration,,mem_clock,dcgm.csv field 101,3,median,2619,172
+calibration,,mem_clock,dcgm.csv field 101,3,min,2619,172
+calibration,,mem_clock,dcgm.csv field 101,3,max,2619,172
+calibration,,clock_event_reasons,dcgm.csv field 112,0,share_nonzero,0,172
+calibration,,clock_event_reasons,dcgm.csv field 112,1,share_nonzero,0,172
+calibration,,clock_event_reasons,dcgm.csv field 112,2,share_nonzero,0,172
+calibration,,clock_event_reasons,dcgm.csv field 112,3,share_nonzero,0,172
+calibration,,memory_temp,dcgm.csv field 140,0,median,45,172
+calibration,,memory_temp,dcgm.csv field 140,0,min,45,172
+calibration,,memory_temp,dcgm.csv field 140,0,max,47,172
+calibration,,memory_temp,dcgm.csv field 140,1,median,38.500000,172
+calibration,,memory_temp,dcgm.csv field 140,1,min,38,172
+calibration,,memory_temp,dcgm.csv field 140,1,max,40,172
+calibration,,memory_temp,dcgm.csv field 140,2,median,39,172
+calibration,,memory_temp,dcgm.csv field 140,2,min,39,172
+calibration,,memory_temp,dcgm.csv field 140,2,max,41,172
+calibration,,memory_temp,dcgm.csv field 140,3,median,46,172
+calibration,,memory_temp,dcgm.csv field 140,3,min,46,172
+calibration,,memory_temp,dcgm.csv field 140,3,max,48,172
+calibration,,gpu_temp,dcgm.csv field 150,0,median,39,172
+calibration,,gpu_temp,dcgm.csv field 150,0,min,38,172
+calibration,,gpu_temp,dcgm.csv field 150,0,max,40,172
+calibration,,gpu_temp,dcgm.csv field 150,1,median,32,172
+calibration,,gpu_temp,dcgm.csv field 150,1,min,31,172
+calibration,,gpu_temp,dcgm.csv field 150,1,max,34,172
+calibration,,gpu_temp,dcgm.csv field 150,2,median,34,172
+calibration,,gpu_temp,dcgm.csv field 150,2,min,33,172
+calibration,,gpu_temp,dcgm.csv field 150,2,max,34,172
+calibration,,gpu_temp,dcgm.csv field 150,3,median,42,172
+calibration,,gpu_temp,dcgm.csv field 150,3,min,42,172
+calibration,,gpu_temp,dcgm.csv field 150,3,max,44,172
+calibration,,gpu_temp_margin,dcgm.csv field 153,0,median,48,172
+calibration,,gpu_temp_margin,dcgm.csv field 153,0,min,47,172
+calibration,,gpu_temp_margin,dcgm.csv field 153,0,max,49,172
+calibration,,gpu_temp_margin,dcgm.csv field 153,1,median,55,172
+calibration,,gpu_temp_margin,dcgm.csv field 153,1,min,53,172
+calibration,,gpu_temp_margin,dcgm.csv field 153,1,max,56,172
+calibration,,gpu_temp_margin,dcgm.csv field 153,2,median,53,172
+calibration,,gpu_temp_margin,dcgm.csv field 153,2,min,51,172
+calibration,,gpu_temp_margin,dcgm.csv field 153,2,max,54,172
+calibration,,gpu_temp_margin,dcgm.csv field 153,3,median,45,172
+calibration,,gpu_temp_margin,dcgm.csv field 153,3,min,43,172
+calibration,,gpu_temp_margin,dcgm.csv field 153,3,max,45,172
+calibration,,board_power,dcgm.csv field 155,0,median,124.395000,172
+calibration,,board_power,dcgm.csv field 155,0,min,123.933000,172
+calibration,,board_power,dcgm.csv field 155,0,max,125.059000,172
+calibration,,board_power,dcgm.csv field 155,1,median,125.356000,172
+calibration,,board_power,dcgm.csv field 155,1,min,123.490000,172
+calibration,,board_power,dcgm.csv field 155,1,max,126.410000,172
+calibration,,board_power,dcgm.csv field 155,2,median,120.187500,172
+calibration,,board_power,dcgm.csv field 155,2,min,119.754000,172
+calibration,,board_power,dcgm.csv field 155,2,max,126.235000,172
+calibration,,board_power,dcgm.csv field 155,3,median,133.697500,172
+calibration,,board_power,dcgm.csv field 155,3,min,133.093000,172
+calibration,,board_power,dcgm.csv field 155,3,max,137.421000,172
+calibration,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,median,0,172
+calibration,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,min,0,172
+calibration,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,max,1031617375,172
+calibration,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,1,median,0,172
+calibration,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,1,min,0,172
+calibration,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,1,max,1546352035,172
+calibration,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,2,median,0,172
+calibration,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,2,min,0,172
+calibration,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,2,max,0,172
+calibration,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,3,median,0,172
+calibration,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,3,min,0,172
+calibration,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,3,max,0,172
+calibration,,pcie_replay_total,dcgm.csv field 202,0,median,0,172
+calibration,,pcie_replay_total,dcgm.csv field 202,0,min,0,172
+calibration,,pcie_replay_total,dcgm.csv field 202,0,max,0,172
+calibration,,pcie_replay_total,dcgm.csv field 202,1,median,0,172
+calibration,,pcie_replay_total,dcgm.csv field 202,1,min,0,172
+calibration,,pcie_replay_total,dcgm.csv field 202,1,max,0,172
+calibration,,pcie_replay_total,dcgm.csv field 202,2,median,0,172
+calibration,,pcie_replay_total,dcgm.csv field 202,2,min,0,172
+calibration,,pcie_replay_total,dcgm.csv field 202,2,max,0,172
+calibration,,pcie_replay_total,dcgm.csv field 202,3,median,0,172
+calibration,,pcie_replay_total,dcgm.csv field 202,3,min,0,172
+calibration,,pcie_replay_total,dcgm.csv field 202,3,max,0,172
+calibration,,gpu_util,dcgm.csv field 203,0,median,0,172
+calibration,,gpu_util,dcgm.csv field 203,0,min,0,172
+calibration,,gpu_util,dcgm.csv field 203,0,max,0,172
+calibration,,gpu_util,dcgm.csv field 203,1,median,0,172
+calibration,,gpu_util,dcgm.csv field 203,1,min,0,172
+calibration,,gpu_util,dcgm.csv field 203,1,max,0,172
+calibration,,gpu_util,dcgm.csv field 203,2,median,0,172
+calibration,,gpu_util,dcgm.csv field 203,2,min,0,172
+calibration,,gpu_util,dcgm.csv field 203,2,max,0,172
+calibration,,gpu_util,dcgm.csv field 203,3,median,0,172
+calibration,,gpu_util,dcgm.csv field 203,3,min,0,172
+calibration,,gpu_util,dcgm.csv field 203,3,max,0,172
+calibration,,mem_copy_util,dcgm.csv field 204,0,median,0,172
+calibration,,mem_copy_util,dcgm.csv field 204,0,min,0,172
+calibration,,mem_copy_util,dcgm.csv field 204,0,max,0,172
+calibration,,mem_copy_util,dcgm.csv field 204,1,median,0,172
+calibration,,mem_copy_util,dcgm.csv field 204,1,min,0,172
+calibration,,mem_copy_util,dcgm.csv field 204,1,max,0,172
+calibration,,mem_copy_util,dcgm.csv field 204,2,median,0,172
+calibration,,mem_copy_util,dcgm.csv field 204,2,min,0,172
+calibration,,mem_copy_util,dcgm.csv field 204,2,max,0,172
+calibration,,mem_copy_util,dcgm.csv field 204,3,median,0,172
+calibration,,mem_copy_util,dcgm.csv field 204,3,min,0,172
+calibration,,mem_copy_util,dcgm.csv field 204,3,max,0,172
+calibration,,fb_used,dcgm.csv field 252,0,median,64398,172
+calibration,,fb_used,dcgm.csv field 252,0,min,64398,172
+calibration,,fb_used,dcgm.csv field 252,0,max,64914,172
+calibration,,fb_used,dcgm.csv field 252,0,last,64914,172
+calibration,,fb_used,dcgm.csv field 252,1,median,64398,172
+calibration,,fb_used,dcgm.csv field 252,1,min,64398,172
+calibration,,fb_used,dcgm.csv field 252,1,max,64398,172
+calibration,,fb_used,dcgm.csv field 252,1,last,64398,172
+calibration,,fb_used,dcgm.csv field 252,2,median,64398,172
+calibration,,fb_used,dcgm.csv field 252,2,min,64398,172
+calibration,,fb_used,dcgm.csv field 252,2,max,64914,172
+calibration,,fb_used,dcgm.csv field 252,2,last,64914,172
+calibration,,fb_used,dcgm.csv field 252,3,median,64398,172
+calibration,,fb_used,dcgm.csv field 252,3,min,64398,172
+calibration,,fb_used,dcgm.csv field 252,3,max,64398,172
+calibration,,fb_used,dcgm.csv field 252,3,last,64398,172
+calibration,,nvlink_throughput_total,dcgm.csv field 449,0,median,0,172
+calibration,,nvlink_throughput_total,dcgm.csv field 449,0,min,0,172
+calibration,,nvlink_throughput_total,dcgm.csv field 449,0,max,1031,172
+calibration,,nvlink_throughput_total,dcgm.csv field 449,1,median,0,172
+calibration,,nvlink_throughput_total,dcgm.csv field 449,1,min,0,172
+calibration,,nvlink_throughput_total,dcgm.csv field 449,1,max,1558,172
+calibration,,nvlink_throughput_total,dcgm.csv field 449,2,median,0,172
+calibration,,nvlink_throughput_total,dcgm.csv field 449,2,min,0,172
+calibration,,nvlink_throughput_total,dcgm.csv field 449,2,max,0,172
+calibration,,nvlink_throughput_total,dcgm.csv field 449,3,median,0,172
+calibration,,nvlink_throughput_total,dcgm.csv field 449,3,min,0,172
+calibration,,nvlink_throughput_total,dcgm.csv field 449,3,max,0,172
+calibration,,nvlink_p2p_status,dcgm.csv field 64,0,median,14,172
+calibration,,nvlink_p2p_status,dcgm.csv field 64,0,min,14,172
+calibration,,nvlink_p2p_status,dcgm.csv field 64,0,max,14,172
+calibration,,nvlink_p2p_status,dcgm.csv field 64,1,median,13,172
+calibration,,nvlink_p2p_status,dcgm.csv field 64,1,min,13,172
+calibration,,nvlink_p2p_status,dcgm.csv field 64,1,max,13,172
+calibration,,nvlink_p2p_status,dcgm.csv field 64,2,median,11,172
+calibration,,nvlink_p2p_status,dcgm.csv field 64,2,min,11,172
+calibration,,nvlink_p2p_status,dcgm.csv field 64,2,max,11,172
+calibration,,nvlink_p2p_status,dcgm.csv field 64,3,median,7,172
+calibration,,nvlink_p2p_status,dcgm.csv field 64,3,min,7,172
+calibration,,nvlink_p2p_status,dcgm.csv field 64,3,max,7,172
+calibration,,nvlink_tx_throughput_total,dcgm.csv field 843,0,median,0,172
+calibration,,nvlink_tx_throughput_total,dcgm.csv field 843,0,min,0,172
+calibration,,nvlink_tx_throughput_total,dcgm.csv field 843,0,max,515,172
+calibration,,nvlink_tx_throughput_total,dcgm.csv field 843,1,median,0,172
+calibration,,nvlink_tx_throughput_total,dcgm.csv field 843,1,min,0,172
+calibration,,nvlink_tx_throughput_total,dcgm.csv field 843,1,max,779,172
+calibration,,nvlink_tx_throughput_total,dcgm.csv field 843,2,median,0,172
+calibration,,nvlink_tx_throughput_total,dcgm.csv field 843,2,min,0,172
+calibration,,nvlink_tx_throughput_total,dcgm.csv field 843,2,max,0,172
+calibration,,nvlink_tx_throughput_total,dcgm.csv field 843,3,median,0,172
+calibration,,nvlink_tx_throughput_total,dcgm.csv field 843,3,min,0,172
+calibration,,nvlink_tx_throughput_total,dcgm.csv field 843,3,max,0,172
+calibration,,nvlink_rx_throughput_total,dcgm.csv field 897,0,median,0,172
+calibration,,nvlink_rx_throughput_total,dcgm.csv field 897,0,min,0,172
+calibration,,nvlink_rx_throughput_total,dcgm.csv field 897,0,max,515,172
+calibration,,nvlink_rx_throughput_total,dcgm.csv field 897,1,median,0,172
+calibration,,nvlink_rx_throughput_total,dcgm.csv field 897,1,min,0,172
+calibration,,nvlink_rx_throughput_total,dcgm.csv field 897,1,max,773,172
+calibration,,nvlink_rx_throughput_total,dcgm.csv field 897,2,median,0,172
+calibration,,nvlink_rx_throughput_total,dcgm.csv field 897,2,min,0,172
+calibration,,nvlink_rx_throughput_total,dcgm.csv field 897,2,max,0,172
+calibration,,nvlink_rx_throughput_total,dcgm.csv field 897,3,median,0,172
+calibration,,nvlink_rx_throughput_total,dcgm.csv field 897,3,min,0,172
+calibration,,nvlink_rx_throughput_total,dcgm.csv field 897,3,max,0,172
+calibration,,clocks.current.memory,nvsmi.csv clocks.current.memory,0,median,2619,172
+calibration,,clocks.current.memory,nvsmi.csv clocks.current.memory,0,min,2619,172
+calibration,,clocks.current.memory,nvsmi.csv clocks.current.memory,0,max,2619,172
+calibration,,clocks.current.memory,nvsmi.csv clocks.current.memory,1,median,2619,172
+calibration,,clocks.current.memory,nvsmi.csv clocks.current.memory,1,min,2619,172
+calibration,,clocks.current.memory,nvsmi.csv clocks.current.memory,1,max,2619,172
+calibration,,clocks.current.memory,nvsmi.csv clocks.current.memory,2,median,2619,172
+calibration,,clocks.current.memory,nvsmi.csv clocks.current.memory,2,min,2619,172
+calibration,,clocks.current.memory,nvsmi.csv clocks.current.memory,2,max,2619,172
+calibration,,clocks.current.memory,nvsmi.csv clocks.current.memory,3,median,2619,172
+calibration,,clocks.current.memory,nvsmi.csv clocks.current.memory,3,min,2619,172
+calibration,,clocks.current.memory,nvsmi.csv clocks.current.memory,3,max,2619,172
+calibration,,clocks.current.sm,nvsmi.csv clocks.current.sm,0,median,1980,172
+calibration,,clocks.current.sm,nvsmi.csv clocks.current.sm,0,min,1980,172
+calibration,,clocks.current.sm,nvsmi.csv clocks.current.sm,0,max,1980,172
+calibration,,clocks.current.sm,nvsmi.csv clocks.current.sm,1,median,1980,172
+calibration,,clocks.current.sm,nvsmi.csv clocks.current.sm,1,min,1980,172
+calibration,,clocks.current.sm,nvsmi.csv clocks.current.sm,1,max,1980,172
+calibration,,clocks.current.sm,nvsmi.csv clocks.current.sm,2,median,1980,172
+calibration,,clocks.current.sm,nvsmi.csv clocks.current.sm,2,min,1980,172
+calibration,,clocks.current.sm,nvsmi.csv clocks.current.sm,2,max,1980,172
+calibration,,clocks.current.sm,nvsmi.csv clocks.current.sm,3,median,1980,172
+calibration,,clocks.current.sm,nvsmi.csv clocks.current.sm,3,min,1980,172
+calibration,,clocks.current.sm,nvsmi.csv clocks.current.sm,3,max,1980,172
+calibration,,clocks.max.sm,nvsmi.csv clocks.max.sm,0,median,1980,172
+calibration,,clocks.max.sm,nvsmi.csv clocks.max.sm,0,min,1980,172
+calibration,,clocks.max.sm,nvsmi.csv clocks.max.sm,0,max,1980,172
+calibration,,clocks.max.sm,nvsmi.csv clocks.max.sm,1,median,1980,172
+calibration,,clocks.max.sm,nvsmi.csv clocks.max.sm,1,min,1980,172
+calibration,,clocks.max.sm,nvsmi.csv clocks.max.sm,1,max,1980,172
+calibration,,clocks.max.sm,nvsmi.csv clocks.max.sm,2,median,1980,172
+calibration,,clocks.max.sm,nvsmi.csv clocks.max.sm,2,min,1980,172
+calibration,,clocks.max.sm,nvsmi.csv clocks.max.sm,2,max,1980,172
+calibration,,clocks.max.sm,nvsmi.csv clocks.max.sm,3,median,1980,172
+calibration,,clocks.max.sm,nvsmi.csv clocks.max.sm,3,min,1980,172
+calibration,,clocks.max.sm,nvsmi.csv clocks.max.sm,3,max,1980,172
+calibration,,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,0,share_active,0,172
+calibration,,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,1,share_active,0,172
+calibration,,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,2,share_active,0,172
+calibration,,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,3,share_active,0,172
+calibration,,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,0,share_active,0,172
+calibration,,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,1,share_active,0,172
+calibration,,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,2,share_active,0,172
+calibration,,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,3,share_active,0,172
+calibration,,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,0,share_active,0,172
+calibration,,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,1,share_active,0,172
+calibration,,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,2,share_active,0,172
+calibration,,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,3,share_active,0,172
+calibration,,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,0,share_active,0,172
+calibration,,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,1,share_active,0,172
+calibration,,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,2,share_active,0,172
+calibration,,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,3,share_active,0,172
+calibration,,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,0,share_active,0,172
+calibration,,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,1,share_active,0,172
+calibration,,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,2,share_active,0,172
+calibration,,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,3,share_active,0,172
+calibration,,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,0,share_active,0,172
+calibration,,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,1,share_active,0,172
+calibration,,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,2,share_active,0,172
+calibration,,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,3,share_active,0,172
+calibration,,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,0,share_active,0,172
+calibration,,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,1,share_active,0,172
+calibration,,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,2,share_active,0,172
+calibration,,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,3,share_active,0,172
+calibration,,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,0,share_active,0,172
+calibration,,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,1,share_active,0,172
+calibration,,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,2,share_active,0,172
+calibration,,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,3,share_active,0,172
+calibration,,enforced.power.limit,nvsmi.csv enforced.power.limit,0,median,700,172
+calibration,,enforced.power.limit,nvsmi.csv enforced.power.limit,0,min,700,172
+calibration,,enforced.power.limit,nvsmi.csv enforced.power.limit,0,max,700,172
+calibration,,enforced.power.limit,nvsmi.csv enforced.power.limit,1,median,700,172
+calibration,,enforced.power.limit,nvsmi.csv enforced.power.limit,1,min,700,172
+calibration,,enforced.power.limit,nvsmi.csv enforced.power.limit,1,max,700,172
+calibration,,enforced.power.limit,nvsmi.csv enforced.power.limit,2,median,700,172
+calibration,,enforced.power.limit,nvsmi.csv enforced.power.limit,2,min,700,172
+calibration,,enforced.power.limit,nvsmi.csv enforced.power.limit,2,max,700,172
+calibration,,enforced.power.limit,nvsmi.csv enforced.power.limit,3,median,700,172
+calibration,,enforced.power.limit,nvsmi.csv enforced.power.limit,3,min,700,172
+calibration,,enforced.power.limit,nvsmi.csv enforced.power.limit,3,max,700,172
+calibration,,memory.total,nvsmi.csv memory.total,0,median,81559,172
+calibration,,memory.total,nvsmi.csv memory.total,0,min,81559,172
+calibration,,memory.total,nvsmi.csv memory.total,0,max,81559,172
+calibration,,memory.total,nvsmi.csv memory.total,1,median,81559,172
+calibration,,memory.total,nvsmi.csv memory.total,1,min,81559,172
+calibration,,memory.total,nvsmi.csv memory.total,1,max,81559,172
+calibration,,memory.total,nvsmi.csv memory.total,2,median,81559,172
+calibration,,memory.total,nvsmi.csv memory.total,2,min,81559,172
+calibration,,memory.total,nvsmi.csv memory.total,2,max,81559,172
+calibration,,memory.total,nvsmi.csv memory.total,3,median,81559,172
+calibration,,memory.total,nvsmi.csv memory.total,3,min,81559,172
+calibration,,memory.total,nvsmi.csv memory.total,3,max,81559,172
+calibration,,memory.used,nvsmi.csv memory.used,0,median,64399,172
+calibration,,memory.used,nvsmi.csv memory.used,0,min,64399,172
+calibration,,memory.used,nvsmi.csv memory.used,0,max,64399,172
+calibration,,memory.used,nvsmi.csv memory.used,0,last,64399,172
+calibration,,memory.used,nvsmi.csv memory.used,1,median,64399,172
+calibration,,memory.used,nvsmi.csv memory.used,1,min,64399,172
+calibration,,memory.used,nvsmi.csv memory.used,1,max,64399,172
+calibration,,memory.used,nvsmi.csv memory.used,1,last,64399,172
+calibration,,memory.used,nvsmi.csv memory.used,2,median,64399,172
+calibration,,memory.used,nvsmi.csv memory.used,2,min,64399,172
+calibration,,memory.used,nvsmi.csv memory.used,2,max,64399,172
+calibration,,memory.used,nvsmi.csv memory.used,2,last,64399,172
+calibration,,memory.used,nvsmi.csv memory.used,3,median,64399,172
+calibration,,memory.used,nvsmi.csv memory.used,3,min,64399,172
+calibration,,memory.used,nvsmi.csv memory.used,3,max,64399,172
+calibration,,memory.used,nvsmi.csv memory.used,3,last,64399,172
+calibration,,power.default_limit,nvsmi.csv power.default_limit,0,median,700,172
+calibration,,power.default_limit,nvsmi.csv power.default_limit,0,min,700,172
+calibration,,power.default_limit,nvsmi.csv power.default_limit,0,max,700,172
+calibration,,power.default_limit,nvsmi.csv power.default_limit,1,median,700,172
+calibration,,power.default_limit,nvsmi.csv power.default_limit,1,min,700,172
+calibration,,power.default_limit,nvsmi.csv power.default_limit,1,max,700,172
+calibration,,power.default_limit,nvsmi.csv power.default_limit,2,median,700,172
+calibration,,power.default_limit,nvsmi.csv power.default_limit,2,min,700,172
+calibration,,power.default_limit,nvsmi.csv power.default_limit,2,max,700,172
+calibration,,power.default_limit,nvsmi.csv power.default_limit,3,median,700,172
+calibration,,power.default_limit,nvsmi.csv power.default_limit,3,min,700,172
+calibration,,power.default_limit,nvsmi.csv power.default_limit,3,max,700,172
+calibration,,power.draw,nvsmi.csv power.draw,0,median,124.385000,172
+calibration,,power.draw,nvsmi.csv power.draw,0,min,123.910000,172
+calibration,,power.draw,nvsmi.csv power.draw,0,max,125.040000,172
+calibration,,power.draw,nvsmi.csv power.draw,1,median,125.375000,172
+calibration,,power.draw,nvsmi.csv power.draw,1,min,123.460000,172
+calibration,,power.draw,nvsmi.csv power.draw,1,max,126.340000,172
+calibration,,power.draw,nvsmi.csv power.draw,2,median,120.185000,172
+calibration,,power.draw,nvsmi.csv power.draw,2,min,119.750000,172
+calibration,,power.draw,nvsmi.csv power.draw,2,max,120.630000,172
+calibration,,power.draw,nvsmi.csv power.draw,3,median,133.695000,172
+calibration,,power.draw,nvsmi.csv power.draw,3,min,133.070000,172
+calibration,,power.draw,nvsmi.csv power.draw,3,max,134.430000,172
+calibration,,power.limit,nvsmi.csv power.limit,0,median,700,172
+calibration,,power.limit,nvsmi.csv power.limit,0,min,700,172
+calibration,,power.limit,nvsmi.csv power.limit,0,max,700,172
+calibration,,power.limit,nvsmi.csv power.limit,1,median,700,172
+calibration,,power.limit,nvsmi.csv power.limit,1,min,700,172
+calibration,,power.limit,nvsmi.csv power.limit,1,max,700,172
+calibration,,power.limit,nvsmi.csv power.limit,2,median,700,172
+calibration,,power.limit,nvsmi.csv power.limit,2,min,700,172
+calibration,,power.limit,nvsmi.csv power.limit,2,max,700,172
+calibration,,power.limit,nvsmi.csv power.limit,3,median,700,172
+calibration,,power.limit,nvsmi.csv power.limit,3,min,700,172
+calibration,,power.limit,nvsmi.csv power.limit,3,max,700,172
+calibration,,power.max_limit,nvsmi.csv power.max_limit,0,median,700,172
+calibration,,power.max_limit,nvsmi.csv power.max_limit,0,min,700,172
+calibration,,power.max_limit,nvsmi.csv power.max_limit,0,max,700,172
+calibration,,power.max_limit,nvsmi.csv power.max_limit,1,median,700,172
+calibration,,power.max_limit,nvsmi.csv power.max_limit,1,min,700,172
+calibration,,power.max_limit,nvsmi.csv power.max_limit,1,max,700,172
+calibration,,power.max_limit,nvsmi.csv power.max_limit,2,median,700,172
+calibration,,power.max_limit,nvsmi.csv power.max_limit,2,min,700,172
+calibration,,power.max_limit,nvsmi.csv power.max_limit,2,max,700,172
+calibration,,power.max_limit,nvsmi.csv power.max_limit,3,median,700,172
+calibration,,power.max_limit,nvsmi.csv power.max_limit,3,min,700,172
+calibration,,power.max_limit,nvsmi.csv power.max_limit,3,max,700,172
+calibration,,power.min_limit,nvsmi.csv power.min_limit,0,median,200,172
+calibration,,power.min_limit,nvsmi.csv power.min_limit,0,min,200,172
+calibration,,power.min_limit,nvsmi.csv power.min_limit,0,max,200,172
+calibration,,power.min_limit,nvsmi.csv power.min_limit,1,median,200,172
+calibration,,power.min_limit,nvsmi.csv power.min_limit,1,min,200,172
+calibration,,power.min_limit,nvsmi.csv power.min_limit,1,max,200,172
+calibration,,power.min_limit,nvsmi.csv power.min_limit,2,median,200,172
+calibration,,power.min_limit,nvsmi.csv power.min_limit,2,min,200,172
+calibration,,power.min_limit,nvsmi.csv power.min_limit,2,max,200,172
+calibration,,power.min_limit,nvsmi.csv power.min_limit,3,median,200,172
+calibration,,power.min_limit,nvsmi.csv power.min_limit,3,min,200,172
+calibration,,power.min_limit,nvsmi.csv power.min_limit,3,max,200,172
+calibration,,temperature.gpu,nvsmi.csv temperature.gpu,0,median,39,172
+calibration,,temperature.gpu,nvsmi.csv temperature.gpu,0,min,38,172
+calibration,,temperature.gpu,nvsmi.csv temperature.gpu,0,max,40,172
+calibration,,temperature.gpu,nvsmi.csv temperature.gpu,1,median,32,172
+calibration,,temperature.gpu,nvsmi.csv temperature.gpu,1,min,31,172
+calibration,,temperature.gpu,nvsmi.csv temperature.gpu,1,max,34,172
+calibration,,temperature.gpu,nvsmi.csv temperature.gpu,2,median,34,172
+calibration,,temperature.gpu,nvsmi.csv temperature.gpu,2,min,33,172
+calibration,,temperature.gpu,nvsmi.csv temperature.gpu,2,max,34,172
+calibration,,temperature.gpu,nvsmi.csv temperature.gpu,3,median,42,172
+calibration,,temperature.gpu,nvsmi.csv temperature.gpu,3,min,42,172
+calibration,,temperature.gpu,nvsmi.csv temperature.gpu,3,max,43,172
+calibration,,temperature.memory,nvsmi.csv temperature.memory,0,median,45,172
+calibration,,temperature.memory,nvsmi.csv temperature.memory,0,min,45,172
+calibration,,temperature.memory,nvsmi.csv temperature.memory,0,max,47,172
+calibration,,temperature.memory,nvsmi.csv temperature.memory,1,median,38,172
+calibration,,temperature.memory,nvsmi.csv temperature.memory,1,min,38,172
+calibration,,temperature.memory,nvsmi.csv temperature.memory,1,max,40,172
+calibration,,temperature.memory,nvsmi.csv temperature.memory,2,median,39,172
+calibration,,temperature.memory,nvsmi.csv temperature.memory,2,min,39,172
+calibration,,temperature.memory,nvsmi.csv temperature.memory,2,max,41,172
+calibration,,temperature.memory,nvsmi.csv temperature.memory,3,median,46,172
+calibration,,temperature.memory,nvsmi.csv temperature.memory,3,min,46,172
+calibration,,temperature.memory,nvsmi.csv temperature.memory,3,max,47,172
+calibration,,utilization.gpu,nvsmi.csv utilization.gpu,0,median,0,172
+calibration,,utilization.gpu,nvsmi.csv utilization.gpu,0,min,0,172
+calibration,,utilization.gpu,nvsmi.csv utilization.gpu,0,max,0,172
+calibration,,utilization.gpu,nvsmi.csv utilization.gpu,1,median,0,172
+calibration,,utilization.gpu,nvsmi.csv utilization.gpu,1,min,0,172
+calibration,,utilization.gpu,nvsmi.csv utilization.gpu,1,max,0,172
+calibration,,utilization.gpu,nvsmi.csv utilization.gpu,2,median,0,172
+calibration,,utilization.gpu,nvsmi.csv utilization.gpu,2,min,0,172
+calibration,,utilization.gpu,nvsmi.csv utilization.gpu,2,max,0,172
+calibration,,utilization.gpu,nvsmi.csv utilization.gpu,3,median,0,172
+calibration,,utilization.gpu,nvsmi.csv utilization.gpu,3,min,0,172
+calibration,,utilization.gpu,nvsmi.csv utilization.gpu,3,max,0,172
+calibration,,utilization.memory,nvsmi.csv utilization.memory,0,median,0,172
+calibration,,utilization.memory,nvsmi.csv utilization.memory,0,min,0,172
+calibration,,utilization.memory,nvsmi.csv utilization.memory,0,max,0,172
+calibration,,utilization.memory,nvsmi.csv utilization.memory,1,median,0,172
+calibration,,utilization.memory,nvsmi.csv utilization.memory,1,min,0,172
+calibration,,utilization.memory,nvsmi.csv utilization.memory,1,max,0,172
+calibration,,utilization.memory,nvsmi.csv utilization.memory,2,median,0,172
+calibration,,utilization.memory,nvsmi.csv utilization.memory,2,min,0,172
+calibration,,utilization.memory,nvsmi.csv utilization.memory,2,max,0,172
+calibration,,utilization.memory,nvsmi.csv utilization.memory,3,median,0,172
+calibration,,utilization.memory,nvsmi.csv utilization.memory,3,min,0,172
+calibration,,utilization.memory,nvsmi.csv utilization.memory,3,max,0,172
+idle,,sm_clock,dcgm.csv field 100,0,median,1980,10
+idle,,sm_clock,dcgm.csv field 100,0,min,1980,10
+idle,,sm_clock,dcgm.csv field 100,0,max,1980,10
+idle,,sm_clock,dcgm.csv field 100,1,median,1980,10
+idle,,sm_clock,dcgm.csv field 100,1,min,1980,10
+idle,,sm_clock,dcgm.csv field 100,1,max,1980,10
+idle,,sm_clock,dcgm.csv field 100,2,median,1980,10
+idle,,sm_clock,dcgm.csv field 100,2,min,1980,10
+idle,,sm_clock,dcgm.csv field 100,2,max,1980,10
+idle,,sm_clock,dcgm.csv field 100,3,median,1980,10
+idle,,sm_clock,dcgm.csv field 100,3,min,1980,10
+idle,,sm_clock,dcgm.csv field 100,3,max,1980,10
+idle,,mem_clock,dcgm.csv field 101,0,median,2619,10
+idle,,mem_clock,dcgm.csv field 101,0,min,2619,10
+idle,,mem_clock,dcgm.csv field 101,0,max,2619,10
+idle,,mem_clock,dcgm.csv field 101,1,median,2619,10
+idle,,mem_clock,dcgm.csv field 101,1,min,2619,10
+idle,,mem_clock,dcgm.csv field 101,1,max,2619,10
+idle,,mem_clock,dcgm.csv field 101,2,median,2619,10
+idle,,mem_clock,dcgm.csv field 101,2,min,2619,10
+idle,,mem_clock,dcgm.csv field 101,2,max,2619,10
+idle,,mem_clock,dcgm.csv field 101,3,median,2619,10
+idle,,mem_clock,dcgm.csv field 101,3,min,2619,10
+idle,,mem_clock,dcgm.csv field 101,3,max,2619,10
+idle,,clock_event_reasons,dcgm.csv field 112,0,share_nonzero,0,10
+idle,,clock_event_reasons,dcgm.csv field 112,1,share_nonzero,0,10
+idle,,clock_event_reasons,dcgm.csv field 112,2,share_nonzero,0,10
+idle,,clock_event_reasons,dcgm.csv field 112,3,share_nonzero,0,10
+idle,,memory_temp,dcgm.csv field 140,0,median,47,10
+idle,,memory_temp,dcgm.csv field 140,0,min,45,10
+idle,,memory_temp,dcgm.csv field 140,0,max,47,10
+idle,,memory_temp,dcgm.csv field 140,1,median,39,10
+idle,,memory_temp,dcgm.csv field 140,1,min,39,10
+idle,,memory_temp,dcgm.csv field 140,1,max,40,10
+idle,,memory_temp,dcgm.csv field 140,2,median,40,10
+idle,,memory_temp,dcgm.csv field 140,2,min,39,10
+idle,,memory_temp,dcgm.csv field 140,2,max,41,10
+idle,,memory_temp,dcgm.csv field 140,3,median,46,10
+idle,,memory_temp,dcgm.csv field 140,3,min,46,10
+idle,,memory_temp,dcgm.csv field 140,3,max,47,10
+idle,,gpu_temp,dcgm.csv field 150,0,median,40,10
+idle,,gpu_temp,dcgm.csv field 150,0,min,40,10
+idle,,gpu_temp,dcgm.csv field 150,0,max,40,10
+idle,,gpu_temp,dcgm.csv field 150,1,median,33,10
+idle,,gpu_temp,dcgm.csv field 150,1,min,33,10
+idle,,gpu_temp,dcgm.csv field 150,1,max,33,10
+idle,,gpu_temp,dcgm.csv field 150,2,median,34,10
+idle,,gpu_temp,dcgm.csv field 150,2,min,34,10
+idle,,gpu_temp,dcgm.csv field 150,2,max,35,10
+idle,,gpu_temp,dcgm.csv field 150,3,median,43,10
+idle,,gpu_temp,dcgm.csv field 150,3,min,43,10
+idle,,gpu_temp,dcgm.csv field 150,3,max,43,10
+idle,,gpu_temp_margin,dcgm.csv field 153,0,median,47,10
+idle,,gpu_temp_margin,dcgm.csv field 153,0,min,47,10
+idle,,gpu_temp_margin,dcgm.csv field 153,0,max,47,10
+idle,,gpu_temp_margin,dcgm.csv field 153,1,median,54,10
+idle,,gpu_temp_margin,dcgm.csv field 153,1,min,54,10
+idle,,gpu_temp_margin,dcgm.csv field 153,1,max,54,10
+idle,,gpu_temp_margin,dcgm.csv field 153,2,median,53,10
+idle,,gpu_temp_margin,dcgm.csv field 153,2,min,53,10
+idle,,gpu_temp_margin,dcgm.csv field 153,2,max,53,10
+idle,,gpu_temp_margin,dcgm.csv field 153,3,median,44,10
+idle,,gpu_temp_margin,dcgm.csv field 153,3,min,44,10
+idle,,gpu_temp_margin,dcgm.csv field 153,3,max,44,10
+idle,,board_power,dcgm.csv field 155,0,median,125.109500,10
+idle,,board_power,dcgm.csv field 155,0,min,124.943000,10
+idle,,board_power,dcgm.csv field 155,0,max,154.762000,10
+idle,,board_power,dcgm.csv field 155,1,median,123.958000,10
+idle,,board_power,dcgm.csv field 155,1,min,123.859000,10
+idle,,board_power,dcgm.csv field 155,1,max,153.538000,10
+idle,,board_power,dcgm.csv field 155,2,median,121.291500,10
+idle,,board_power,dcgm.csv field 155,2,min,121.203000,10
+idle,,board_power,dcgm.csv field 155,2,max,143.722000,10
+idle,,board_power,dcgm.csv field 155,3,median,135.214000,10
+idle,,board_power,dcgm.csv field 155,3,min,134.988000,10
+idle,,board_power,dcgm.csv field 155,3,max,162.892000,10
+idle,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,median,0,10
+idle,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,min,0,10
+idle,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,max,2063156580,10
+idle,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,1,median,0,10
+idle,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,1,min,0,10
+idle,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,1,max,1548589711,10
+idle,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,2,median,0,10
+idle,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,2,min,0,10
+idle,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,2,max,1772392480,10
+idle,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,3,median,0,10
+idle,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,3,min,0,10
+idle,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,3,max,1834881154,10
+idle,,pcie_replay_total,dcgm.csv field 202,0,median,0,10
+idle,,pcie_replay_total,dcgm.csv field 202,0,min,0,10
+idle,,pcie_replay_total,dcgm.csv field 202,0,max,0,10
+idle,,pcie_replay_total,dcgm.csv field 202,1,median,0,10
+idle,,pcie_replay_total,dcgm.csv field 202,1,min,0,10
+idle,,pcie_replay_total,dcgm.csv field 202,1,max,0,10
+idle,,pcie_replay_total,dcgm.csv field 202,2,median,0,10
+idle,,pcie_replay_total,dcgm.csv field 202,2,min,0,10
+idle,,pcie_replay_total,dcgm.csv field 202,2,max,0,10
+idle,,pcie_replay_total,dcgm.csv field 202,3,median,0,10
+idle,,pcie_replay_total,dcgm.csv field 202,3,min,0,10
+idle,,pcie_replay_total,dcgm.csv field 202,3,max,0,10
+idle,,gpu_util,dcgm.csv field 203,0,median,0,10
+idle,,gpu_util,dcgm.csv field 203,0,min,0,10
+idle,,gpu_util,dcgm.csv field 203,0,max,0,10
+idle,,gpu_util,dcgm.csv field 203,1,median,0,10
+idle,,gpu_util,dcgm.csv field 203,1,min,0,10
+idle,,gpu_util,dcgm.csv field 203,1,max,0,10
+idle,,gpu_util,dcgm.csv field 203,2,median,0,10
+idle,,gpu_util,dcgm.csv field 203,2,min,0,10
+idle,,gpu_util,dcgm.csv field 203,2,max,37,10
+idle,,gpu_util,dcgm.csv field 203,3,median,0,10
+idle,,gpu_util,dcgm.csv field 203,3,min,0,10
+idle,,gpu_util,dcgm.csv field 203,3,max,0,10
+idle,,mem_copy_util,dcgm.csv field 204,0,median,0,10
+idle,,mem_copy_util,dcgm.csv field 204,0,min,0,10
+idle,,mem_copy_util,dcgm.csv field 204,0,max,1,10
+idle,,mem_copy_util,dcgm.csv field 204,1,median,0,10
+idle,,mem_copy_util,dcgm.csv field 204,1,min,0,10
+idle,,mem_copy_util,dcgm.csv field 204,1,max,0,10
+idle,,mem_copy_util,dcgm.csv field 204,2,median,0,10
+idle,,mem_copy_util,dcgm.csv field 204,2,min,0,10
+idle,,mem_copy_util,dcgm.csv field 204,2,max,0,10
+idle,,mem_copy_util,dcgm.csv field 204,3,median,0,10
+idle,,mem_copy_util,dcgm.csv field 204,3,min,0,10
+idle,,mem_copy_util,dcgm.csv field 204,3,max,6,10
+idle,,fb_used,dcgm.csv field 252,0,median,64914,10
+idle,,fb_used,dcgm.csv field 252,0,min,64914,10
+idle,,fb_used,dcgm.csv field 252,0,max,64914,10
+idle,,fb_used,dcgm.csv field 252,0,last,64914,10
+idle,,fb_used,dcgm.csv field 252,1,median,64914,10
+idle,,fb_used,dcgm.csv field 252,1,min,64914,10
+idle,,fb_used,dcgm.csv field 252,1,max,64914,10
+idle,,fb_used,dcgm.csv field 252,1,last,64914,10
+idle,,fb_used,dcgm.csv field 252,2,median,64914,10
+idle,,fb_used,dcgm.csv field 252,2,min,64914,10
+idle,,fb_used,dcgm.csv field 252,2,max,64914,10
+idle,,fb_used,dcgm.csv field 252,2,last,64914,10
+idle,,fb_used,dcgm.csv field 252,3,median,64914,10
+idle,,fb_used,dcgm.csv field 252,3,min,64914,10
+idle,,fb_used,dcgm.csv field 252,3,max,64914,10
+idle,,fb_used,dcgm.csv field 252,3,last,64914,10
+idle,,nvlink_throughput_total,dcgm.csv field 449,0,median,0,10
+idle,,nvlink_throughput_total,dcgm.csv field 449,0,min,0,10
+idle,,nvlink_throughput_total,dcgm.csv field 449,0,max,2063,10
+idle,,nvlink_throughput_total,dcgm.csv field 449,1,median,0,10
+idle,,nvlink_throughput_total,dcgm.csv field 449,1,min,0,10
+idle,,nvlink_throughput_total,dcgm.csv field 449,1,max,1536,10
+idle,,nvlink_throughput_total,dcgm.csv field 449,2,median,0,10
+idle,,nvlink_throughput_total,dcgm.csv field 449,2,min,0,10
+idle,,nvlink_throughput_total,dcgm.csv field 449,2,max,1772,10
+idle,,nvlink_throughput_total,dcgm.csv field 449,3,median,0,10
+idle,,nvlink_throughput_total,dcgm.csv field 449,3,min,0,10
+idle,,nvlink_throughput_total,dcgm.csv field 449,3,max,1834,10
+idle,,nvlink_p2p_status,dcgm.csv field 64,0,median,14,10
+idle,,nvlink_p2p_status,dcgm.csv field 64,0,min,14,10
+idle,,nvlink_p2p_status,dcgm.csv field 64,0,max,14,10
+idle,,nvlink_p2p_status,dcgm.csv field 64,1,median,13,10
+idle,,nvlink_p2p_status,dcgm.csv field 64,1,min,13,10
+idle,,nvlink_p2p_status,dcgm.csv field 64,1,max,13,10
+idle,,nvlink_p2p_status,dcgm.csv field 64,2,median,11,10
+idle,,nvlink_p2p_status,dcgm.csv field 64,2,min,11,10
+idle,,nvlink_p2p_status,dcgm.csv field 64,2,max,11,10
+idle,,nvlink_p2p_status,dcgm.csv field 64,3,median,7,10
+idle,,nvlink_p2p_status,dcgm.csv field 64,3,min,7,10
+idle,,nvlink_p2p_status,dcgm.csv field 64,3,max,7,10
+idle,,nvlink_tx_throughput_total,dcgm.csv field 843,0,median,0,10
+idle,,nvlink_tx_throughput_total,dcgm.csv field 843,0,min,0,10
+idle,,nvlink_tx_throughput_total,dcgm.csv field 843,0,max,1031,10
+idle,,nvlink_tx_throughput_total,dcgm.csv field 843,1,median,0,10
+idle,,nvlink_tx_throughput_total,dcgm.csv field 843,1,min,0,10
+idle,,nvlink_tx_throughput_total,dcgm.csv field 843,1,max,768,10
+idle,,nvlink_tx_throughput_total,dcgm.csv field 843,2,median,0,10
+idle,,nvlink_tx_throughput_total,dcgm.csv field 843,2,min,0,10
+idle,,nvlink_tx_throughput_total,dcgm.csv field 843,2,max,886,10
+idle,,nvlink_tx_throughput_total,dcgm.csv field 843,3,median,0,10
+idle,,nvlink_tx_throughput_total,dcgm.csv field 843,3,min,0,10
+idle,,nvlink_tx_throughput_total,dcgm.csv field 843,3,max,917,10
+idle,,nvlink_rx_throughput_total,dcgm.csv field 897,0,median,0,10
+idle,,nvlink_rx_throughput_total,dcgm.csv field 897,0,min,0,10
+idle,,nvlink_rx_throughput_total,dcgm.csv field 897,0,max,1031,10
+idle,,nvlink_rx_throughput_total,dcgm.csv field 897,1,median,0,10
+idle,,nvlink_rx_throughput_total,dcgm.csv field 897,1,min,0,10
+idle,,nvlink_rx_throughput_total,dcgm.csv field 897,1,max,774,10
+idle,,nvlink_rx_throughput_total,dcgm.csv field 897,2,median,0,10
+idle,,nvlink_rx_throughput_total,dcgm.csv field 897,2,min,0,10
+idle,,nvlink_rx_throughput_total,dcgm.csv field 897,2,max,886,10
+idle,,nvlink_rx_throughput_total,dcgm.csv field 897,3,median,0,10
+idle,,nvlink_rx_throughput_total,dcgm.csv field 897,3,min,0,10
+idle,,nvlink_rx_throughput_total,dcgm.csv field 897,3,max,917,10
+idle,,clocks.current.memory,nvsmi.csv clocks.current.memory,0,median,2619,11
+idle,,clocks.current.memory,nvsmi.csv clocks.current.memory,0,min,2619,11
+idle,,clocks.current.memory,nvsmi.csv clocks.current.memory,0,max,2619,11
+idle,,clocks.current.memory,nvsmi.csv clocks.current.memory,1,median,2619,11
+idle,,clocks.current.memory,nvsmi.csv clocks.current.memory,1,min,2619,11
+idle,,clocks.current.memory,nvsmi.csv clocks.current.memory,1,max,2619,11
+idle,,clocks.current.memory,nvsmi.csv clocks.current.memory,2,median,2619,11
+idle,,clocks.current.memory,nvsmi.csv clocks.current.memory,2,min,2619,11
+idle,,clocks.current.memory,nvsmi.csv clocks.current.memory,2,max,2619,11
+idle,,clocks.current.memory,nvsmi.csv clocks.current.memory,3,median,2619,11
+idle,,clocks.current.memory,nvsmi.csv clocks.current.memory,3,min,2619,11
+idle,,clocks.current.memory,nvsmi.csv clocks.current.memory,3,max,2619,11
+idle,,clocks.current.sm,nvsmi.csv clocks.current.sm,0,median,1980,11
+idle,,clocks.current.sm,nvsmi.csv clocks.current.sm,0,min,1980,11
+idle,,clocks.current.sm,nvsmi.csv clocks.current.sm,0,max,1980,11
+idle,,clocks.current.sm,nvsmi.csv clocks.current.sm,1,median,1980,11
+idle,,clocks.current.sm,nvsmi.csv clocks.current.sm,1,min,1980,11
+idle,,clocks.current.sm,nvsmi.csv clocks.current.sm,1,max,1980,11
+idle,,clocks.current.sm,nvsmi.csv clocks.current.sm,2,median,1980,11
+idle,,clocks.current.sm,nvsmi.csv clocks.current.sm,2,min,1980,11
+idle,,clocks.current.sm,nvsmi.csv clocks.current.sm,2,max,1980,11
+idle,,clocks.current.sm,nvsmi.csv clocks.current.sm,3,median,1980,11
+idle,,clocks.current.sm,nvsmi.csv clocks.current.sm,3,min,1980,11
+idle,,clocks.current.sm,nvsmi.csv clocks.current.sm,3,max,1980,11
+idle,,clocks.max.sm,nvsmi.csv clocks.max.sm,0,median,1980,11
+idle,,clocks.max.sm,nvsmi.csv clocks.max.sm,0,min,1980,11
+idle,,clocks.max.sm,nvsmi.csv clocks.max.sm,0,max,1980,11
+idle,,clocks.max.sm,nvsmi.csv clocks.max.sm,1,median,1980,11
+idle,,clocks.max.sm,nvsmi.csv clocks.max.sm,1,min,1980,11
+idle,,clocks.max.sm,nvsmi.csv clocks.max.sm,1,max,1980,11
+idle,,clocks.max.sm,nvsmi.csv clocks.max.sm,2,median,1980,11
+idle,,clocks.max.sm,nvsmi.csv clocks.max.sm,2,min,1980,11
+idle,,clocks.max.sm,nvsmi.csv clocks.max.sm,2,max,1980,11
+idle,,clocks.max.sm,nvsmi.csv clocks.max.sm,3,median,1980,11
+idle,,clocks.max.sm,nvsmi.csv clocks.max.sm,3,min,1980,11
+idle,,clocks.max.sm,nvsmi.csv clocks.max.sm,3,max,1980,11
+idle,,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,0,share_active,0,11
+idle,,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,1,share_active,0,11
+idle,,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,2,share_active,0,11
+idle,,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,3,share_active,0,11
+idle,,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,0,share_active,0,11
+idle,,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,1,share_active,0,11
+idle,,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,2,share_active,0,11
+idle,,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,3,share_active,0,11
+idle,,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,0,share_active,0,11
+idle,,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,1,share_active,0,11
+idle,,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,2,share_active,0,11
+idle,,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,3,share_active,0,11
+idle,,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,0,share_active,0,11
+idle,,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,1,share_active,0,11
+idle,,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,2,share_active,0,11
+idle,,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,3,share_active,0,11
+idle,,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,0,share_active,0,11
+idle,,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,1,share_active,0,11
+idle,,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,2,share_active,0,11
+idle,,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,3,share_active,0,11
+idle,,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,0,share_active,0,11
+idle,,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,1,share_active,0,11
+idle,,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,2,share_active,0,11
+idle,,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,3,share_active,0,11
+idle,,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,0,share_active,0,11
+idle,,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,1,share_active,0,11
+idle,,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,2,share_active,0,11
+idle,,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,3,share_active,0,11
+idle,,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,0,share_active,0,11
+idle,,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,1,share_active,0,11
+idle,,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,2,share_active,0,11
+idle,,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,3,share_active,0,11
+idle,,enforced.power.limit,nvsmi.csv enforced.power.limit,0,median,700,11
+idle,,enforced.power.limit,nvsmi.csv enforced.power.limit,0,min,700,11
+idle,,enforced.power.limit,nvsmi.csv enforced.power.limit,0,max,700,11
+idle,,enforced.power.limit,nvsmi.csv enforced.power.limit,1,median,700,11
+idle,,enforced.power.limit,nvsmi.csv enforced.power.limit,1,min,700,11
+idle,,enforced.power.limit,nvsmi.csv enforced.power.limit,1,max,700,11
+idle,,enforced.power.limit,nvsmi.csv enforced.power.limit,2,median,700,11
+idle,,enforced.power.limit,nvsmi.csv enforced.power.limit,2,min,700,11
+idle,,enforced.power.limit,nvsmi.csv enforced.power.limit,2,max,700,11
+idle,,enforced.power.limit,nvsmi.csv enforced.power.limit,3,median,700,11
+idle,,enforced.power.limit,nvsmi.csv enforced.power.limit,3,min,700,11
+idle,,enforced.power.limit,nvsmi.csv enforced.power.limit,3,max,700,11
+idle,,memory.total,nvsmi.csv memory.total,0,median,81559,11
+idle,,memory.total,nvsmi.csv memory.total,0,min,81559,11
+idle,,memory.total,nvsmi.csv memory.total,0,max,81559,11
+idle,,memory.total,nvsmi.csv memory.total,1,median,81559,11
+idle,,memory.total,nvsmi.csv memory.total,1,min,81559,11
+idle,,memory.total,nvsmi.csv memory.total,1,max,81559,11
+idle,,memory.total,nvsmi.csv memory.total,2,median,81559,11
+idle,,memory.total,nvsmi.csv memory.total,2,min,81559,11
+idle,,memory.total,nvsmi.csv memory.total,2,max,81559,11
+idle,,memory.total,nvsmi.csv memory.total,3,median,81559,11
+idle,,memory.total,nvsmi.csv memory.total,3,min,81559,11
+idle,,memory.total,nvsmi.csv memory.total,3,max,81559,11
+idle,,memory.used,nvsmi.csv memory.used,0,median,64915,11
+idle,,memory.used,nvsmi.csv memory.used,0,min,64915,11
+idle,,memory.used,nvsmi.csv memory.used,0,max,64915,11
+idle,,memory.used,nvsmi.csv memory.used,0,last,64915,11
+idle,,memory.used,nvsmi.csv memory.used,1,median,64915,11
+idle,,memory.used,nvsmi.csv memory.used,1,min,64915,11
+idle,,memory.used,nvsmi.csv memory.used,1,max,64915,11
+idle,,memory.used,nvsmi.csv memory.used,1,last,64915,11
+idle,,memory.used,nvsmi.csv memory.used,2,median,64915,11
+idle,,memory.used,nvsmi.csv memory.used,2,min,64915,11
+idle,,memory.used,nvsmi.csv memory.used,2,max,64915,11
+idle,,memory.used,nvsmi.csv memory.used,2,last,64915,11
+idle,,memory.used,nvsmi.csv memory.used,3,median,64915,11
+idle,,memory.used,nvsmi.csv memory.used,3,min,64915,11
+idle,,memory.used,nvsmi.csv memory.used,3,max,64915,11
+idle,,memory.used,nvsmi.csv memory.used,3,last,64915,11
+idle,,power.default_limit,nvsmi.csv power.default_limit,0,median,700,11
+idle,,power.default_limit,nvsmi.csv power.default_limit,0,min,700,11
+idle,,power.default_limit,nvsmi.csv power.default_limit,0,max,700,11
+idle,,power.default_limit,nvsmi.csv power.default_limit,1,median,700,11
+idle,,power.default_limit,nvsmi.csv power.default_limit,1,min,700,11
+idle,,power.default_limit,nvsmi.csv power.default_limit,1,max,700,11
+idle,,power.default_limit,nvsmi.csv power.default_limit,2,median,700,11
+idle,,power.default_limit,nvsmi.csv power.default_limit,2,min,700,11
+idle,,power.default_limit,nvsmi.csv power.default_limit,2,max,700,11
+idle,,power.default_limit,nvsmi.csv power.default_limit,3,median,700,11
+idle,,power.default_limit,nvsmi.csv power.default_limit,3,min,700,11
+idle,,power.default_limit,nvsmi.csv power.default_limit,3,max,700,11
+idle,,power.draw,nvsmi.csv power.draw,0,median,125.130000,11
+idle,,power.draw,nvsmi.csv power.draw,0,min,124.970000,11
+idle,,power.draw,nvsmi.csv power.draw,0,max,154.750000,11
+idle,,power.draw,nvsmi.csv power.draw,1,median,123.980000,11
+idle,,power.draw,nvsmi.csv power.draw,1,min,123.850000,11
+idle,,power.draw,nvsmi.csv power.draw,1,max,154.040000,11
+idle,,power.draw,nvsmi.csv power.draw,2,median,121.280000,11
+idle,,power.draw,nvsmi.csv power.draw,2,min,121.200000,11
+idle,,power.draw,nvsmi.csv power.draw,2,max,149.130000,11
+idle,,power.draw,nvsmi.csv power.draw,3,median,135.240000,11
+idle,,power.draw,nvsmi.csv power.draw,3,min,134.970000,11
+idle,,power.draw,nvsmi.csv power.draw,3,max,164.730000,11
+idle,,power.limit,nvsmi.csv power.limit,0,median,700,11
+idle,,power.limit,nvsmi.csv power.limit,0,min,700,11
+idle,,power.limit,nvsmi.csv power.limit,0,max,700,11
+idle,,power.limit,nvsmi.csv power.limit,1,median,700,11
+idle,,power.limit,nvsmi.csv power.limit,1,min,700,11
+idle,,power.limit,nvsmi.csv power.limit,1,max,700,11
+idle,,power.limit,nvsmi.csv power.limit,2,median,700,11
+idle,,power.limit,nvsmi.csv power.limit,2,min,700,11
+idle,,power.limit,nvsmi.csv power.limit,2,max,700,11
+idle,,power.limit,nvsmi.csv power.limit,3,median,700,11
+idle,,power.limit,nvsmi.csv power.limit,3,min,700,11
+idle,,power.limit,nvsmi.csv power.limit,3,max,700,11
+idle,,power.max_limit,nvsmi.csv power.max_limit,0,median,700,11
+idle,,power.max_limit,nvsmi.csv power.max_limit,0,min,700,11
+idle,,power.max_limit,nvsmi.csv power.max_limit,0,max,700,11
+idle,,power.max_limit,nvsmi.csv power.max_limit,1,median,700,11
+idle,,power.max_limit,nvsmi.csv power.max_limit,1,min,700,11
+idle,,power.max_limit,nvsmi.csv power.max_limit,1,max,700,11
+idle,,power.max_limit,nvsmi.csv power.max_limit,2,median,700,11
+idle,,power.max_limit,nvsmi.csv power.max_limit,2,min,700,11
+idle,,power.max_limit,nvsmi.csv power.max_limit,2,max,700,11
+idle,,power.max_limit,nvsmi.csv power.max_limit,3,median,700,11
+idle,,power.max_limit,nvsmi.csv power.max_limit,3,min,700,11
+idle,,power.max_limit,nvsmi.csv power.max_limit,3,max,700,11
+idle,,power.min_limit,nvsmi.csv power.min_limit,0,median,200,11
+idle,,power.min_limit,nvsmi.csv power.min_limit,0,min,200,11
+idle,,power.min_limit,nvsmi.csv power.min_limit,0,max,200,11
+idle,,power.min_limit,nvsmi.csv power.min_limit,1,median,200,11
+idle,,power.min_limit,nvsmi.csv power.min_limit,1,min,200,11
+idle,,power.min_limit,nvsmi.csv power.min_limit,1,max,200,11
+idle,,power.min_limit,nvsmi.csv power.min_limit,2,median,200,11
+idle,,power.min_limit,nvsmi.csv power.min_limit,2,min,200,11
+idle,,power.min_limit,nvsmi.csv power.min_limit,2,max,200,11
+idle,,power.min_limit,nvsmi.csv power.min_limit,3,median,200,11
+idle,,power.min_limit,nvsmi.csv power.min_limit,3,min,200,11
+idle,,power.min_limit,nvsmi.csv power.min_limit,3,max,200,11
+idle,,temperature.gpu,nvsmi.csv temperature.gpu,0,median,40,11
+idle,,temperature.gpu,nvsmi.csv temperature.gpu,0,min,40,11
+idle,,temperature.gpu,nvsmi.csv temperature.gpu,0,max,40,11
+idle,,temperature.gpu,nvsmi.csv temperature.gpu,1,median,33,11
+idle,,temperature.gpu,nvsmi.csv temperature.gpu,1,min,33,11
+idle,,temperature.gpu,nvsmi.csv temperature.gpu,1,max,34,11
+idle,,temperature.gpu,nvsmi.csv temperature.gpu,2,median,34,11
+idle,,temperature.gpu,nvsmi.csv temperature.gpu,2,min,34,11
+idle,,temperature.gpu,nvsmi.csv temperature.gpu,2,max,35,11
+idle,,temperature.gpu,nvsmi.csv temperature.gpu,3,median,43,11
+idle,,temperature.gpu,nvsmi.csv temperature.gpu,3,min,43,11
+idle,,temperature.gpu,nvsmi.csv temperature.gpu,3,max,43,11
+idle,,temperature.memory,nvsmi.csv temperature.memory,0,median,47,11
+idle,,temperature.memory,nvsmi.csv temperature.memory,0,min,45,11
+idle,,temperature.memory,nvsmi.csv temperature.memory,0,max,47,11
+idle,,temperature.memory,nvsmi.csv temperature.memory,1,median,40,11
+idle,,temperature.memory,nvsmi.csv temperature.memory,1,min,39,11
+idle,,temperature.memory,nvsmi.csv temperature.memory,1,max,40,11
+idle,,temperature.memory,nvsmi.csv temperature.memory,2,median,41,11
+idle,,temperature.memory,nvsmi.csv temperature.memory,2,min,39,11
+idle,,temperature.memory,nvsmi.csv temperature.memory,2,max,41,11
+idle,,temperature.memory,nvsmi.csv temperature.memory,3,median,46,11
+idle,,temperature.memory,nvsmi.csv temperature.memory,3,min,46,11
+idle,,temperature.memory,nvsmi.csv temperature.memory,3,max,47,11
+idle,,utilization.gpu,nvsmi.csv utilization.gpu,0,median,0,11
+idle,,utilization.gpu,nvsmi.csv utilization.gpu,0,min,0,11
+idle,,utilization.gpu,nvsmi.csv utilization.gpu,0,max,12,11
+idle,,utilization.gpu,nvsmi.csv utilization.gpu,1,median,0,11
+idle,,utilization.gpu,nvsmi.csv utilization.gpu,1,min,0,11
+idle,,utilization.gpu,nvsmi.csv utilization.gpu,1,max,0,11
+idle,,utilization.gpu,nvsmi.csv utilization.gpu,2,median,0,11
+idle,,utilization.gpu,nvsmi.csv utilization.gpu,2,min,0,11
+idle,,utilization.gpu,nvsmi.csv utilization.gpu,2,max,0,11
+idle,,utilization.gpu,nvsmi.csv utilization.gpu,3,median,0,11
+idle,,utilization.gpu,nvsmi.csv utilization.gpu,3,min,0,11
+idle,,utilization.gpu,nvsmi.csv utilization.gpu,3,max,0,11
+idle,,utilization.memory,nvsmi.csv utilization.memory,0,median,0,11
+idle,,utilization.memory,nvsmi.csv utilization.memory,0,min,0,11
+idle,,utilization.memory,nvsmi.csv utilization.memory,0,max,1,11
+idle,,utilization.memory,nvsmi.csv utilization.memory,1,median,0,11
+idle,,utilization.memory,nvsmi.csv utilization.memory,1,min,0,11
+idle,,utilization.memory,nvsmi.csv utilization.memory,1,max,0,11
+idle,,utilization.memory,nvsmi.csv utilization.memory,2,median,0,11
+idle,,utilization.memory,nvsmi.csv utilization.memory,2,min,0,11
+idle,,utilization.memory,nvsmi.csv utilization.memory,2,max,0,11
+idle,,utilization.memory,nvsmi.csv utilization.memory,3,median,0,11
+idle,,utilization.memory,nvsmi.csv utilization.memory,3,min,0,11
+idle,,utilization.memory,nvsmi.csv utilization.memory,3,max,0,11
+load,2048,sm_clock,dcgm.csv field 100,0,median,1980,587
+load,2048,sm_clock,dcgm.csv field 100,0,min,1980,587
+load,2048,sm_clock,dcgm.csv field 100,0,max,1980,587
+load,2048,sm_clock,dcgm.csv field 100,1,median,1980,587
+load,2048,sm_clock,dcgm.csv field 100,1,min,1980,587
+load,2048,sm_clock,dcgm.csv field 100,1,max,1980,587
+load,2048,sm_clock,dcgm.csv field 100,2,median,1980,587
+load,2048,sm_clock,dcgm.csv field 100,2,min,1980,587
+load,2048,sm_clock,dcgm.csv field 100,2,max,1980,587
+load,2048,sm_clock,dcgm.csv field 100,3,median,1980,587
+load,2048,sm_clock,dcgm.csv field 100,3,min,1980,587
+load,2048,sm_clock,dcgm.csv field 100,3,max,1980,587
+load,2048,mem_clock,dcgm.csv field 101,0,median,2619,587
+load,2048,mem_clock,dcgm.csv field 101,0,min,2619,587
+load,2048,mem_clock,dcgm.csv field 101,0,max,2619,587
+load,2048,mem_clock,dcgm.csv field 101,1,median,2619,587
+load,2048,mem_clock,dcgm.csv field 101,1,min,2619,587
+load,2048,mem_clock,dcgm.csv field 101,1,max,2619,587
+load,2048,mem_clock,dcgm.csv field 101,2,median,2619,587
+load,2048,mem_clock,dcgm.csv field 101,2,min,2619,587
+load,2048,mem_clock,dcgm.csv field 101,2,max,2619,587
+load,2048,mem_clock,dcgm.csv field 101,3,median,2619,587
+load,2048,mem_clock,dcgm.csv field 101,3,min,2619,587
+load,2048,mem_clock,dcgm.csv field 101,3,max,2619,587
+load,2048,clock_event_reasons,dcgm.csv field 112,0,share_nonzero,0,587
+load,2048,clock_event_reasons,dcgm.csv field 112,1,share_nonzero,0,587
+load,2048,clock_event_reasons,dcgm.csv field 112,2,share_nonzero,0,587
+load,2048,clock_event_reasons,dcgm.csv field 112,3,share_nonzero,0,587
+load,2048,memory_temp,dcgm.csv field 140,0,median,61,587
+load,2048,memory_temp,dcgm.csv field 140,0,min,45,587
+load,2048,memory_temp,dcgm.csv field 140,0,max,70,587
+load,2048,memory_temp,dcgm.csv field 140,1,median,54,587
+load,2048,memory_temp,dcgm.csv field 140,1,min,38,587
+load,2048,memory_temp,dcgm.csv field 140,1,max,65,587
+load,2048,memory_temp,dcgm.csv field 140,2,median,59,587
+load,2048,memory_temp,dcgm.csv field 140,2,min,39,587
+load,2048,memory_temp,dcgm.csv field 140,2,max,67,587
+load,2048,memory_temp,dcgm.csv field 140,3,median,61,587
+load,2048,memory_temp,dcgm.csv field 140,3,min,46,587
+load,2048,memory_temp,dcgm.csv field 140,3,max,70,587
+load,2048,gpu_temp,dcgm.csv field 150,0,median,52,587
+load,2048,gpu_temp,dcgm.csv field 150,0,min,40,587
+load,2048,gpu_temp,dcgm.csv field 150,0,max,62,587
+load,2048,gpu_temp,dcgm.csv field 150,1,median,46,587
+load,2048,gpu_temp,dcgm.csv field 150,1,min,32,587
+load,2048,gpu_temp,dcgm.csv field 150,1,max,56,587
+load,2048,gpu_temp,dcgm.csv field 150,2,median,52,587
+load,2048,gpu_temp,dcgm.csv field 150,2,min,34,587
+load,2048,gpu_temp,dcgm.csv field 150,2,max,62,587
+load,2048,gpu_temp,dcgm.csv field 150,3,median,56,587
+load,2048,gpu_temp,dcgm.csv field 150,3,min,42,587
+load,2048,gpu_temp,dcgm.csv field 150,3,max,66,587
+load,2048,gpu_temp_margin,dcgm.csv field 153,0,median,34,587
+load,2048,gpu_temp_margin,dcgm.csv field 153,0,min,25,587
+load,2048,gpu_temp_margin,dcgm.csv field 153,0,max,47,587
+load,2048,gpu_temp_margin,dcgm.csv field 153,1,median,40,587
+load,2048,gpu_temp_margin,dcgm.csv field 153,1,min,31,587
+load,2048,gpu_temp_margin,dcgm.csv field 153,1,max,55,587
+load,2048,gpu_temp_margin,dcgm.csv field 153,2,median,35,587
+load,2048,gpu_temp_margin,dcgm.csv field 153,2,min,25,587
+load,2048,gpu_temp_margin,dcgm.csv field 153,2,max,53,587
+load,2048,gpu_temp_margin,dcgm.csv field 153,3,median,31,587
+load,2048,gpu_temp_margin,dcgm.csv field 153,3,min,19,587
+load,2048,gpu_temp_margin,dcgm.csv field 153,3,max,44,587
+load,2048,board_power,dcgm.csv field 155,0,median,391.670000,587
+load,2048,board_power,dcgm.csv field 155,0,min,124.813000,587
+load,2048,board_power,dcgm.csv field 155,0,max,642.523000,587
+load,2048,board_power,dcgm.csv field 155,1,median,391.917000,587
+load,2048,board_power,dcgm.csv field 155,1,min,123.376000,587
+load,2048,board_power,dcgm.csv field 155,1,max,632.758000,587
+load,2048,board_power,dcgm.csv field 155,2,median,395.157000,587
+load,2048,board_power,dcgm.csv field 155,2,min,121.018000,587
+load,2048,board_power,dcgm.csv field 155,2,max,643.387000,587
+load,2048,board_power,dcgm.csv field 155,3,median,415.354000,587
+load,2048,board_power,dcgm.csv field 155,3,min,134.798000,587
+load,2048,board_power,dcgm.csv field 155,3,max,662.311000,587
+load,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,median,29566838850,587
+load,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,min,0,587
+load,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,max,69064740009,587
+load,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,1,median,29568707776,587
+load,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,1,min,0,587
+load,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,1,max,69194585965,587
+load,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,2,median,29596853672,587
+load,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,2,min,0,587
+load,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,2,max,69131695421,587
+load,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,3,median,29575579154,587
+load,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,3,min,0,587
+load,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,3,max,69151159916,587
+load,2048,pcie_replay_total,dcgm.csv field 202,0,median,0,587
+load,2048,pcie_replay_total,dcgm.csv field 202,0,min,0,587
+load,2048,pcie_replay_total,dcgm.csv field 202,0,max,0,587
+load,2048,pcie_replay_total,dcgm.csv field 202,1,median,0,587
+load,2048,pcie_replay_total,dcgm.csv field 202,1,min,0,587
+load,2048,pcie_replay_total,dcgm.csv field 202,1,max,0,587
+load,2048,pcie_replay_total,dcgm.csv field 202,2,median,0,587
+load,2048,pcie_replay_total,dcgm.csv field 202,2,min,0,587
+load,2048,pcie_replay_total,dcgm.csv field 202,2,max,0,587
+load,2048,pcie_replay_total,dcgm.csv field 202,3,median,0,587
+load,2048,pcie_replay_total,dcgm.csv field 202,3,min,0,587
+load,2048,pcie_replay_total,dcgm.csv field 202,3,max,0,587
+load,2048,gpu_util,dcgm.csv field 203,0,median,59,587
+load,2048,gpu_util,dcgm.csv field 203,0,min,0,587
+load,2048,gpu_util,dcgm.csv field 203,0,max,100,587
+load,2048,gpu_util,dcgm.csv field 203,1,median,100,587
+load,2048,gpu_util,dcgm.csv field 203,1,min,0,587
+load,2048,gpu_util,dcgm.csv field 203,1,max,100,587
+load,2048,gpu_util,dcgm.csv field 203,2,median,100,587
+load,2048,gpu_util,dcgm.csv field 203,2,min,0,587
+load,2048,gpu_util,dcgm.csv field 203,2,max,100,587
+load,2048,gpu_util,dcgm.csv field 203,3,median,100,587
+load,2048,gpu_util,dcgm.csv field 203,3,min,0,587
+load,2048,gpu_util,dcgm.csv field 203,3,max,100,587
+load,2048,mem_copy_util,dcgm.csv field 204,0,median,41,587
+load,2048,mem_copy_util,dcgm.csv field 204,0,min,0,587
+load,2048,mem_copy_util,dcgm.csv field 204,0,max,67,587
+load,2048,mem_copy_util,dcgm.csv field 204,1,median,41,587
+load,2048,mem_copy_util,dcgm.csv field 204,1,min,0,587
+load,2048,mem_copy_util,dcgm.csv field 204,1,max,67,587
+load,2048,mem_copy_util,dcgm.csv field 204,2,median,41,587
+load,2048,mem_copy_util,dcgm.csv field 204,2,min,0,587
+load,2048,mem_copy_util,dcgm.csv field 204,2,max,67,587
+load,2048,mem_copy_util,dcgm.csv field 204,3,median,41,587
+load,2048,mem_copy_util,dcgm.csv field 204,3,min,0,587
+load,2048,mem_copy_util,dcgm.csv field 204,3,max,67,587
+load,2048,fb_used,dcgm.csv field 252,0,median,72042,587
+load,2048,fb_used,dcgm.csv field 252,0,min,64914,587
+load,2048,fb_used,dcgm.csv field 252,0,max,79016,587
+load,2048,fb_used,dcgm.csv field 252,0,last,72044,587
+load,2048,fb_used,dcgm.csv field 252,1,median,72042,587
+load,2048,fb_used,dcgm.csv field 252,1,min,64914,587
+load,2048,fb_used,dcgm.csv field 252,1,max,80440,587
+load,2048,fb_used,dcgm.csv field 252,1,last,72044,587
+load,2048,fb_used,dcgm.csv field 252,2,median,72042,587
+load,2048,fb_used,dcgm.csv field 252,2,min,64914,587
+load,2048,fb_used,dcgm.csv field 252,2,max,79016,587
+load,2048,fb_used,dcgm.csv field 252,2,last,72044,587
+load,2048,fb_used,dcgm.csv field 252,3,median,72042,587
+load,2048,fb_used,dcgm.csv field 252,3,min,64914,587
+load,2048,fb_used,dcgm.csv field 252,3,max,78084,587
+load,2048,fb_used,dcgm.csv field 252,3,last,72044,587
+load,2048,nvlink_throughput_total,dcgm.csv field 449,0,median,29566,587
+load,2048,nvlink_throughput_total,dcgm.csv field 449,0,min,0,587
+load,2048,nvlink_throughput_total,dcgm.csv field 449,0,max,69064,587
+load,2048,nvlink_throughput_total,dcgm.csv field 449,1,median,29568,587
+load,2048,nvlink_throughput_total,dcgm.csv field 449,1,min,0,587
+load,2048,nvlink_throughput_total,dcgm.csv field 449,1,max,69192,587
+load,2048,nvlink_throughput_total,dcgm.csv field 449,2,median,29596,587
+load,2048,nvlink_throughput_total,dcgm.csv field 449,2,min,0,587
+load,2048,nvlink_throughput_total,dcgm.csv field 449,2,max,69131,587
+load,2048,nvlink_throughput_total,dcgm.csv field 449,3,median,29575,587
+load,2048,nvlink_throughput_total,dcgm.csv field 449,3,min,0,587
+load,2048,nvlink_throughput_total,dcgm.csv field 449,3,max,69151,587
+load,2048,nvlink_p2p_status,dcgm.csv field 64,0,median,14,587
+load,2048,nvlink_p2p_status,dcgm.csv field 64,0,min,14,587
+load,2048,nvlink_p2p_status,dcgm.csv field 64,0,max,14,587
+load,2048,nvlink_p2p_status,dcgm.csv field 64,1,median,13,587
+load,2048,nvlink_p2p_status,dcgm.csv field 64,1,min,13,587
+load,2048,nvlink_p2p_status,dcgm.csv field 64,1,max,13,587
+load,2048,nvlink_p2p_status,dcgm.csv field 64,2,median,11,587
+load,2048,nvlink_p2p_status,dcgm.csv field 64,2,min,11,587
+load,2048,nvlink_p2p_status,dcgm.csv field 64,2,max,11,587
+load,2048,nvlink_p2p_status,dcgm.csv field 64,3,median,7,587
+load,2048,nvlink_p2p_status,dcgm.csv field 64,3,min,7,587
+load,2048,nvlink_p2p_status,dcgm.csv field 64,3,max,7,587
+load,2048,nvlink_tx_throughput_total,dcgm.csv field 843,0,median,14783,587
+load,2048,nvlink_tx_throughput_total,dcgm.csv field 843,0,min,0,587
+load,2048,nvlink_tx_throughput_total,dcgm.csv field 843,0,max,34532,587
+load,2048,nvlink_tx_throughput_total,dcgm.csv field 843,1,median,14784,587
+load,2048,nvlink_tx_throughput_total,dcgm.csv field 843,1,min,0,587
+load,2048,nvlink_tx_throughput_total,dcgm.csv field 843,1,max,34596,587
+load,2048,nvlink_tx_throughput_total,dcgm.csv field 843,2,median,14798,587
+load,2048,nvlink_tx_throughput_total,dcgm.csv field 843,2,min,0,587
+load,2048,nvlink_tx_throughput_total,dcgm.csv field 843,2,max,34565,587
+load,2048,nvlink_tx_throughput_total,dcgm.csv field 843,3,median,14787,587
+load,2048,nvlink_tx_throughput_total,dcgm.csv field 843,3,min,0,587
+load,2048,nvlink_tx_throughput_total,dcgm.csv field 843,3,max,34575,587
+load,2048,nvlink_rx_throughput_total,dcgm.csv field 897,0,median,14784,587
+load,2048,nvlink_rx_throughput_total,dcgm.csv field 897,0,min,0,587
+load,2048,nvlink_rx_throughput_total,dcgm.csv field 897,0,max,34532,587
+load,2048,nvlink_rx_throughput_total,dcgm.csv field 897,1,median,14784,587
+load,2048,nvlink_rx_throughput_total,dcgm.csv field 897,1,min,0,587
+load,2048,nvlink_rx_throughput_total,dcgm.csv field 897,1,max,34597,587
+load,2048,nvlink_rx_throughput_total,dcgm.csv field 897,2,median,14789,587
+load,2048,nvlink_rx_throughput_total,dcgm.csv field 897,2,min,0,587
+load,2048,nvlink_rx_throughput_total,dcgm.csv field 897,2,max,34566,587
+load,2048,nvlink_rx_throughput_total,dcgm.csv field 897,3,median,14787,587
+load,2048,nvlink_rx_throughput_total,dcgm.csv field 897,3,min,0,587
+load,2048,nvlink_rx_throughput_total,dcgm.csv field 897,3,max,34575,587
+load,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,0,median,2619,588
+load,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,0,min,2619,588
+load,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,0,max,2619,588
+load,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,1,median,2619,588
+load,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,1,min,2619,588
+load,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,1,max,2619,588
+load,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,2,median,2619,588
+load,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,2,min,2619,588
+load,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,2,max,2619,588
+load,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,3,median,2619,588
+load,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,3,min,2619,588
+load,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,3,max,2619,588
+load,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,0,median,1980,588
+load,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,0,min,1980,588
+load,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,0,max,1980,588
+load,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,1,median,1980,588
+load,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,1,min,1980,588
+load,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,1,max,1980,588
+load,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,2,median,1980,588
+load,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,2,min,1980,588
+load,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,2,max,1980,588
+load,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,3,median,1980,588
+load,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,3,min,1980,588
+load,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,3,max,1980,588
+load,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,0,median,1980,588
+load,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,0,min,1980,588
+load,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,0,max,1980,588
+load,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,1,median,1980,588
+load,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,1,min,1980,588
+load,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,1,max,1980,588
+load,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,2,median,1980,588
+load,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,2,min,1980,588
+load,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,2,max,1980,588
+load,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,3,median,1980,588
+load,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,3,min,1980,588
+load,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,3,max,1980,588
+load,2048,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,0,share_active,0,588
+load,2048,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,1,share_active,0,588
+load,2048,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,2,share_active,0,588
+load,2048,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,3,share_active,0,588
+load,2048,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,0,share_active,0,588
+load,2048,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,1,share_active,0,588
+load,2048,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,2,share_active,0,588
+load,2048,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,3,share_active,0,588
+load,2048,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,0,share_active,0,588
+load,2048,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,1,share_active,0,588
+load,2048,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,2,share_active,0,588
+load,2048,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,3,share_active,0,588
+load,2048,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,0,share_active,0,588
+load,2048,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,1,share_active,0,588
+load,2048,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,2,share_active,0,588
+load,2048,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,3,share_active,0,588
+load,2048,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,0,share_active,0,588
+load,2048,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,1,share_active,0,588
+load,2048,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,2,share_active,0,588
+load,2048,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,3,share_active,0,588
+load,2048,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,0,share_active,0,588
+load,2048,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,1,share_active,0,588
+load,2048,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,2,share_active,0,588
+load,2048,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,3,share_active,0,588
+load,2048,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,0,share_active,0,588
+load,2048,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,1,share_active,0,588
+load,2048,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,2,share_active,0,588
+load,2048,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,3,share_active,0,588
+load,2048,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,0,share_active,0,588
+load,2048,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,1,share_active,0,588
+load,2048,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,2,share_active,0,588
+load,2048,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,3,share_active,0,588
+load,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,0,median,700,588
+load,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,0,min,700,588
+load,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,0,max,700,588
+load,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,1,median,700,588
+load,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,1,min,700,588
+load,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,1,max,700,588
+load,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,2,median,700,588
+load,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,2,min,700,588
+load,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,2,max,700,588
+load,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,3,median,700,588
+load,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,3,min,700,588
+load,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,3,max,700,588
+load,2048,memory.total,nvsmi.csv memory.total,0,median,81559,588
+load,2048,memory.total,nvsmi.csv memory.total,0,min,81559,588
+load,2048,memory.total,nvsmi.csv memory.total,0,max,81559,588
+load,2048,memory.total,nvsmi.csv memory.total,1,median,81559,588
+load,2048,memory.total,nvsmi.csv memory.total,1,min,81559,588
+load,2048,memory.total,nvsmi.csv memory.total,1,max,81559,588
+load,2048,memory.total,nvsmi.csv memory.total,2,median,81559,588
+load,2048,memory.total,nvsmi.csv memory.total,2,min,81559,588
+load,2048,memory.total,nvsmi.csv memory.total,2,max,81559,588
+load,2048,memory.total,nvsmi.csv memory.total,3,median,81559,588
+load,2048,memory.total,nvsmi.csv memory.total,3,min,81559,588
+load,2048,memory.total,nvsmi.csv memory.total,3,max,81559,588
+load,2048,memory.used,nvsmi.csv memory.used,0,median,72043,588
+load,2048,memory.used,nvsmi.csv memory.used,0,min,65715,588
+load,2048,memory.used,nvsmi.csv memory.used,0,max,79461,588
+load,2048,memory.used,nvsmi.csv memory.used,0,last,72047,588
+load,2048,memory.used,nvsmi.csv memory.used,1,median,72043,588
+load,2048,memory.used,nvsmi.csv memory.used,1,min,65715,588
+load,2048,memory.used,nvsmi.csv memory.used,1,max,78085,588
+load,2048,memory.used,nvsmi.csv memory.used,1,last,72047,588
+load,2048,memory.used,nvsmi.csv memory.used,2,median,72043,588
+load,2048,memory.used,nvsmi.csv memory.used,2,min,65715,588
+load,2048,memory.used,nvsmi.csv memory.used,2,max,78085,588
+load,2048,memory.used,nvsmi.csv memory.used,2,last,72047,588
+load,2048,memory.used,nvsmi.csv memory.used,3,median,72043,588
+load,2048,memory.used,nvsmi.csv memory.used,3,min,65715,588
+load,2048,memory.used,nvsmi.csv memory.used,3,max,78085,588
+load,2048,memory.used,nvsmi.csv memory.used,3,last,72047,588
+load,2048,power.default_limit,nvsmi.csv power.default_limit,0,median,700,588
+load,2048,power.default_limit,nvsmi.csv power.default_limit,0,min,700,588
+load,2048,power.default_limit,nvsmi.csv power.default_limit,0,max,700,588
+load,2048,power.default_limit,nvsmi.csv power.default_limit,1,median,700,588
+load,2048,power.default_limit,nvsmi.csv power.default_limit,1,min,700,588
+load,2048,power.default_limit,nvsmi.csv power.default_limit,1,max,700,588
+load,2048,power.default_limit,nvsmi.csv power.default_limit,2,median,700,588
+load,2048,power.default_limit,nvsmi.csv power.default_limit,2,min,700,588
+load,2048,power.default_limit,nvsmi.csv power.default_limit,2,max,700,588
+load,2048,power.default_limit,nvsmi.csv power.default_limit,3,median,700,588
+load,2048,power.default_limit,nvsmi.csv power.default_limit,3,min,700,588
+load,2048,power.default_limit,nvsmi.csv power.default_limit,3,max,700,588
+load,2048,power.draw,nvsmi.csv power.draw,0,median,391.320000,588
+load,2048,power.draw,nvsmi.csv power.draw,0,min,283.880000,588
+load,2048,power.draw,nvsmi.csv power.draw,0,max,640.330000,588
+load,2048,power.draw,nvsmi.csv power.draw,1,median,392.255000,588
+load,2048,power.draw,nvsmi.csv power.draw,1,min,282.020000,588
+load,2048,power.draw,nvsmi.csv power.draw,1,max,633.050000,588
+load,2048,power.draw,nvsmi.csv power.draw,2,median,396.580000,588
+load,2048,power.draw,nvsmi.csv power.draw,2,min,286.600000,588
+load,2048,power.draw,nvsmi.csv power.draw,2,max,641.060000,588
+load,2048,power.draw,nvsmi.csv power.draw,3,median,415.470000,588
+load,2048,power.draw,nvsmi.csv power.draw,3,min,303.800000,588
+load,2048,power.draw,nvsmi.csv power.draw,3,max,663.480000,588
+load,2048,power.limit,nvsmi.csv power.limit,0,median,700,588
+load,2048,power.limit,nvsmi.csv power.limit,0,min,700,588
+load,2048,power.limit,nvsmi.csv power.limit,0,max,700,588
+load,2048,power.limit,nvsmi.csv power.limit,1,median,700,588
+load,2048,power.limit,nvsmi.csv power.limit,1,min,700,588
+load,2048,power.limit,nvsmi.csv power.limit,1,max,700,588
+load,2048,power.limit,nvsmi.csv power.limit,2,median,700,588
+load,2048,power.limit,nvsmi.csv power.limit,2,min,700,588
+load,2048,power.limit,nvsmi.csv power.limit,2,max,700,588
+load,2048,power.limit,nvsmi.csv power.limit,3,median,700,588
+load,2048,power.limit,nvsmi.csv power.limit,3,min,700,588
+load,2048,power.limit,nvsmi.csv power.limit,3,max,700,588
+load,2048,power.max_limit,nvsmi.csv power.max_limit,0,median,700,588
+load,2048,power.max_limit,nvsmi.csv power.max_limit,0,min,700,588
+load,2048,power.max_limit,nvsmi.csv power.max_limit,0,max,700,588
+load,2048,power.max_limit,nvsmi.csv power.max_limit,1,median,700,588
+load,2048,power.max_limit,nvsmi.csv power.max_limit,1,min,700,588
+load,2048,power.max_limit,nvsmi.csv power.max_limit,1,max,700,588
+load,2048,power.max_limit,nvsmi.csv power.max_limit,2,median,700,588
+load,2048,power.max_limit,nvsmi.csv power.max_limit,2,min,700,588
+load,2048,power.max_limit,nvsmi.csv power.max_limit,2,max,700,588
+load,2048,power.max_limit,nvsmi.csv power.max_limit,3,median,700,588
+load,2048,power.max_limit,nvsmi.csv power.max_limit,3,min,700,588
+load,2048,power.max_limit,nvsmi.csv power.max_limit,3,max,700,588
+load,2048,power.min_limit,nvsmi.csv power.min_limit,0,median,200,588
+load,2048,power.min_limit,nvsmi.csv power.min_limit,0,min,200,588
+load,2048,power.min_limit,nvsmi.csv power.min_limit,0,max,200,588
+load,2048,power.min_limit,nvsmi.csv power.min_limit,1,median,200,588
+load,2048,power.min_limit,nvsmi.csv power.min_limit,1,min,200,588
+load,2048,power.min_limit,nvsmi.csv power.min_limit,1,max,200,588
+load,2048,power.min_limit,nvsmi.csv power.min_limit,2,median,200,588
+load,2048,power.min_limit,nvsmi.csv power.min_limit,2,min,200,588
+load,2048,power.min_limit,nvsmi.csv power.min_limit,2,max,200,588
+load,2048,power.min_limit,nvsmi.csv power.min_limit,3,median,200,588
+load,2048,power.min_limit,nvsmi.csv power.min_limit,3,min,200,588
+load,2048,power.min_limit,nvsmi.csv power.min_limit,3,max,200,588
+load,2048,temperature.gpu,nvsmi.csv temperature.gpu,0,median,52,588
+load,2048,temperature.gpu,nvsmi.csv temperature.gpu,0,min,47,588
+load,2048,temperature.gpu,nvsmi.csv temperature.gpu,0,max,62,588
+load,2048,temperature.gpu,nvsmi.csv temperature.gpu,1,median,46,588
+load,2048,temperature.gpu,nvsmi.csv temperature.gpu,1,min,41,588
+load,2048,temperature.gpu,nvsmi.csv temperature.gpu,1,max,56,588
+load,2048,temperature.gpu,nvsmi.csv temperature.gpu,2,median,52,588
+load,2048,temperature.gpu,nvsmi.csv temperature.gpu,2,min,44,588
+load,2048,temperature.gpu,nvsmi.csv temperature.gpu,2,max,62,588
+load,2048,temperature.gpu,nvsmi.csv temperature.gpu,3,median,56,588
+load,2048,temperature.gpu,nvsmi.csv temperature.gpu,3,min,51,588
+load,2048,temperature.gpu,nvsmi.csv temperature.gpu,3,max,66,588
+load,2048,temperature.memory,nvsmi.csv temperature.memory,0,median,61,588
+load,2048,temperature.memory,nvsmi.csv temperature.memory,0,min,55,588
+load,2048,temperature.memory,nvsmi.csv temperature.memory,0,max,71,588
+load,2048,temperature.memory,nvsmi.csv temperature.memory,1,median,54,588
+load,2048,temperature.memory,nvsmi.csv temperature.memory,1,min,48,588
+load,2048,temperature.memory,nvsmi.csv temperature.memory,1,max,64,588
+load,2048,temperature.memory,nvsmi.csv temperature.memory,2,median,59,588
+load,2048,temperature.memory,nvsmi.csv temperature.memory,2,min,48,588
+load,2048,temperature.memory,nvsmi.csv temperature.memory,2,max,67,588
+load,2048,temperature.memory,nvsmi.csv temperature.memory,3,median,61,588
+load,2048,temperature.memory,nvsmi.csv temperature.memory,3,min,55,588
+load,2048,temperature.memory,nvsmi.csv temperature.memory,3,max,70,588
+load,2048,utilization.gpu,nvsmi.csv utilization.gpu,0,median,59,588
+load,2048,utilization.gpu,nvsmi.csv utilization.gpu,0,min,34,588
+load,2048,utilization.gpu,nvsmi.csv utilization.gpu,0,max,100,588
+load,2048,utilization.gpu,nvsmi.csv utilization.gpu,1,median,100,588
+load,2048,utilization.gpu,nvsmi.csv utilization.gpu,1,min,55,588
+load,2048,utilization.gpu,nvsmi.csv utilization.gpu,1,max,100,588
+load,2048,utilization.gpu,nvsmi.csv utilization.gpu,2,median,100,588
+load,2048,utilization.gpu,nvsmi.csv utilization.gpu,2,min,38,588
+load,2048,utilization.gpu,nvsmi.csv utilization.gpu,2,max,100,588
+load,2048,utilization.gpu,nvsmi.csv utilization.gpu,3,median,100,588
+load,2048,utilization.gpu,nvsmi.csv utilization.gpu,3,min,51,588
+load,2048,utilization.gpu,nvsmi.csv utilization.gpu,3,max,100,588
+load,2048,utilization.memory,nvsmi.csv utilization.memory,0,median,41,588
+load,2048,utilization.memory,nvsmi.csv utilization.memory,0,min,21,588
+load,2048,utilization.memory,nvsmi.csv utilization.memory,0,max,67,588
+load,2048,utilization.memory,nvsmi.csv utilization.memory,1,median,41,588
+load,2048,utilization.memory,nvsmi.csv utilization.memory,1,min,20,588
+load,2048,utilization.memory,nvsmi.csv utilization.memory,1,max,68,588
+load,2048,utilization.memory,nvsmi.csv utilization.memory,2,median,41,588
+load,2048,utilization.memory,nvsmi.csv utilization.memory,2,min,24,588
+load,2048,utilization.memory,nvsmi.csv utilization.memory,2,max,67,588
+load,2048,utilization.memory,nvsmi.csv utilization.memory,3,median,41,588
+load,2048,utilization.memory,nvsmi.csv utilization.memory,3,min,23,588
+load,2048,utilization.memory,nvsmi.csv utilization.memory,3,max,67,588
+idle,2048,sm_clock,dcgm.csv field 100,0,median,1980,10
+idle,2048,sm_clock,dcgm.csv field 100,0,min,1980,10
+idle,2048,sm_clock,dcgm.csv field 100,0,max,1980,10
+idle,2048,sm_clock,dcgm.csv field 100,1,median,1980,10
+idle,2048,sm_clock,dcgm.csv field 100,1,min,1980,10
+idle,2048,sm_clock,dcgm.csv field 100,1,max,1980,10
+idle,2048,sm_clock,dcgm.csv field 100,2,median,1980,10
+idle,2048,sm_clock,dcgm.csv field 100,2,min,1980,10
+idle,2048,sm_clock,dcgm.csv field 100,2,max,1980,10
+idle,2048,sm_clock,dcgm.csv field 100,3,median,1980,10
+idle,2048,sm_clock,dcgm.csv field 100,3,min,1980,10
+idle,2048,sm_clock,dcgm.csv field 100,3,max,1980,10
+idle,2048,mem_clock,dcgm.csv field 101,0,median,2619,10
+idle,2048,mem_clock,dcgm.csv field 101,0,min,2619,10
+idle,2048,mem_clock,dcgm.csv field 101,0,max,2619,10
+idle,2048,mem_clock,dcgm.csv field 101,1,median,2619,10
+idle,2048,mem_clock,dcgm.csv field 101,1,min,2619,10
+idle,2048,mem_clock,dcgm.csv field 101,1,max,2619,10
+idle,2048,mem_clock,dcgm.csv field 101,2,median,2619,10
+idle,2048,mem_clock,dcgm.csv field 101,2,min,2619,10
+idle,2048,mem_clock,dcgm.csv field 101,2,max,2619,10
+idle,2048,mem_clock,dcgm.csv field 101,3,median,2619,10
+idle,2048,mem_clock,dcgm.csv field 101,3,min,2619,10
+idle,2048,mem_clock,dcgm.csv field 101,3,max,2619,10
+idle,2048,clock_event_reasons,dcgm.csv field 112,0,share_nonzero,0,10
+idle,2048,clock_event_reasons,dcgm.csv field 112,1,share_nonzero,0,10
+idle,2048,clock_event_reasons,dcgm.csv field 112,2,share_nonzero,0,10
+idle,2048,clock_event_reasons,dcgm.csv field 112,3,share_nonzero,0,10
+idle,2048,memory_temp,dcgm.csv field 140,0,median,49,10
+idle,2048,memory_temp,dcgm.csv field 140,0,min,49,10
+idle,2048,memory_temp,dcgm.csv field 140,0,max,53,10
+idle,2048,memory_temp,dcgm.csv field 140,1,median,43.500000,10
+idle,2048,memory_temp,dcgm.csv field 140,1,min,42,10
+idle,2048,memory_temp,dcgm.csv field 140,1,max,53,10
+idle,2048,memory_temp,dcgm.csv field 140,2,median,47,10
+idle,2048,memory_temp,dcgm.csv field 140,2,min,47,10
+idle,2048,memory_temp,dcgm.csv field 140,2,max,49,10
+idle,2048,memory_temp,dcgm.csv field 140,3,median,50.500000,10
+idle,2048,memory_temp,dcgm.csv field 140,3,min,50,10
+idle,2048,memory_temp,dcgm.csv field 140,3,max,53,10
+idle,2048,gpu_temp,dcgm.csv field 150,0,median,42,10
+idle,2048,gpu_temp,dcgm.csv field 150,0,min,41,10
+idle,2048,gpu_temp,dcgm.csv field 150,0,max,45,10
+idle,2048,gpu_temp,dcgm.csv field 150,1,median,36,10
+idle,2048,gpu_temp,dcgm.csv field 150,1,min,35,10
+idle,2048,gpu_temp,dcgm.csv field 150,1,max,39,10
+idle,2048,gpu_temp,dcgm.csv field 150,2,median,41,10
+idle,2048,gpu_temp,dcgm.csv field 150,2,min,40,10
+idle,2048,gpu_temp,dcgm.csv field 150,2,max,48,10
+idle,2048,gpu_temp,dcgm.csv field 150,3,median,46.500000,10
+idle,2048,gpu_temp,dcgm.csv field 150,3,min,45,10
+idle,2048,gpu_temp,dcgm.csv field 150,3,max,49,10
+idle,2048,gpu_temp_margin,dcgm.csv field 153,0,median,45,10
+idle,2048,gpu_temp_margin,dcgm.csv field 153,0,min,41,10
+idle,2048,gpu_temp_margin,dcgm.csv field 153,0,max,46,10
+idle,2048,gpu_temp_margin,dcgm.csv field 153,1,median,51,10
+idle,2048,gpu_temp_margin,dcgm.csv field 153,1,min,49,10
+idle,2048,gpu_temp_margin,dcgm.csv field 153,1,max,52,10
+idle,2048,gpu_temp_margin,dcgm.csv field 153,2,median,46,10
+idle,2048,gpu_temp_margin,dcgm.csv field 153,2,min,44,10
+idle,2048,gpu_temp_margin,dcgm.csv field 153,2,max,47,10
+idle,2048,gpu_temp_margin,dcgm.csv field 153,3,median,41,10
+idle,2048,gpu_temp_margin,dcgm.csv field 153,3,min,38,10
+idle,2048,gpu_temp_margin,dcgm.csv field 153,3,max,42,10
+idle,2048,board_power,dcgm.csv field 155,0,median,126.441000,10
+idle,2048,board_power,dcgm.csv field 155,0,min,124.667000,10
+idle,2048,board_power,dcgm.csv field 155,0,max,322.974000,10
+idle,2048,board_power,dcgm.csv field 155,1,median,126.648500,10
+idle,2048,board_power,dcgm.csv field 155,1,min,125.981000,10
+idle,2048,board_power,dcgm.csv field 155,1,max,484.464000,10
+idle,2048,board_power,dcgm.csv field 155,2,median,125.536500,10
+idle,2048,board_power,dcgm.csv field 155,2,min,124.647000,10
+idle,2048,board_power,dcgm.csv field 155,2,max,282.152000,10
+idle,2048,board_power,dcgm.csv field 155,3,median,138.140000,10
+idle,2048,board_power,dcgm.csv field 155,3,min,137.247000,10
+idle,2048,board_power,dcgm.csv field 155,3,max,344.678000,10
+idle,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,median,0,10
+idle,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,min,0,10
+idle,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,max,6333106752,10
+idle,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,1,median,0,10
+idle,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,1,min,0,10
+idle,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,1,max,4862675187,10
+idle,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,2,median,0,10
+idle,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,2,min,0,10
+idle,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,2,max,4608359238,10
+idle,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,3,median,0,10
+idle,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,3,min,0,10
+idle,2048,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,3,max,4356865396,10
+idle,2048,pcie_replay_total,dcgm.csv field 202,0,median,0,10
+idle,2048,pcie_replay_total,dcgm.csv field 202,0,min,0,10
+idle,2048,pcie_replay_total,dcgm.csv field 202,0,max,0,10
+idle,2048,pcie_replay_total,dcgm.csv field 202,1,median,0,10
+idle,2048,pcie_replay_total,dcgm.csv field 202,1,min,0,10
+idle,2048,pcie_replay_total,dcgm.csv field 202,1,max,0,10
+idle,2048,pcie_replay_total,dcgm.csv field 202,2,median,0,10
+idle,2048,pcie_replay_total,dcgm.csv field 202,2,min,0,10
+idle,2048,pcie_replay_total,dcgm.csv field 202,2,max,0,10
+idle,2048,pcie_replay_total,dcgm.csv field 202,3,median,0,10
+idle,2048,pcie_replay_total,dcgm.csv field 202,3,min,0,10
+idle,2048,pcie_replay_total,dcgm.csv field 202,3,max,0,10
+idle,2048,gpu_util,dcgm.csv field 203,0,median,0,10
+idle,2048,gpu_util,dcgm.csv field 203,0,min,0,10
+idle,2048,gpu_util,dcgm.csv field 203,0,max,0,10
+idle,2048,gpu_util,dcgm.csv field 203,1,median,0,10
+idle,2048,gpu_util,dcgm.csv field 203,1,min,0,10
+idle,2048,gpu_util,dcgm.csv field 203,1,max,0,10
+idle,2048,gpu_util,dcgm.csv field 203,2,median,0,10
+idle,2048,gpu_util,dcgm.csv field 203,2,min,0,10
+idle,2048,gpu_util,dcgm.csv field 203,2,max,100,10
+idle,2048,gpu_util,dcgm.csv field 203,3,median,0,10
+idle,2048,gpu_util,dcgm.csv field 203,3,min,0,10
+idle,2048,gpu_util,dcgm.csv field 203,3,max,0,10
+idle,2048,mem_copy_util,dcgm.csv field 204,0,median,0,10
+idle,2048,mem_copy_util,dcgm.csv field 204,0,min,0,10
+idle,2048,mem_copy_util,dcgm.csv field 204,0,max,51,10
+idle,2048,mem_copy_util,dcgm.csv field 204,1,median,0,10
+idle,2048,mem_copy_util,dcgm.csv field 204,1,min,0,10
+idle,2048,mem_copy_util,dcgm.csv field 204,1,max,0,10
+idle,2048,mem_copy_util,dcgm.csv field 204,2,median,0,10
+idle,2048,mem_copy_util,dcgm.csv field 204,2,min,0,10
+idle,2048,mem_copy_util,dcgm.csv field 204,2,max,0,10
+idle,2048,mem_copy_util,dcgm.csv field 204,3,median,0,10
+idle,2048,mem_copy_util,dcgm.csv field 204,3,min,0,10
+idle,2048,mem_copy_util,dcgm.csv field 204,3,max,43,10
+idle,2048,fb_used,dcgm.csv field 252,0,median,72046,10
+idle,2048,fb_used,dcgm.csv field 252,0,min,72046,10
+idle,2048,fb_used,dcgm.csv field 252,0,max,72046,10
+idle,2048,fb_used,dcgm.csv field 252,0,last,72046,10
+idle,2048,fb_used,dcgm.csv field 252,1,median,72046,10
+idle,2048,fb_used,dcgm.csv field 252,1,min,72046,10
+idle,2048,fb_used,dcgm.csv field 252,1,max,72046,10
+idle,2048,fb_used,dcgm.csv field 252,1,last,72046,10
+idle,2048,fb_used,dcgm.csv field 252,2,median,72046,10
+idle,2048,fb_used,dcgm.csv field 252,2,min,72046,10
+idle,2048,fb_used,dcgm.csv field 252,2,max,72046,10
+idle,2048,fb_used,dcgm.csv field 252,2,last,72046,10
+idle,2048,fb_used,dcgm.csv field 252,3,median,72046,10
+idle,2048,fb_used,dcgm.csv field 252,3,min,72046,10
+idle,2048,fb_used,dcgm.csv field 252,3,max,72046,10
+idle,2048,fb_used,dcgm.csv field 252,3,last,72046,10
+idle,2048,nvlink_throughput_total,dcgm.csv field 449,0,median,0,10
+idle,2048,nvlink_throughput_total,dcgm.csv field 449,0,min,0,10
+idle,2048,nvlink_throughput_total,dcgm.csv field 449,0,max,6333,10
+idle,2048,nvlink_throughput_total,dcgm.csv field 449,1,median,0,10
+idle,2048,nvlink_throughput_total,dcgm.csv field 449,1,min,0,10
+idle,2048,nvlink_throughput_total,dcgm.csv field 449,1,max,4862,10
+idle,2048,nvlink_throughput_total,dcgm.csv field 449,2,median,0,10
+idle,2048,nvlink_throughput_total,dcgm.csv field 449,2,min,0,10
+idle,2048,nvlink_throughput_total,dcgm.csv field 449,2,max,4608,10
+idle,2048,nvlink_throughput_total,dcgm.csv field 449,3,median,0,10
+idle,2048,nvlink_throughput_total,dcgm.csv field 449,3,min,0,10
+idle,2048,nvlink_throughput_total,dcgm.csv field 449,3,max,4356,10
+idle,2048,nvlink_p2p_status,dcgm.csv field 64,0,median,14,10
+idle,2048,nvlink_p2p_status,dcgm.csv field 64,0,min,14,10
+idle,2048,nvlink_p2p_status,dcgm.csv field 64,0,max,14,10
+idle,2048,nvlink_p2p_status,dcgm.csv field 64,1,median,13,10
+idle,2048,nvlink_p2p_status,dcgm.csv field 64,1,min,13,10
+idle,2048,nvlink_p2p_status,dcgm.csv field 64,1,max,13,10
+idle,2048,nvlink_p2p_status,dcgm.csv field 64,2,median,11,10
+idle,2048,nvlink_p2p_status,dcgm.csv field 64,2,min,11,10
+idle,2048,nvlink_p2p_status,dcgm.csv field 64,2,max,11,10
+idle,2048,nvlink_p2p_status,dcgm.csv field 64,3,median,7,10
+idle,2048,nvlink_p2p_status,dcgm.csv field 64,3,min,7,10
+idle,2048,nvlink_p2p_status,dcgm.csv field 64,3,max,7,10
+idle,2048,nvlink_tx_throughput_total,dcgm.csv field 843,0,median,0,10
+idle,2048,nvlink_tx_throughput_total,dcgm.csv field 843,0,min,0,10
+idle,2048,nvlink_tx_throughput_total,dcgm.csv field 843,0,max,2584,10
+idle,2048,nvlink_tx_throughput_total,dcgm.csv field 843,1,median,0,10
+idle,2048,nvlink_tx_throughput_total,dcgm.csv field 843,1,min,0,10
+idle,2048,nvlink_tx_throughput_total,dcgm.csv field 843,1,max,1963,10
+idle,2048,nvlink_tx_throughput_total,dcgm.csv field 843,2,median,0,10
+idle,2048,nvlink_tx_throughput_total,dcgm.csv field 843,2,min,0,10
+idle,2048,nvlink_tx_throughput_total,dcgm.csv field 843,2,max,1851,10
+idle,2048,nvlink_tx_throughput_total,dcgm.csv field 843,3,median,0,10
+idle,2048,nvlink_tx_throughput_total,dcgm.csv field 843,3,min,0,10
+idle,2048,nvlink_tx_throughput_total,dcgm.csv field 843,3,max,1741,10
+idle,2048,nvlink_rx_throughput_total,dcgm.csv field 897,0,median,0,10
+idle,2048,nvlink_rx_throughput_total,dcgm.csv field 897,0,min,0,10
+idle,2048,nvlink_rx_throughput_total,dcgm.csv field 897,0,max,3748,10
+idle,2048,nvlink_rx_throughput_total,dcgm.csv field 897,1,median,0,10
+idle,2048,nvlink_rx_throughput_total,dcgm.csv field 897,1,min,0,10
+idle,2048,nvlink_rx_throughput_total,dcgm.csv field 897,1,max,2898,10
+idle,2048,nvlink_rx_throughput_total,dcgm.csv field 897,2,median,0,10
+idle,2048,nvlink_rx_throughput_total,dcgm.csv field 897,2,min,0,10
+idle,2048,nvlink_rx_throughput_total,dcgm.csv field 897,2,max,2756,10
+idle,2048,nvlink_rx_throughput_total,dcgm.csv field 897,3,median,0,10
+idle,2048,nvlink_rx_throughput_total,dcgm.csv field 897,3,min,0,10
+idle,2048,nvlink_rx_throughput_total,dcgm.csv field 897,3,max,2615,10
+idle,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,0,median,2619,11
+idle,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,0,min,2619,11
+idle,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,0,max,2619,11
+idle,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,1,median,2619,11
+idle,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,1,min,2619,11
+idle,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,1,max,2619,11
+idle,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,2,median,2619,11
+idle,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,2,min,2619,11
+idle,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,2,max,2619,11
+idle,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,3,median,2619,11
+idle,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,3,min,2619,11
+idle,2048,clocks.current.memory,nvsmi.csv clocks.current.memory,3,max,2619,11
+idle,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,0,median,1980,11
+idle,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,0,min,1980,11
+idle,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,0,max,1980,11
+idle,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,1,median,1980,11
+idle,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,1,min,1980,11
+idle,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,1,max,1980,11
+idle,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,2,median,1980,11
+idle,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,2,min,1980,11
+idle,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,2,max,1980,11
+idle,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,3,median,1980,11
+idle,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,3,min,1980,11
+idle,2048,clocks.current.sm,nvsmi.csv clocks.current.sm,3,max,1980,11
+idle,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,0,median,1980,11
+idle,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,0,min,1980,11
+idle,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,0,max,1980,11
+idle,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,1,median,1980,11
+idle,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,1,min,1980,11
+idle,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,1,max,1980,11
+idle,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,2,median,1980,11
+idle,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,2,min,1980,11
+idle,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,2,max,1980,11
+idle,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,3,median,1980,11
+idle,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,3,min,1980,11
+idle,2048,clocks.max.sm,nvsmi.csv clocks.max.sm,3,max,1980,11
+idle,2048,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,0,share_active,0,11
+idle,2048,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,1,share_active,0,11
+idle,2048,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,2,share_active,0,11
+idle,2048,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,3,share_active,0,11
+idle,2048,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,0,share_active,0,11
+idle,2048,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,1,share_active,0,11
+idle,2048,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,2,share_active,0,11
+idle,2048,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,3,share_active,0,11
+idle,2048,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,0,share_active,0,11
+idle,2048,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,1,share_active,0,11
+idle,2048,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,2,share_active,0,11
+idle,2048,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,3,share_active,0,11
+idle,2048,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,0,share_active,0,11
+idle,2048,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,1,share_active,0,11
+idle,2048,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,2,share_active,0,11
+idle,2048,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,3,share_active,0,11
+idle,2048,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,0,share_active,0,11
+idle,2048,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,1,share_active,0,11
+idle,2048,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,2,share_active,0,11
+idle,2048,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,3,share_active,0,11
+idle,2048,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,0,share_active,0,11
+idle,2048,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,1,share_active,0,11
+idle,2048,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,2,share_active,0,11
+idle,2048,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,3,share_active,0,11
+idle,2048,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,0,share_active,0,11
+idle,2048,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,1,share_active,0,11
+idle,2048,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,2,share_active,0,11
+idle,2048,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,3,share_active,0,11
+idle,2048,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,0,share_active,0,11
+idle,2048,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,1,share_active,0,11
+idle,2048,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,2,share_active,0,11
+idle,2048,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,3,share_active,0,11
+idle,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,0,median,700,11
+idle,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,0,min,700,11
+idle,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,0,max,700,11
+idle,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,1,median,700,11
+idle,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,1,min,700,11
+idle,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,1,max,700,11
+idle,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,2,median,700,11
+idle,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,2,min,700,11
+idle,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,2,max,700,11
+idle,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,3,median,700,11
+idle,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,3,min,700,11
+idle,2048,enforced.power.limit,nvsmi.csv enforced.power.limit,3,max,700,11
+idle,2048,memory.total,nvsmi.csv memory.total,0,median,81559,11
+idle,2048,memory.total,nvsmi.csv memory.total,0,min,81559,11
+idle,2048,memory.total,nvsmi.csv memory.total,0,max,81559,11
+idle,2048,memory.total,nvsmi.csv memory.total,1,median,81559,11
+idle,2048,memory.total,nvsmi.csv memory.total,1,min,81559,11
+idle,2048,memory.total,nvsmi.csv memory.total,1,max,81559,11
+idle,2048,memory.total,nvsmi.csv memory.total,2,median,81559,11
+idle,2048,memory.total,nvsmi.csv memory.total,2,min,81559,11
+idle,2048,memory.total,nvsmi.csv memory.total,2,max,81559,11
+idle,2048,memory.total,nvsmi.csv memory.total,3,median,81559,11
+idle,2048,memory.total,nvsmi.csv memory.total,3,min,81559,11
+idle,2048,memory.total,nvsmi.csv memory.total,3,max,81559,11
+idle,2048,memory.used,nvsmi.csv memory.used,0,median,72047,11
+idle,2048,memory.used,nvsmi.csv memory.used,0,min,72047,11
+idle,2048,memory.used,nvsmi.csv memory.used,0,max,72047,11
+idle,2048,memory.used,nvsmi.csv memory.used,0,last,72047,11
+idle,2048,memory.used,nvsmi.csv memory.used,1,median,72047,11
+idle,2048,memory.used,nvsmi.csv memory.used,1,min,72047,11
+idle,2048,memory.used,nvsmi.csv memory.used,1,max,72047,11
+idle,2048,memory.used,nvsmi.csv memory.used,1,last,72047,11
+idle,2048,memory.used,nvsmi.csv memory.used,2,median,72047,11
+idle,2048,memory.used,nvsmi.csv memory.used,2,min,72047,11
+idle,2048,memory.used,nvsmi.csv memory.used,2,max,72047,11
+idle,2048,memory.used,nvsmi.csv memory.used,2,last,72047,11
+idle,2048,memory.used,nvsmi.csv memory.used,3,median,72047,11
+idle,2048,memory.used,nvsmi.csv memory.used,3,min,72047,11
+idle,2048,memory.used,nvsmi.csv memory.used,3,max,72047,11
+idle,2048,memory.used,nvsmi.csv memory.used,3,last,72047,11
+idle,2048,power.default_limit,nvsmi.csv power.default_limit,0,median,700,11
+idle,2048,power.default_limit,nvsmi.csv power.default_limit,0,min,700,11
+idle,2048,power.default_limit,nvsmi.csv power.default_limit,0,max,700,11
+idle,2048,power.default_limit,nvsmi.csv power.default_limit,1,median,700,11
+idle,2048,power.default_limit,nvsmi.csv power.default_limit,1,min,700,11
+idle,2048,power.default_limit,nvsmi.csv power.default_limit,1,max,700,11
+idle,2048,power.default_limit,nvsmi.csv power.default_limit,2,median,700,11
+idle,2048,power.default_limit,nvsmi.csv power.default_limit,2,min,700,11
+idle,2048,power.default_limit,nvsmi.csv power.default_limit,2,max,700,11
+idle,2048,power.default_limit,nvsmi.csv power.default_limit,3,median,700,11
+idle,2048,power.default_limit,nvsmi.csv power.default_limit,3,min,700,11
+idle,2048,power.default_limit,nvsmi.csv power.default_limit,3,max,700,11
+idle,2048,power.draw,nvsmi.csv power.draw,0,median,126.360000,11
+idle,2048,power.draw,nvsmi.csv power.draw,0,min,124.560000,11
+idle,2048,power.draw,nvsmi.csv power.draw,0,max,439.300000,11
+idle,2048,power.draw,nvsmi.csv power.draw,1,median,126.580000,11
+idle,2048,power.draw,nvsmi.csv power.draw,1,min,125.980000,11
+idle,2048,power.draw,nvsmi.csv power.draw,1,max,406.950000,11
+idle,2048,power.draw,nvsmi.csv power.draw,2,median,125.570000,11
+idle,2048,power.draw,nvsmi.csv power.draw,2,min,124.620000,11
+idle,2048,power.draw,nvsmi.csv power.draw,2,max,399.660000,11
+idle,2048,power.draw,nvsmi.csv power.draw,3,median,138.110000,11
+idle,2048,power.draw,nvsmi.csv power.draw,3,min,137.210000,11
+idle,2048,power.draw,nvsmi.csv power.draw,3,max,423.650000,11
+idle,2048,power.limit,nvsmi.csv power.limit,0,median,700,11
+idle,2048,power.limit,nvsmi.csv power.limit,0,min,700,11
+idle,2048,power.limit,nvsmi.csv power.limit,0,max,700,11
+idle,2048,power.limit,nvsmi.csv power.limit,1,median,700,11
+idle,2048,power.limit,nvsmi.csv power.limit,1,min,700,11
+idle,2048,power.limit,nvsmi.csv power.limit,1,max,700,11
+idle,2048,power.limit,nvsmi.csv power.limit,2,median,700,11
+idle,2048,power.limit,nvsmi.csv power.limit,2,min,700,11
+idle,2048,power.limit,nvsmi.csv power.limit,2,max,700,11
+idle,2048,power.limit,nvsmi.csv power.limit,3,median,700,11
+idle,2048,power.limit,nvsmi.csv power.limit,3,min,700,11
+idle,2048,power.limit,nvsmi.csv power.limit,3,max,700,11
+idle,2048,power.max_limit,nvsmi.csv power.max_limit,0,median,700,11
+idle,2048,power.max_limit,nvsmi.csv power.max_limit,0,min,700,11
+idle,2048,power.max_limit,nvsmi.csv power.max_limit,0,max,700,11
+idle,2048,power.max_limit,nvsmi.csv power.max_limit,1,median,700,11
+idle,2048,power.max_limit,nvsmi.csv power.max_limit,1,min,700,11
+idle,2048,power.max_limit,nvsmi.csv power.max_limit,1,max,700,11
+idle,2048,power.max_limit,nvsmi.csv power.max_limit,2,median,700,11
+idle,2048,power.max_limit,nvsmi.csv power.max_limit,2,min,700,11
+idle,2048,power.max_limit,nvsmi.csv power.max_limit,2,max,700,11
+idle,2048,power.max_limit,nvsmi.csv power.max_limit,3,median,700,11
+idle,2048,power.max_limit,nvsmi.csv power.max_limit,3,min,700,11
+idle,2048,power.max_limit,nvsmi.csv power.max_limit,3,max,700,11
+idle,2048,power.min_limit,nvsmi.csv power.min_limit,0,median,200,11
+idle,2048,power.min_limit,nvsmi.csv power.min_limit,0,min,200,11
+idle,2048,power.min_limit,nvsmi.csv power.min_limit,0,max,200,11
+idle,2048,power.min_limit,nvsmi.csv power.min_limit,1,median,200,11
+idle,2048,power.min_limit,nvsmi.csv power.min_limit,1,min,200,11
+idle,2048,power.min_limit,nvsmi.csv power.min_limit,1,max,200,11
+idle,2048,power.min_limit,nvsmi.csv power.min_limit,2,median,200,11
+idle,2048,power.min_limit,nvsmi.csv power.min_limit,2,min,200,11
+idle,2048,power.min_limit,nvsmi.csv power.min_limit,2,max,200,11
+idle,2048,power.min_limit,nvsmi.csv power.min_limit,3,median,200,11
+idle,2048,power.min_limit,nvsmi.csv power.min_limit,3,min,200,11
+idle,2048,power.min_limit,nvsmi.csv power.min_limit,3,max,200,11
+idle,2048,temperature.gpu,nvsmi.csv temperature.gpu,0,median,42,11
+idle,2048,temperature.gpu,nvsmi.csv temperature.gpu,0,min,41,11
+idle,2048,temperature.gpu,nvsmi.csv temperature.gpu,0,max,46,11
+idle,2048,temperature.gpu,nvsmi.csv temperature.gpu,1,median,36,11
+idle,2048,temperature.gpu,nvsmi.csv temperature.gpu,1,min,35,11
+idle,2048,temperature.gpu,nvsmi.csv temperature.gpu,1,max,40,11
+idle,2048,temperature.gpu,nvsmi.csv temperature.gpu,2,median,41,11
+idle,2048,temperature.gpu,nvsmi.csv temperature.gpu,2,min,40,11
+idle,2048,temperature.gpu,nvsmi.csv temperature.gpu,2,max,44,11
+idle,2048,temperature.gpu,nvsmi.csv temperature.gpu,3,median,46,11
+idle,2048,temperature.gpu,nvsmi.csv temperature.gpu,3,min,45,11
+idle,2048,temperature.gpu,nvsmi.csv temperature.gpu,3,max,50,11
+idle,2048,temperature.memory,nvsmi.csv temperature.memory,0,median,49,11
+idle,2048,temperature.memory,nvsmi.csv temperature.memory,0,min,49,11
+idle,2048,temperature.memory,nvsmi.csv temperature.memory,0,max,55,11
+idle,2048,temperature.memory,nvsmi.csv temperature.memory,1,median,43,11
+idle,2048,temperature.memory,nvsmi.csv temperature.memory,1,min,42,11
+idle,2048,temperature.memory,nvsmi.csv temperature.memory,1,max,48,11
+idle,2048,temperature.memory,nvsmi.csv temperature.memory,2,median,47,11
+idle,2048,temperature.memory,nvsmi.csv temperature.memory,2,min,46,11
+idle,2048,temperature.memory,nvsmi.csv temperature.memory,2,max,51,11
+idle,2048,temperature.memory,nvsmi.csv temperature.memory,3,median,50,11
+idle,2048,temperature.memory,nvsmi.csv temperature.memory,3,min,50,11
+idle,2048,temperature.memory,nvsmi.csv temperature.memory,3,max,55,11
+idle,2048,utilization.gpu,nvsmi.csv utilization.gpu,0,median,0,11
+idle,2048,utilization.gpu,nvsmi.csv utilization.gpu,0,min,0,11
+idle,2048,utilization.gpu,nvsmi.csv utilization.gpu,0,max,2,11
+idle,2048,utilization.gpu,nvsmi.csv utilization.gpu,1,median,0,11
+idle,2048,utilization.gpu,nvsmi.csv utilization.gpu,1,min,0,11
+idle,2048,utilization.gpu,nvsmi.csv utilization.gpu,1,max,62,11
+idle,2048,utilization.gpu,nvsmi.csv utilization.gpu,2,median,0,11
+idle,2048,utilization.gpu,nvsmi.csv utilization.gpu,2,min,0,11
+idle,2048,utilization.gpu,nvsmi.csv utilization.gpu,2,max,0,11
+idle,2048,utilization.gpu,nvsmi.csv utilization.gpu,3,median,0,11
+idle,2048,utilization.gpu,nvsmi.csv utilization.gpu,3,min,0,11
+idle,2048,utilization.gpu,nvsmi.csv utilization.gpu,3,max,0,11
+idle,2048,utilization.memory,nvsmi.csv utilization.memory,0,median,0,11
+idle,2048,utilization.memory,nvsmi.csv utilization.memory,0,min,0,11
+idle,2048,utilization.memory,nvsmi.csv utilization.memory,0,max,0,11
+idle,2048,utilization.memory,nvsmi.csv utilization.memory,1,median,0,11
+idle,2048,utilization.memory,nvsmi.csv utilization.memory,1,min,0,11
+idle,2048,utilization.memory,nvsmi.csv utilization.memory,1,max,16,11
+idle,2048,utilization.memory,nvsmi.csv utilization.memory,2,median,0,11
+idle,2048,utilization.memory,nvsmi.csv utilization.memory,2,min,0,11
+idle,2048,utilization.memory,nvsmi.csv utilization.memory,2,max,0,11
+idle,2048,utilization.memory,nvsmi.csv utilization.memory,3,median,0,11
+idle,2048,utilization.memory,nvsmi.csv utilization.memory,3,min,0,11
+idle,2048,utilization.memory,nvsmi.csv utilization.memory,3,max,0,11
