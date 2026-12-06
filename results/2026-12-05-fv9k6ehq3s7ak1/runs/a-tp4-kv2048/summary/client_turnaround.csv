@@ -1,5 +1,5 @@
 # source: bench/analyze/client_turnaround.py; metrics/requests.csv (warmup 0)
-# turnaround = t_send of a request - t_end of the same worker's previous request, ms
+# turnaround = t_send of a request - t_end of the same worker's previous request, ms; tail = t_end - t_last_content, ms
 level,stat,value,n
 2048,pairs,6144,6144
 2048,min_ms,0.258000,6144
@@ -8,3 +8,8 @@ level,stat,value,n
 2048,max_ms,1.700000,6144
 2048,pairs_gt_1ms,66,6144
 2048,pairs_gt_10ms,0,6144
+2048,tail_requests,8192,8192
+2048,tail_median_ms,0.160000,8192
+2048,tail_p99_ms,0.399000,8192
+2048,tail_max_ms,249.595000,8192
+2048,tail_gt_10ms,24,8192

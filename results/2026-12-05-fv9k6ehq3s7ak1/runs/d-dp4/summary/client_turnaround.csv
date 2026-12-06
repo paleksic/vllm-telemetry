@@ -1,5 +1,5 @@
 # source: bench/analyze/client_turnaround.py; metrics/requests.csv (warmup 0)
-# turnaround = t_send of a request - t_end of the same worker's previous request, ms
+# turnaround = t_send of a request - t_end of the same worker's previous request, ms; tail = t_end - t_last_content, ms
 level,stat,value,n
 16,pairs,240,240
 16,min_ms,0.116000,240
@@ -8,6 +8,11 @@ level,stat,value,n
 16,max_ms,3.318000,240
 16,pairs_gt_1ms,66,240
 16,pairs_gt_10ms,0,240
+16,tail_requests,256,256
+16,tail_median_ms,0.154000,256
+16,tail_p99_ms,3.069000,256
+16,tail_max_ms,4.689000,256
+16,tail_gt_10ms,0,256
 64,pairs,960,960
 64,min_ms,0.103000,960
 64,median_ms,0.331500,960
@@ -15,6 +20,11 @@ level,stat,value,n
 64,max_ms,4.456000,960
 64,pairs_gt_1ms,74,960
 64,pairs_gt_10ms,0,960
+64,tail_requests,1024,1024
+64,tail_median_ms,0.160000,1024
+64,tail_p99_ms,2.102000,1024
+64,tail_max_ms,110.035000,1024
+64,tail_gt_10ms,2,1024
 256,pairs,3840,3840
 256,min_ms,0.112000,3840
 256,median_ms,0.335000,3840
@@ -22,6 +32,11 @@ level,stat,value,n
 256,max_ms,4.390000,3840
 256,pairs_gt_1ms,72,3840
 256,pairs_gt_10ms,0,3840
+256,tail_requests,4096,4096
+256,tail_median_ms,0.154000,4096
+256,tail_p99_ms,0.948000,4096
+256,tail_max_ms,205.558000,4096
+256,tail_gt_10ms,10,4096
 512,pairs,7680,7680
 512,min_ms,0.120000,7680
 512,median_ms,0.318000,7680
@@ -29,3 +44,8 @@ level,stat,value,n
 512,max_ms,3.172000,7680
 512,pairs_gt_1ms,23,7680
 512,pairs_gt_10ms,0,7680
+512,tail_requests,8192,8192
+512,tail_median_ms,0.155000,8192
+512,tail_p99_ms,0.648000,8192
+512,tail_max_ms,200.714000,8192
+512,tail_gt_10ms,15,8192

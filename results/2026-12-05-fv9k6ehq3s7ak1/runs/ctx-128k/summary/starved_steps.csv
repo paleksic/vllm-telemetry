@@ -1,26 +1,10 @@
-# source: bench/analyze/starved_steps.py; metrics.csv, metrics/requests.csv (steady window), config/server_argv.txt
+# source: bench/analyze/starved_steps.py; metrics.csv, metrics/requests.csv (steady window), config/server_argv.txt, logs/server.log
 # steps and steps_le_<edge>: change of vllm:iteration_tokens_total_count and _bucket between the first and last /metrics sample in the level's steady window
 level,engine,stat,value
 run,,max_num_batched_tokens,8192
 run,,max_num_seqs,512
 run,,pipeline_parallel_size,1
-1,0,first_sample_unix,1796497780.116
-1,0,last_sample_unix,1796497810.120
-1,0,steps,2656
-1,0,steps_le_1,2645
-1,0,steps_le_8,2645
-1,0,steps_le_16,2645
-1,0,steps_le_32,2645
-1,0,steps_le_64,2645
-1,0,steps_le_128,2645
-1,0,steps_le_256,2645
-1,0,steps_le_512,2645
-1,0,steps_le_1024,2645
-1,0,steps_le_2048,2645
-1,0,steps_le_4096,2645
-1,0,steps_le_8192,2645
-1,0,steps_le_16384,2645
-1,0,steps_le_+Inf,2656
-1,0,share_le_128,0.9959
+run,,api_server_count,4
+run,,steps_not_reported,"4 API servers: each observes the histogram once per batch of an engine step's outputs it receives, so a step counts up to 4 times (vLLM f31448d vllm/v1/core/sched/scheduler.py:2846-2849, vllm/v1/engine/async_llm.py:913-916, vllm/v1/metrics/loggers.py:1287-1290, :898-900)"
 run,0,identity_difference,0
 run,sum,identity_difference,0
