@@ -76,19 +76,26 @@ def labels(text: str) -> dict[str, str]:
     return dict(LABEL.findall(text))
 
 
-def read_long(path: Path, keep: Callable[[str], bool]) -> Series:
-    """The samples of the metrics `keep` accepts; a value that is not a finite number is left
-    out."""
+def number(text: str) -> float | None:
+    try:
+        value = float(text)
+    except ValueError:
+        return None
+    return value if math.isfinite(value) else None
+
+
+def read_long(path: Path, keep: Callable[[str], bool],
+              parse: Callable[[str, str], float | None] = lambda _, text: number(text)
+              ) -> Series:
+    """The samples of the metrics `keep` accepts; `parse(metric, text)` turns a value into a
+    number (default: finite floats), and a value it gives None for is left out."""
     series: Series = {}
     with open_text(path) as handle:
         for row in csv.reader(data_lines(handle)):
             if len(row) != 4 or row[0] == "wall_ts" or not keep(row[1]):
                 continue
-            try:
-                value = float(row[3])
-            except ValueError:
-                continue
-            if math.isfinite(value):
+            value = parse(row[1], row[3])
+            if value is not None:
                 series.setdefault((row[1], row[2]), []).append((float(row[0]), value))
     for samples in series.values():
         samples.sort()
