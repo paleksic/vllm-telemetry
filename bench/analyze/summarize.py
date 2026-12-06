@@ -6,6 +6,10 @@ all C clients start at once) and ended by the last dispatch of the level. Whethe
 really stayed in flight is checked by validate.py, not here. TTFT and TPOT are
 nearest-rank percentiles over steady requests (TPOT also over all, suffix _all). TPOT is
 (t_last_content - t_first_content) / (completion_tokens - 1), tokens from server usage.
+The steady set leaves out requests sent late that ended after the last dispatch, the slowest
+ones; so the last columns give TTFT and TPOT also over a second set, "sent" (suffix _sent):
+the successful measured requests sent inside the window from the first send with seq >= C to
+the last dispatch, whenever they ended. n_steady and n_sent count the two sets.
 
 Server side: agg_tok_s sums, over the series (label sets) of vllm:generation_tokens_total,
 the delta between the first and last poll inside the steady window, over the time between
@@ -15,17 +19,20 @@ KV cache usage is the highest. num_preemptions_delta runs from the last sample b
 previous load phase and this one to the last sample of this level's idle phase, where no
 load runs; without either sample, or if it would be negative, it is empty.
 
-The files are read from metrics/ of a run directory, or from its top for an old flat run.
+The files are read from metrics/ of a run directory, or from its top for an old flat run; each
+may be gzip-compressed after the run as <name>.gz.
 
 Usage: python3 bench/analyze/summarize.py --run-dir DIR --out O
 """
 
 import argparse
 import csv
+import gzip
 import math
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
+from typing import TextIO
 
 Row = Mapping[str, str]
 Series = dict[str, list[tuple[float, float]]]
@@ -37,15 +44,21 @@ GENERATED = "vllm:generation_tokens_total"
 MIN_STEADY = 8
 
 
+def open_text(path: Path) -> TextIO:
+    if path.suffix == ".gz":
+        return gzip.open(path, "rt", newline="")
+    return path.open(newline="")
+
+
 def read_rows(path: Path) -> list[dict[str, str]]:
-    with path.open(newline="") as handle:
+    with open_text(path) as handle:
         return list(csv.DictReader(line for line in handle if not line.startswith("#")))
 
 
 def read_anchors(path: Path) -> dict[str, str]:
     """The leading '# key: value' lines of requests.csv."""
     anchors: dict[str, str] = {}
-    with path.open() as handle:
+    with open_text(path) as handle:
         for line in handle:
             if not line.startswith("# "):
                 break
@@ -54,10 +67,13 @@ def read_anchors(path: Path) -> dict[str, str]:
     return anchors
 
 
-def run_file(run_dir: Path, name: str) -> Path:
-    """A file of metrics/ in a run directory, or at its top in an old flat run."""
-    grouped = run_dir / "metrics" / name
-    return grouped if grouped.exists() else run_dir / name
+def run_file(run_dir: Path, name: str, folder: str = "metrics") -> Path:
+    """A file of folder/ in a run directory, or at its top in an old flat run; plain or .gz."""
+    for path in (run_dir / folder / name, run_dir / folder / f"{name}.gz", run_dir / name,
+                 run_dir / f"{name}.gz"):
+        if path.exists():
+            return path
+    return run_dir / folder / name
 
 
 def read_series(path: Path) -> tuple[Series, Series]:
@@ -66,7 +82,7 @@ def read_series(path: Path) -> tuple[Series, Series]:
     set for generated tokens."""
     merged: dict[tuple[str, float], float] = {}
     generated: Series = {}
-    with path.open(newline="") as handle:  # row by row: metrics.csv grows with the run
+    with open_text(path) as handle:  # row by row: metrics.csv grows with the run
         for row in csv.DictReader(line for line in handle if not line.startswith("#")):
             metric, wall_ts = row["metric"], float(row["wall_ts"])
             if metric == GENERATED:
@@ -168,6 +184,17 @@ def steady_requests(requests: Sequence[Row], level: str) -> list[Row]:
             if int(r["seq"]) >= int(level) and float(r["t_end"]) <= t_last]
 
 
+def sent_requests(requests: Sequence[Row], level: str) -> list[Row]:
+    """The successful measured requests of a level sent from its first send with seq >= C to
+    its last dispatch, whenever they ended."""
+    rows = [r for r in requests if r["level"] == level]
+    later = [float(r["t_send"]) for r in rows if r["t_send"] and int(r["seq"]) >= int(level)]
+    if not later:
+        return []
+    start, end = min(later), last_dispatch(rows)
+    return [r for r in successful_measured(rows) if start <= float(r["t_send"]) <= end]
+
+
 def summarize_level(level: str, requests: Sequence[Row], phases: Sequence[Row],
                     series: Series, generated: Series, to_wall: Callable[[float], float],
                     ) -> tuple[dict[str, str], str | None]:
@@ -187,6 +214,8 @@ def summarize_level(level: str, requests: Sequence[Row], phases: Sequence[Row],
 
     ttft = [float(r["ttft_ms"]) for r in steady]
     tpot = tpot_ms(steady)
+    sent = sent_requests(rows, level)
+    ttft_sent, tpot_sent = [float(r["ttft_ms"]) for r in sent], tpot_ms(sent)
     return {
         "level": level,
         "t_last_dispatch": f"{t_last:.6f}",
@@ -201,6 +230,12 @@ def summarize_level(level: str, requests: Sequence[Row], phases: Sequence[Row],
         "num_requests_waiting_peak": peak("vllm:num_requests_waiting", 0),
         "num_requests_running_peak": peak("vllm:num_requests_running", 0),
         "num_preemptions_delta": preemptions_delta(series[PREEMPTIONS], phases, load),
+        "n_steady": str(len(steady)),
+        "n_sent": str(len(sent)),
+        "ttft_p50_ms_sent": nearest_rank(ttft_sent, 0.50),
+        "ttft_p95_ms_sent": nearest_rank(ttft_sent, 0.95),
+        "tpot_p50_ms_sent": nearest_rank(tpot_sent, 0.50),
+        "tpot_p95_ms_sent": nearest_rank(tpot_sent, 0.95),
     }, warning
 
 

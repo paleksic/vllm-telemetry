@@ -1,7 +1,10 @@
 """Server /metrics per phase: request times, KV blocks per request, drafts, waiting, preemptions.
 
-Per phase of metrics/phases.csv; a counter's change is its last sample at or before the phase
-end minus its last sample at or before the phase start (runfiles.change). Rows, by quantity:
+Per phase of metrics/phases.csv, and per level over phase "load+idle": from the start of the
+level's load phase to the end of its idle phase, since a request sent under load may finish,
+and be observed, in the idle phase. A counter's change is its last sample at or before the
+window end minus its last sample at or before the window start (runfiles.change). Rows, by
+quantity (load+idle holds only request_<x>_time and request_num_preemptions):
   request_<x>_time   x = queue, prefill, decode, inference; per engine, from the histogram
                      vllm:request_<x>_time_seconds: delta_sum (s), delta_count, mean (s) =
                      delta_sum / delta_count, and le_<edge>: requests of the phase that took at
@@ -23,9 +26,17 @@ end minus its last sample at or before the phase start (runfiles.change). Rows, 
                      last_gt0_at_s, samples_gt0_after_10s; first_c_send_span_s: the span of
                      the first C sends of the level (C = the level, metrics/requests.csv,
                      warmup 0)
-  preemptions        engine "all", num_preemptions_total summed over engines: rising_samples,
-                     delta, first_rise_at_s, delta_third_1..3, and kv_at_rise_min / median /
-                     max: kv_cache_usage_perc (max over engines) in the samples where it rose
+  preemptions        per engine, vllm:num_preemptions_total: rising_samples, delta,
+                     first_rise_at_s, delta_third_1..3, and kv_at_rise_min / median / max:
+                     the same engine's kv_cache_usage_perc in the samples where it rose
+  request_num_preemptions  per engine, the finished requests by how often each was preempted,
+                     from vllm:request_num_preemptions: requests (change of _count) and
+                     requests_with_0..5. vLLM f31448d keeps the buckets 1, 2, 3, 4, 5, 10, 20
+                     (vllm/v1/metrics/buckets.py:128-133): le=1 holds 0 and 1 together, and
+                     2..5 one value each. So n2..n5 are bucket differences, n1 = change of _sum
+                     - 2 n2 - 3 n3 - 4 n4 - 5 n5 and n0 = le_1 - n1. This holds only when le_5
+                     equals _count (no request preempted more than 5 times); otherwise, or
+                     without those buckets, one row not_reconstructed says why.
 The pod ran vLLM f247de72; f31448d is the nearest public commit. No verdict.
 
 Usage: python3 bench/analyze/server_phases.py --run-dir DIR [--out FILE]
@@ -44,6 +55,8 @@ TIMES = ("queue", "prefill", "decode", "inference")
 SPEC = "vllm:spec_decode_"
 RUNNING, WAITING = "vllm:num_requests_running", "vllm:num_requests_waiting"
 KV, PREEMPT = "vllm:kv_cache_usage_perc", "vllm:num_preemptions_total"
+NUM_PREEMPT = "vllm:request_num_preemptions"
+SINGLE = (2, 3, 4, 5)  # buckets that hold one whole number of preemptions each
 BLOCKS = re.compile(r'^vllm:cache_config_info\{.*?engine="(\d+)".*?num_gpu_blocks="(\d+)"')
 FIELDS = ("phase", "level", "engine", "quantity", "stat", "value")
 Row = list[str]
@@ -54,7 +67,7 @@ def time_name(kind: str) -> str:
 
 
 def wanted(metric: str) -> bool:
-    return (metric.startswith(SPEC) or metric in (RUNNING, WAITING, KV, PREEMPT)
+    return (metric.startswith((SPEC, NUM_PREEMPT)) or metric in (RUNNING, WAITING, KV, PREEMPT)
             or any(metric.startswith(time_name(k)) for k in TIMES))
 
 
@@ -169,7 +182,9 @@ def waiting_rows(phase: Phase, waiting: Samples, level_sends: list[float]) -> li
     return [["all", "waiting", stat, value] for stat, value in rows]
 
 
-def preempt_rows(phase: Phase, preempt: Samples, kv_max: dict[float, float]) -> list[Row]:
+def preempt_rows(phase: Phase, engine: str, preempt: Samples,
+                 kv_at: dict[float, float]) -> list[Row]:
+    """The rises of one engine's preemption counter in the phase, with its KV usage then."""
     rises: list[tuple[float, float]] = []
     previous = None
     for t, v in preempt:
@@ -182,7 +197,7 @@ def preempt_rows(phase: Phase, preempt: Samples, kv_max: dict[float, float]) -> 
     thirds = [0.0, 0.0, 0.0]
     for t, d in rises:
         thirds[min(2, int(3 * (t - phase.start) / span)) if span else 0] += d
-    kv = [kv_max[t] for t, _ in rises if t in kv_max]
+    kv = [kv_at[t] for t, _ in rises if t in kv_at]
     rows = [["rising_samples", str(len(rises))], ["delta", fmt(sum(d for _, d in rises))],
             ["first_rise_at_s", fmt(rises[0][0] - phase.start, 3) if rises else ""]]
     rows += [[f"delta_third_{i + 1}", fmt(d)] for i, d in enumerate(thirds)]
@@ -190,7 +205,51 @@ def preempt_rows(phase: Phase, preempt: Samples, kv_max: dict[float, float]) -> 
         rows += [["kv_at_rise_min", fmt(min(kv), 6)],
                  ["kv_at_rise_median", fmt(statistics.median(kv), 6)],
                  ["kv_at_rise_max", fmt(max(kv), 6)]]
-    return [["all", "preemptions", stat, value] for stat, value in rows]
+    return [[engine, "preemptions", stat, value] for stat, value in rows]
+
+
+def preemption_counts(le: dict[float, float], total: float, weighted: float) -> list[Row]:
+    """[stat, value]: requests with 0..5 preemptions, or why they cannot be told apart."""
+    missing = [edge for edge in (1, *SINGLE) if edge not in le]
+    if missing:
+        edges = ", ".join(fmt(edge) for edge in sorted(le))
+        return [["not_reconstructed", f"no bucket le={missing[0]} (buckets {edges})"]]
+    if le[5] != total:
+        return [["not_reconstructed", f"{fmt(total - le[5])} requests preempted more than 5 "
+                 "times"]]
+    n = {k: le[k] - le[k - 1] for k in SINGLE}
+    n[1] = weighted - sum(k * n[k] for k in SINGLE)
+    n[0] = le[1] - n[1]
+    if min(n.values()) < 0:
+        return [["not_reconstructed", "_sum and the buckets give a negative count"]]
+    return [["requests", fmt(total)], *([f"requests_with_{k}", fmt(n[k])] for k in range(6))]
+
+
+def num_preemption_rows(window: Phase, series: Series) -> list[Row]:
+    sums = per_engine(series, NUM_PREEMPT + "_sum")
+    counts = per_engine(series, NUM_PREEMPT + "_count")
+    buckets = grouped(series, NUM_PREEMPT + "_bucket", ("engine", "le"))
+    rows: list[Row] = []
+    for engine in sorted(sums.keys() & counts.keys()):
+        total = change(counts[engine], window.start, window.end)
+        weighted = change(sums[engine], window.start, window.end)
+        if total is None or weighted is None:
+            continue
+        le: dict[float, float] = {}
+        for (e, edge), samples in buckets.items():
+            value = change(samples, window.start, window.end)
+            if e == engine and edge != "+Inf" and value is not None:
+                le[float(edge)] = value
+        rows += [[engine, "request_num_preemptions", *row]
+                 for row in preemption_counts(le, total, weighted)]
+    return rows
+
+
+def level_windows(phases: list[Phase]) -> list[Phase]:
+    """Per level, from the start of its load phase to the end of its idle phase."""
+    idle = {p.level: p for p in phases if p.name == "idle" and p.level}
+    return [Phase("load+idle", p.level, p.start, idle[p.level].end)
+            for p in phases if p.name == "load" and p.level in idle]
 
 
 def main() -> None:
@@ -202,22 +261,24 @@ def main() -> None:
     series = read_long(path, wanted)
     blocks, level_sends = gpu_blocks(run_dir), sends(run_dir)
     waiting = grouped(series, WAITING, ()).get((), [])
-    preempt = grouped(series, PREEMPT, ()).get((), [])
-    kv_max: dict[float, float] = {}
-    for samples in per_engine(series, KV).values():
-        for t, v in samples:
-            kv_max[t] = max(v, kv_max.get(t, v))
+    preempt = per_engine(series, PREEMPT)
+    kv_at = {engine: dict(samples) for engine, samples in per_engine(series, KV).items()}
     rows: list[Row] = []
     for phase in phases:
         found = (time_rows(phase, series) + kv_rows(phase, series, blocks)
                  + spec_rows(phase, series)
-                 + waiting_rows(phase, waiting, level_sends.get(phase.level, []))
-                 + preempt_rows(phase, preempt, kv_max))
+                 + waiting_rows(phase, waiting, level_sends.get(phase.level, [])))
+        for engine, samples in sorted(preempt.items()):
+            found += preempt_rows(phase, engine, samples, kv_at.get(engine, {}))
         rows += [[phase.name, phase.level, *row] for row in found]
+    for window in level_windows(phases):
+        found = time_rows(window, series) + num_preemption_rows(window, series)
+        rows += [[window.name, window.level, *row] for row in found]
     write_table(out, [f"source: bench/analyze/server_phases.py; {path.name}, "
                       "metrics/phases.csv, metrics/metrics_at_start.txt, metrics/requests.csv",
-                      "counter changes: last sample at or before the phase end minus last "
-                      "sample at or before its start"], FIELDS, rows)
+                      "counter changes: last sample at or before the window end minus last "
+                      "sample at or before its start; load+idle: from the level's load start "
+                      "to its idle end"], FIELDS, rows)
 
 
 if __name__ == "__main__":

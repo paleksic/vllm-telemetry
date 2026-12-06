@@ -14,15 +14,17 @@
    means the chat template did not obey;
 7. every load phase holds at least two /metrics samples and every level's idle phase one;
 8. every metric summarize.py uses is a finite number in every sample;
-9. every level has at least max(MIN_STEADY, C) requests in summarize.py's steady set;
+9. every level has at least max(MIN_STEADY, C) requests in summarize.py's steady set, and as
+   many in its sent set;
 10. no level of summary.csv has an empty agg_tok_s, kv_cache_usage_perc_peak,
     num_requests_running_peak, num_requests_waiting_peak or num_preemptions_delta, nor an
-    empty tpot_p50_ms when max_tokens is above 1;
+    empty tpot_p50_ms or tpot_p50_ms_sent when max_tokens is above 1;
 11. no sampler tick failed inside a load phase of metrics.csv, where the peaks are taken.
 
 What the client asked for is read from the requests.csv header ('# request: max_tokens=...',
 '# target_prompt_tokens: ...'). The files are read from metrics/ and config/ of a run
-directory, or from its top for an old flat run. Exit code 0 for VALID, 1 for INVALID.
+directory, or from its top for an old flat run, plain or gzip-compressed as <name>.gz. Exit
+code 0 for VALID, 1 for INVALID.
 
 Usage: python3 bench/analyze/validate.py --run-dir DIR --summary S --out O
            [--max-client-shortfall 0.01]
@@ -37,7 +39,8 @@ import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from summarize import GAUGES, GENERATED, MIN_STEADY, PREEMPTIONS, steady_requests
+from summarize import (GAUGES, GENERATED, MIN_STEADY, PREEMPTIONS, open_text, read_rows,
+                       run_file, sent_requests, steady_requests)
 
 Row = Mapping[str, str]
 
@@ -47,21 +50,10 @@ REQUIRED_IN_SUMMARY = ("agg_tok_s", "kv_cache_usage_perc_peak", "num_requests_ru
                        "num_requests_waiting_peak", "num_preemptions_delta")
 
 
-def run_file(run_dir: Path, folder: str, name: str) -> Path:
-    """A file in its folder of a run directory, or at the top of an old flat run."""
-    grouped = run_dir / folder / name
-    return grouped if grouped.exists() else run_dir / name
-
-
-def read_rows(path: Path) -> list[dict[str, str]]:
-    with path.open(newline="") as handle:
-        return list(csv.DictReader(line for line in handle if not line.startswith("#")))
-
-
 def read_header(path: Path) -> dict[str, str]:
     """The leading '# key: value' lines of requests.csv."""
     header: dict[str, str] = {}
-    with path.open() as handle:
+    with open_text(path) as handle:
         for line in handle:
             if not line.startswith("# "):
                 break
@@ -216,7 +208,7 @@ def read_metrics(path: Path) -> tuple[list[float], list[str], list[tuple[float, 
     polls: set[float] = set()
     not_finite: list[str] = []
     failed_ticks: list[tuple[float, str]] = []
-    with path.open(newline="") as handle:
+    with open_text(path) as handle:
         for row in csv.DictReader(line for line in handle if not line.startswith("#")):
             if row["metric"] == "sampler.tick_failed":
                 failed_ticks.append((float(row["wall_ts"]), row["value"]))
@@ -267,23 +259,26 @@ def check_finite(not_finite: Sequence[str]) -> list[str]:
 
 
 def check_steady(requests: Sequence[Row]) -> list[str]:
-    """Every level needs MIN_STEADY, and at least C, requests in the steady set: with a small
-    --per-client only the fastest few of the last round may be left."""
+    """Every level needs MIN_STEADY, and at least C, requests in the steady set and in the
+    sent set: with a small --per-client only the fastest few of the last round may be left."""
     fails: list[str] = []
     for level in dict.fromkeys(r["level"] for r in requests):
-        steady, needed = len(steady_requests(requests, level)), max(MIN_STEADY, int(level))
-        if steady < needed:
-            fails.append(f"FAIL: C={level}: {steady} requests in the steady set, "
-                         f"fewer than {needed}")
+        needed = max(MIN_STEADY, int(level))
+        for name, chosen in (("steady", steady_requests), ("sent", sent_requests)):
+            found = len(chosen(requests, level))
+            if found < needed:
+                fails.append(f"FAIL: C={level}: {found} requests in the {name} set, "
+                             f"fewer than {needed}")
     return fails
 
 
 def check_summary(summary: Sequence[Row], max_tokens: int) -> list[str]:
     """A level of summary.csv has a value in every column that is a number of the run."""
-    required = (*REQUIRED_IN_SUMMARY, *(("tpot_p50_ms",) if max_tokens > 1 else ()))
+    required = (*REQUIRED_IN_SUMMARY,
+                *(("tpot_p50_ms", "tpot_p50_ms_sent") if max_tokens > 1 else ()))
     fails: list[str] = []
     for row in summary:
-        empty = [column for column in required if not row[column]]
+        empty = [column for column in required if not row.get(column)]
         if empty:
             fails.append(f"FAIL: C={row['level']}: summary.csv has no value in {', '.join(empty)}")
     return fails
@@ -313,13 +308,13 @@ def main() -> None:
     args = parser.parse_args()
 
     run_dir: Path = args.run_dir
-    header = read_header(run_file(run_dir, "metrics", "requests.csv"))
+    header = read_header(run_file(run_dir, "requests.csv", "metrics"))
     found = re.search(r"max_tokens=(\d+)", header.get("request", ""))
     if not found:
         sys.exit("requests.csv header has no '# request: max_tokens=...' line")
-    requests = read_rows(run_file(run_dir, "metrics", "requests.csv"))
-    calibration = read_rows(run_file(run_dir, "config", "calibration.csv"))
-    phases = read_rows(run_file(run_dir, "metrics", "phases.csv"))
+    requests = read_rows(run_file(run_dir, "requests.csv", "metrics"))
+    calibration = read_rows(run_file(run_dir, "calibration.csv", "config"))
+    phases = read_rows(run_file(run_dir, "phases.csv", "metrics"))
 
     fails = check_http("calibration.csv", calibration) + check_http("requests.csv", requests)
     fails += check_counts(requests, header)
@@ -327,7 +322,7 @@ def main() -> None:
     fails += check_content_spread(requests)
     fails += check_prompt(requests, int(header["target_prompt_tokens"]))
     load_fails, notes = check_client_load(requests, args.max_client_shortfall)
-    polls, not_finite, failed_ticks = read_metrics(run_file(run_dir, "metrics", "metrics.csv"))
+    polls, not_finite, failed_ticks = read_metrics(run_file(run_dir, "metrics.csv", "metrics"))
     fails += load_fails + check_metrics_cover(polls, phases)
     fails += check_phase_samples(polls, phases) + check_finite(not_finite)
     fails += check_steady(requests) + check_summary(read_rows(args.summary), int(found.group(1)))

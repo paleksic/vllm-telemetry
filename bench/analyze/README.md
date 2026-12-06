@@ -66,7 +66,8 @@ Which question each script answers, and where to read the answer.
 
 | question | answer |
 | --- | --- |
-| What latency did the client see per level? | TTFT p50/p95 and TPOT p50 over the steady requests. |
+| What latency did the client see per level? | TTFT p50/p95 and TPOT p50/p95 over the steady requests. |
+| Does leaving out requests that ended after the last dispatch change it? | The same over the sent set (`_sent`), with `n_steady` and `n_sent`. |
 | How many tokens per second did the server generate? | `agg_tok_s`, from `vllm:generation_tokens_total` in the steady window. |
 | How full did the KV cache get, and how long was the queue? | KV usage, running and waiting peaks over the load phase. |
 | Did the server preempt requests? | `num_preemptions_delta` per level. |
@@ -85,11 +86,12 @@ Which question each script answers, and where to read the answer.
 
 | question | answer |
 | --- | --- |
+| Can the steps be counted on this run? | Not with more than one API server: one `steps_not_reported` row says why, and no step rows follow. |
 | How many steps did each engine run in a level? | `steps`. |
 | How many steps scheduled only a few tokens? | `steps_le_<edge>` for every histogram edge, and `share_le_128`. |
 | Are big steps (many tokens) common? | The same rows at the high edges. |
 | Is every scheduled token counted once as prompt or output? | `identity_difference` at the end of the run (only a record with prefix caching or preemptions). |
-| Which limits did the scheduler have? | `--max-num-batched-tokens`, `--max-num-seqs` and PP size beside the rows. |
+| Which limits did the scheduler have? | `--max-num-batched-tokens`, `--max-num-seqs`, PP size and API server count beside the rows. |
 
 ### gpu_symmetry.py
 
@@ -112,13 +114,14 @@ Which question each script answers, and where to read the answer.
 
 | question | answer |
 | --- | --- |
-| Where did a request spend its time on the server? | `request_<queue/prefill/decode/inference>_time`: mean and histogram per engine. |
+| Where did a request spend its time on the server? | `request_<queue/prefill/decode/inference>_time`: mean and histogram per engine, per phase and per level (`load+idle`, which holds the requests that finish in the idle phase). |
 | How many KV blocks does one running request hold? | `kv_blocks_per_running`, median per phase and per tenth of it. |
 | Does that grow during the phase? | The same rows per tenth, `median_d1` to `median_d10`. |
 | How many draft tokens were accepted? | `spec_decode_*`, `acceptance_rate`, `mean_acceptance_length` (runs with a speculative config). |
 | When in the phase did the queue peak, and did it drain? | `waiting`: peak, peak time, samples above 0, last time above 0. |
 | How fast did the client start its first C requests? | `first_c_send_span_s`. |
-| When did preemptions happen, and how full was the KV cache then? | `preemptions`: first rise, delta per third of the phase, `kv_at_rise_*`. |
+| When did preemptions happen, and how full was the KV cache then? | `preemptions` per engine: first rise, delta per third of the phase, `kv_at_rise_*` of the same engine. |
+| How many requests were preempted 0, 1, … 5 times? | `request_num_preemptions` per level (`load+idle`), or `not_reconstructed` with the reason. |
 
 ### client_turnaround.py
 
@@ -127,6 +130,7 @@ Which question each script answers, and where to read the answer.
 | Does the server really get C requests at once? | The gap between a worker's request end and its next send, per level. |
 | How long is that gap? | min, median, p95 and max in ms. |
 | How often is it long? | `pairs_gt_1ms`, `pairs_gt_10ms`. |
+| How long after its last content does a request end? | `tail_*`: median, p99, max and count above 10 ms of t_end − t_last_content. |
 
 ### cpu.py
 
@@ -141,7 +145,7 @@ Which question each script answers, and where to read the answer.
 | question | answer |
 | --- | --- |
 | How even was the expert load across EP ranks? | `balancedness` (avg/max tokens per rank; 1 is even): n, mean, min, max per phase. |
-| Did EPLB move experts? | `rearrange_lines` for the whole run (two lines per finished rearrangement). |
+| Did EPLB move experts? | `rearrange_<start/end/skipped>` per phase; the profiling run's dummy rearrangement apart, as `_profile`. |
 
 ### routing.py
 
