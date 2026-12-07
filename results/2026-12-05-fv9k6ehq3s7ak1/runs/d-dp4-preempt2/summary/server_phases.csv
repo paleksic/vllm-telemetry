@@ -420,6 +420,7 @@ calibration,,all,waiting,samples_gt0_after_10s,0
 calibration,,0,preemptions,rising_samples,0
 calibration,,0,preemptions,delta,0
 calibration,,0,preemptions,first_rise_at_s,
+calibration,,0,preemptions,last_rise_at_s,
 calibration,,0,preemptions,delta_third_1,0
 calibration,,0,preemptions,delta_third_2,0
 calibration,,0,preemptions,delta_third_3,0
@@ -436,6 +437,7 @@ calibration,,0,preemptions,delta_d10,0
 calibration,,1,preemptions,rising_samples,0
 calibration,,1,preemptions,delta,0
 calibration,,1,preemptions,first_rise_at_s,
+calibration,,1,preemptions,last_rise_at_s,
 calibration,,1,preemptions,delta_third_1,0
 calibration,,1,preemptions,delta_third_2,0
 calibration,,1,preemptions,delta_third_3,0
@@ -452,6 +454,7 @@ calibration,,1,preemptions,delta_d10,0
 calibration,,2,preemptions,rising_samples,0
 calibration,,2,preemptions,delta,0
 calibration,,2,preemptions,first_rise_at_s,
+calibration,,2,preemptions,last_rise_at_s,
 calibration,,2,preemptions,delta_third_1,0
 calibration,,2,preemptions,delta_third_2,0
 calibration,,2,preemptions,delta_third_3,0
@@ -468,6 +471,7 @@ calibration,,2,preemptions,delta_d10,0
 calibration,,3,preemptions,rising_samples,0
 calibration,,3,preemptions,delta,0
 calibration,,3,preemptions,first_rise_at_s,
+calibration,,3,preemptions,last_rise_at_s,
 calibration,,3,preemptions,delta_third_1,0
 calibration,,3,preemptions,delta_third_2,0
 calibration,,3,preemptions,delta_third_3,0
@@ -484,6 +488,7 @@ calibration,,3,preemptions,delta_d10,0
 calibration,,all,preemptions,rising_samples,0
 calibration,,all,preemptions,delta,0
 calibration,,all,preemptions,first_rise_at_s,
+calibration,,all,preemptions,last_rise_at_s,
 calibration,,all,preemptions,delta_third_1,0
 calibration,,all,preemptions,delta_third_2,0
 calibration,,all,preemptions,delta_third_3,0
@@ -906,6 +911,7 @@ idle,,all,waiting,samples_gt0_after_10s,0
 idle,,0,preemptions,rising_samples,0
 idle,,0,preemptions,delta,0
 idle,,0,preemptions,first_rise_at_s,
+idle,,0,preemptions,last_rise_at_s,
 idle,,0,preemptions,delta_third_1,0
 idle,,0,preemptions,delta_third_2,0
 idle,,0,preemptions,delta_third_3,0
@@ -922,6 +928,7 @@ idle,,0,preemptions,delta_d10,0
 idle,,1,preemptions,rising_samples,0
 idle,,1,preemptions,delta,0
 idle,,1,preemptions,first_rise_at_s,
+idle,,1,preemptions,last_rise_at_s,
 idle,,1,preemptions,delta_third_1,0
 idle,,1,preemptions,delta_third_2,0
 idle,,1,preemptions,delta_third_3,0
@@ -938,6 +945,7 @@ idle,,1,preemptions,delta_d10,0
 idle,,2,preemptions,rising_samples,0
 idle,,2,preemptions,delta,0
 idle,,2,preemptions,first_rise_at_s,
+idle,,2,preemptions,last_rise_at_s,
 idle,,2,preemptions,delta_third_1,0
 idle,,2,preemptions,delta_third_2,0
 idle,,2,preemptions,delta_third_3,0
@@ -954,6 +962,7 @@ idle,,2,preemptions,delta_d10,0
 idle,,3,preemptions,rising_samples,0
 idle,,3,preemptions,delta,0
 idle,,3,preemptions,first_rise_at_s,
+idle,,3,preemptions,last_rise_at_s,
 idle,,3,preemptions,delta_third_1,0
 idle,,3,preemptions,delta_third_2,0
 idle,,3,preemptions,delta_third_3,0
@@ -970,6 +979,7 @@ idle,,3,preemptions,delta_d10,0
 idle,,all,preemptions,rising_samples,0
 idle,,all,preemptions,delta,0
 idle,,all,preemptions,first_rise_at_s,
+idle,,all,preemptions,last_rise_at_s,
 idle,,all,preemptions,delta_third_1,0
 idle,,all,preemptions,delta_third_2,0
 idle,,all,preemptions,delta_third_3,0
@@ -1454,6 +1464,7 @@ load,2048,all,waiting,first_c_send_span_s,0.033498
 load,2048,0,preemptions,rising_samples,8
 load,2048,0,preemptions,delta,58
 load,2048,0,preemptions,first_rise_at_s,57.932
+load,2048,0,preemptions,last_rise_at_s,65.073
 load,2048,0,preemptions,delta_third_1,0
 load,2048,0,preemptions,delta_third_2,55
 load,2048,0,preemptions,delta_third_3,3
@@ -1473,6 +1484,7 @@ load,2048,0,preemptions,kv_at_rise_max,1
 load,2048,1,preemptions,rising_samples,8
 load,2048,1,preemptions,delta,58
 load,2048,1,preemptions,first_rise_at_s,57.932
+load,2048,1,preemptions,last_rise_at_s,65.073
 load,2048,1,preemptions,delta_third_1,0
 load,2048,1,preemptions,delta_third_2,55
 load,2048,1,preemptions,delta_third_3,3
@@ -1492,6 +1504,7 @@ load,2048,1,preemptions,kv_at_rise_max,1
 load,2048,2,preemptions,rising_samples,8
 load,2048,2,preemptions,delta,58
 load,2048,2,preemptions,first_rise_at_s,57.932
+load,2048,2,preemptions,last_rise_at_s,65.073
 load,2048,2,preemptions,delta_third_1,0
 load,2048,2,preemptions,delta_third_2,55
 load,2048,2,preemptions,delta_third_3,3
@@ -1511,6 +1524,7 @@ load,2048,2,preemptions,kv_at_rise_max,1
 load,2048,3,preemptions,rising_samples,8
 load,2048,3,preemptions,delta,58
 load,2048,3,preemptions,first_rise_at_s,57.932
+load,2048,3,preemptions,last_rise_at_s,65.073
 load,2048,3,preemptions,delta_third_1,0
 load,2048,3,preemptions,delta_third_2,55
 load,2048,3,preemptions,delta_third_3,3
@@ -1530,6 +1544,7 @@ load,2048,3,preemptions,kv_at_rise_max,1
 load,2048,all,preemptions,rising_samples,8
 load,2048,all,preemptions,delta,232
 load,2048,all,preemptions,first_rise_at_s,57.932
+load,2048,all,preemptions,last_rise_at_s,65.073
 load,2048,all,preemptions,delta_third_1,0
 load,2048,all,preemptions,delta_third_2,220
 load,2048,all,preemptions,delta_third_3,12
@@ -1543,3 +1558,27 @@ load,2048,all,preemptions,delta_d7,200
 load,2048,all,preemptions,delta_d8,0
 load,2048,all,preemptions,delta_d9,0
 load,2048,all,preemptions,delta_d10,0
+load,2048,0,running,peak,402
+load,2048,0,running,peak_at_s,21.916
+load,2048,0,running,waiting_at_peak,109
+load,2048,0,running,preemptions_at_peak,0
+load,2048,0,running,kv_at_peak,0.999171
+load,2048,1,running,peak,402
+load,2048,1,running,peak_at_s,21.916
+load,2048,1,running,waiting_at_peak,110
+load,2048,1,running,preemptions_at_peak,0
+load,2048,1,running,kv_at_peak,0.999171
+load,2048,2,running,peak,402
+load,2048,2,running,peak_at_s,21.916
+load,2048,2,running,waiting_at_peak,111
+load,2048,2,running,preemptions_at_peak,0
+load,2048,2,running,kv_at_peak,0.999171
+load,2048,3,running,peak,402
+load,2048,3,running,peak_at_s,21.916
+load,2048,3,running,waiting_at_peak,110
+load,2048,3,running,preemptions_at_peak,0
+load,2048,3,running,kv_at_peak,0.999171
+load,2048,all,running,peak,1608
+load,2048,all,running,peak_at_s,21.916
+load,2048,all,running,waiting_at_peak,440
+load,2048,all,running,preemptions_at_peak,0

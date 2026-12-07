@@ -420,6 +420,7 @@ calibration,,all,waiting,samples_gt0_after_10s,0
 calibration,,0,preemptions,rising_samples,0
 calibration,,0,preemptions,delta,0
 calibration,,0,preemptions,first_rise_at_s,
+calibration,,0,preemptions,last_rise_at_s,
 calibration,,0,preemptions,delta_third_1,0
 calibration,,0,preemptions,delta_third_2,0
 calibration,,0,preemptions,delta_third_3,0
@@ -436,6 +437,7 @@ calibration,,0,preemptions,delta_d10,0
 calibration,,1,preemptions,rising_samples,0
 calibration,,1,preemptions,delta,0
 calibration,,1,preemptions,first_rise_at_s,
+calibration,,1,preemptions,last_rise_at_s,
 calibration,,1,preemptions,delta_third_1,0
 calibration,,1,preemptions,delta_third_2,0
 calibration,,1,preemptions,delta_third_3,0
@@ -452,6 +454,7 @@ calibration,,1,preemptions,delta_d10,0
 calibration,,2,preemptions,rising_samples,0
 calibration,,2,preemptions,delta,0
 calibration,,2,preemptions,first_rise_at_s,
+calibration,,2,preemptions,last_rise_at_s,
 calibration,,2,preemptions,delta_third_1,0
 calibration,,2,preemptions,delta_third_2,0
 calibration,,2,preemptions,delta_third_3,0
@@ -468,6 +471,7 @@ calibration,,2,preemptions,delta_d10,0
 calibration,,3,preemptions,rising_samples,0
 calibration,,3,preemptions,delta,0
 calibration,,3,preemptions,first_rise_at_s,
+calibration,,3,preemptions,last_rise_at_s,
 calibration,,3,preemptions,delta_third_1,0
 calibration,,3,preemptions,delta_third_2,0
 calibration,,3,preemptions,delta_third_3,0
@@ -484,6 +488,7 @@ calibration,,3,preemptions,delta_d10,0
 calibration,,all,preemptions,rising_samples,0
 calibration,,all,preemptions,delta,0
 calibration,,all,preemptions,first_rise_at_s,
+calibration,,all,preemptions,last_rise_at_s,
 calibration,,all,preemptions,delta_third_1,0
 calibration,,all,preemptions,delta_third_2,0
 calibration,,all,preemptions,delta_third_3,0
@@ -906,6 +911,7 @@ idle,,all,waiting,samples_gt0_after_10s,0
 idle,,0,preemptions,rising_samples,0
 idle,,0,preemptions,delta,0
 idle,,0,preemptions,first_rise_at_s,
+idle,,0,preemptions,last_rise_at_s,
 idle,,0,preemptions,delta_third_1,0
 idle,,0,preemptions,delta_third_2,0
 idle,,0,preemptions,delta_third_3,0
@@ -922,6 +928,7 @@ idle,,0,preemptions,delta_d10,0
 idle,,1,preemptions,rising_samples,0
 idle,,1,preemptions,delta,0
 idle,,1,preemptions,first_rise_at_s,
+idle,,1,preemptions,last_rise_at_s,
 idle,,1,preemptions,delta_third_1,0
 idle,,1,preemptions,delta_third_2,0
 idle,,1,preemptions,delta_third_3,0
@@ -938,6 +945,7 @@ idle,,1,preemptions,delta_d10,0
 idle,,2,preemptions,rising_samples,0
 idle,,2,preemptions,delta,0
 idle,,2,preemptions,first_rise_at_s,
+idle,,2,preemptions,last_rise_at_s,
 idle,,2,preemptions,delta_third_1,0
 idle,,2,preemptions,delta_third_2,0
 idle,,2,preemptions,delta_third_3,0
@@ -954,6 +962,7 @@ idle,,2,preemptions,delta_d10,0
 idle,,3,preemptions,rising_samples,0
 idle,,3,preemptions,delta,0
 idle,,3,preemptions,first_rise_at_s,
+idle,,3,preemptions,last_rise_at_s,
 idle,,3,preemptions,delta_third_1,0
 idle,,3,preemptions,delta_third_2,0
 idle,,3,preemptions,delta_third_3,0
@@ -970,6 +979,7 @@ idle,,3,preemptions,delta_d10,0
 idle,,all,preemptions,rising_samples,0
 idle,,all,preemptions,delta,0
 idle,,all,preemptions,first_rise_at_s,
+idle,,all,preemptions,last_rise_at_s,
 idle,,all,preemptions,delta_third_1,0
 idle,,all,preemptions,delta_third_2,0
 idle,,all,preemptions,delta_third_3,0
@@ -1453,6 +1463,7 @@ load,2048,all,waiting,first_c_send_span_s,0.078553
 load,2048,0,preemptions,rising_samples,0
 load,2048,0,preemptions,delta,0
 load,2048,0,preemptions,first_rise_at_s,
+load,2048,0,preemptions,last_rise_at_s,
 load,2048,0,preemptions,delta_third_1,0
 load,2048,0,preemptions,delta_third_2,0
 load,2048,0,preemptions,delta_third_3,0
@@ -1469,6 +1480,7 @@ load,2048,0,preemptions,delta_d10,0
 load,2048,1,preemptions,rising_samples,0
 load,2048,1,preemptions,delta,0
 load,2048,1,preemptions,first_rise_at_s,
+load,2048,1,preemptions,last_rise_at_s,
 load,2048,1,preemptions,delta_third_1,0
 load,2048,1,preemptions,delta_third_2,0
 load,2048,1,preemptions,delta_third_3,0
@@ -1485,6 +1497,7 @@ load,2048,1,preemptions,delta_d10,0
 load,2048,2,preemptions,rising_samples,0
 load,2048,2,preemptions,delta,0
 load,2048,2,preemptions,first_rise_at_s,
+load,2048,2,preemptions,last_rise_at_s,
 load,2048,2,preemptions,delta_third_1,0
 load,2048,2,preemptions,delta_third_2,0
 load,2048,2,preemptions,delta_third_3,0
@@ -1501,6 +1514,7 @@ load,2048,2,preemptions,delta_d10,0
 load,2048,3,preemptions,rising_samples,0
 load,2048,3,preemptions,delta,0
 load,2048,3,preemptions,first_rise_at_s,
+load,2048,3,preemptions,last_rise_at_s,
 load,2048,3,preemptions,delta_third_1,0
 load,2048,3,preemptions,delta_third_2,0
 load,2048,3,preemptions,delta_third_3,0
@@ -1517,6 +1531,7 @@ load,2048,3,preemptions,delta_d10,0
 load,2048,all,preemptions,rising_samples,0
 load,2048,all,preemptions,delta,0
 load,2048,all,preemptions,first_rise_at_s,
+load,2048,all,preemptions,last_rise_at_s,
 load,2048,all,preemptions,delta_third_1,0
 load,2048,all,preemptions,delta_third_2,0
 load,2048,all,preemptions,delta_third_3,0
@@ -1530,6 +1545,30 @@ load,2048,all,preemptions,delta_d7,0
 load,2048,all,preemptions,delta_d8,0
 load,2048,all,preemptions,delta_d9,0
 load,2048,all,preemptions,delta_d10,0
+load,2048,0,running,peak,402
+load,2048,0,running,peak_at_s,6.205
+load,2048,0,running,waiting_at_peak,110
+load,2048,0,running,preemptions_at_peak,0
+load,2048,0,running,kv_at_peak,0.999171
+load,2048,1,running,peak,402
+load,2048,1,running,peak_at_s,6.205
+load,2048,1,running,waiting_at_peak,110
+load,2048,1,running,preemptions_at_peak,0
+load,2048,1,running,kv_at_peak,0.999171
+load,2048,2,running,peak,402
+load,2048,2,running,peak_at_s,6.205
+load,2048,2,running,waiting_at_peak,110
+load,2048,2,running,preemptions_at_peak,0
+load,2048,2,running,kv_at_peak,0.999171
+load,2048,3,running,peak,402
+load,2048,3,running,peak_at_s,6.205
+load,2048,3,running,waiting_at_peak,110
+load,2048,3,running,preemptions_at_peak,0
+load,2048,3,running,kv_at_peak,0.999171
+load,2048,all,running,peak,1608
+load,2048,all,running,peak_at_s,6.205
+load,2048,all,running,waiting_at_peak,440
+load,2048,all,running,preemptions_at_peak,0
 idle,2048,0,request_queue_time,delta_sum,0
 idle,2048,0,request_queue_time,delta_count,0
 idle,2048,0,request_queue_time,mean,
@@ -1940,6 +1979,7 @@ idle,2048,all,waiting,first_c_send_span_s,0.078553
 idle,2048,0,preemptions,rising_samples,0
 idle,2048,0,preemptions,delta,0
 idle,2048,0,preemptions,first_rise_at_s,
+idle,2048,0,preemptions,last_rise_at_s,
 idle,2048,0,preemptions,delta_third_1,0
 idle,2048,0,preemptions,delta_third_2,0
 idle,2048,0,preemptions,delta_third_3,0
@@ -1956,6 +1996,7 @@ idle,2048,0,preemptions,delta_d10,0
 idle,2048,1,preemptions,rising_samples,0
 idle,2048,1,preemptions,delta,0
 idle,2048,1,preemptions,first_rise_at_s,
+idle,2048,1,preemptions,last_rise_at_s,
 idle,2048,1,preemptions,delta_third_1,0
 idle,2048,1,preemptions,delta_third_2,0
 idle,2048,1,preemptions,delta_third_3,0
@@ -1972,6 +2013,7 @@ idle,2048,1,preemptions,delta_d10,0
 idle,2048,2,preemptions,rising_samples,0
 idle,2048,2,preemptions,delta,0
 idle,2048,2,preemptions,first_rise_at_s,
+idle,2048,2,preemptions,last_rise_at_s,
 idle,2048,2,preemptions,delta_third_1,0
 idle,2048,2,preemptions,delta_third_2,0
 idle,2048,2,preemptions,delta_third_3,0
@@ -1988,6 +2030,7 @@ idle,2048,2,preemptions,delta_d10,0
 idle,2048,3,preemptions,rising_samples,0
 idle,2048,3,preemptions,delta,0
 idle,2048,3,preemptions,first_rise_at_s,
+idle,2048,3,preemptions,last_rise_at_s,
 idle,2048,3,preemptions,delta_third_1,0
 idle,2048,3,preemptions,delta_third_2,0
 idle,2048,3,preemptions,delta_third_3,0
@@ -2004,6 +2047,7 @@ idle,2048,3,preemptions,delta_d10,0
 idle,2048,all,preemptions,rising_samples,0
 idle,2048,all,preemptions,delta,0
 idle,2048,all,preemptions,first_rise_at_s,
+idle,2048,all,preemptions,last_rise_at_s,
 idle,2048,all,preemptions,delta_third_1,0
 idle,2048,all,preemptions,delta_third_2,0
 idle,2048,all,preemptions,delta_third_3,0
