@@ -1582,3 +1582,13 @@ load,2048,all,running,peak,1608
 load,2048,all,running,peak_at_s,21.916
 load,2048,all,running,waiting_at_peak,440
 load,2048,all,running,preemptions_at_peak,0
+load,2048,0,running,median,344
+load,2048,1,running,median,344
+load,2048,2,running,median,344
+load,2048,3,running,median,344
+load,2048,all,running,median,1376
+load,2048,0,waiting,median,167
+load,2048,1,waiting,median,168
+load,2048,2,waiting,median,169
+load,2048,3,waiting,median,168
+load,2048,all,waiting,median,672

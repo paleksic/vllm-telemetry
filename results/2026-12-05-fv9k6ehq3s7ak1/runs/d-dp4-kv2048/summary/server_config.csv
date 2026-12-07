@@ -15,6 +15,7 @@ allreduce:ep:0,PYNCCL,Worker,logs/server.log:100
 moe_dispatch,AgRsAll2AllManager,Worker,logs/server.log:101
 model_memory_gib,12.92,Worker_DP2 Worker_DP1 Worker_DP3 Worker_DP0,logs/server.log:144
 attention_block_tokens,2112,Worker_DP2 Worker_DP1 Worker_DP3 Worker_DP0,logs/server.log:145
+mamba_page_padding_percent,0.76,Worker_DP2 Worker_DP1 Worker_DP3 Worker_DP0,logs/server.log:146
 moe_dispatch,AllGather+ReduceScatter dispatch/combine,Worker_DP0,logs/server.log:161
 moe_kernel,"TritonExperts [w=float8_e4m3fn, a=float8_e4m3fn] x 40 layers",Worker_DP0,logs/server.log:171
 kv_group_sizes,"2048, 2048, 2048, 2048, 4, 2112",EngineCore_DP3 EngineCore_DP2 EngineCore_DP1 EngineCore_DP0,logs/server.log:186
