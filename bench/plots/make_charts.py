@@ -14,6 +14,8 @@ Kinds, each from one CSV of the runs' summary/:
                profiler_steps.csv (--pair; one run)
   kv-phase     KV pages per running request and preemptions per tenth of one load phase,
                server_phases.csv (--level)
+  first-wave   one level's first wave over time: first requests with a first token and the
+               requests waiting on the server, first_wave.csv (--level; one run)
   ep-share     share of expert choices per expert-parallel rank and layer, routing.csv
                (--part prompt or gen); a panel per run, named by its prompt set or LABEL
 A run is DIR or DIR=LABEL. Without a label its legend name is said in words from the run's
@@ -47,6 +49,7 @@ from typing import Any
 
 import by_level
 import ep_share
+import first_wave
 import kv_phase
 import nvlink
 import step_ranks
@@ -59,9 +62,10 @@ FILES = {"by-level": "summary.csv", "tradeoff": "summary.csv",
          "nvlink": "nvlink_bytes_per_token.csv", "step-tokens": "profiler_pairs.csv",
          "step-ranks": "profiler_steps.csv", "step-timeline": "profiler_timeline.csv",
          "step-gap": "profiler_steps.csv",
-         "kv-phase": "server_phases.csv", "ep-share": "routing.csv"}
+         "kv-phase": "server_phases.csv", "first-wave": "first_wave.csv",
+         "ep-share": "routing.csv"}
 OPTIONS = {"by-level": "column", "nvlink": "gpu", "step-ranks": "pair", "step-timeline": "pair",
-           "step-gap": "pair", "kv-phase": "level",
+           "step-gap": "pair", "kv-phase": "level", "first-wave": "level",
            "ep-share": "part"}  # the option each kind needs; no other
 STEPS = "summary/profiler_steps.csv"  # step-timeline's tokens and time with no kernel
 CONFIG = "summary/server_config.csv"
@@ -91,7 +95,7 @@ def parse() -> argparse.Namespace:
     parser.add_argument("--direction", choices=sorted(nvlink.DIRECTIONS),
                         help="nvlink: tx (sent), rx (received) or both; default both")
     parser.add_argument("--pair", help="step-ranks, step-timeline, step-gap: the pair")
-    parser.add_argument("--level", help="kv-phase: the level of the load phase")
+    parser.add_argument("--level", help="kv-phase, first-wave: the level of the load phase")
     parser.add_argument("--part", choices=sorted(ep_share.PARTS), help="ep-share: the part")
     return parser.parse_args()
 
@@ -309,6 +313,11 @@ def draw(kind: str, args: argparse.Namespace, given: Sequence[tuple[Path, str]],
             return chart, [{"series": names[0], **row} for row in rows]
         case "kv-phase":
             return kv_phase.chart(runs, colours(names, flags), args.level, context)
+        case "first-wave":
+            if len(runs) != 1:
+                sys.exit("first-wave draws one run")
+            return first_wave.chart(runs[names[0]], names[0], args.level,
+                                    colours(names, flags)[names[0]], context)
         case _:
             panels = {name: label or f.get(PROMPTS, name)
                       for name, (_, label), f in zip(names, given, flags)}

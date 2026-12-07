@@ -2,7 +2,8 @@
 
 Two panels on the tenths of the load phase of one level, a line per run, from the engine "all"
 rows of server_phases.csv: kv_pages_per_running_all_groups median_d1..median_d10 above,
-preemptions delta_d1..delta_d10 below. A phase the run's stop left open (window interrupted)
+preemptions delta_d1..delta_d10 below. A short title and no subtitle; the level and what a
+point is go into the CSV's notes. A phase the run's stop left open (window interrupted)
 is named so in the legend. The companion CSV rows hold the values as the analysis wrote them.
 """
 
@@ -44,10 +45,12 @@ def chart(runs: Mapping[str, Rows], colours: Mapping[str, int], level: str,
     open_note = ("Interrupted: the run was stopped; the phase ends at its last /metrics sample."
                  if cut else "")
     return style.StackedChart(
-        title=f"KV pages per running request and preemptions, {int(level):,} clients",
-        subtitle=("Per tenth of the load phase, all engines: median KV pages a running "
-                  f"request holds, over all KV cache groups, and preemptions; {context}"),
-        note=open_note, method=(CLIENTS,),
+        title="KV pages per running request and preemptions", subtitle="", note=open_note,
+        method=(f"{int(level):,} clients.",
+                "Per tenth of the load phase, all engines: the median KV pages a running "
+                "request holds, over all KV cache groups (kv_pages_per_running_all_groups), "
+                "and the preemptions in the tenth (vllm:num_preemptions_total summed over "
+                f"engines), from server_phases.csv; {context}.", CLIENTS),
         x_label="tenth of the load phase",
         panels=[style.LineChart("", "", "", "", "KV pages per running request, median", kv,
                                 ticks, x_log=False),

@@ -121,8 +121,11 @@ def tags_joined(series: Sequence[Series]) -> str:
 class LineChart:
     """A line chart. x_ticks given: x is log2 (x_log) or categories, evenly spaced, a tick
     each; else linear from 0 to just past the largest x. A series without labels has none at
-    its points; connect False draws the rings only. x_refs are dashed vertical lines with a
-    label; key adds legend entries for line styles (name, dashed). end_format writes the value
+    its points; connect False draws the rings only, rings False the lines only. x_end ends a
+    linear x axis there instead of just past the largest x, so panels can share it. x_refs are
+    dashed vertical lines with a label (none when ""), ending at the line, or starting there
+    when that would leave the plot or cover another label, a line lower when neither fits; key
+    adds legend entries for line styles (name, dashed). end_format writes the value
     at a line's last point, start_format above its first; joint names lines that coincide as
     drawn, beside them, or after the value at the end with named_end. legend_note is added to
     the note when the chart keeps its legend. groups are words written beside a group of
@@ -148,6 +151,8 @@ class LineChart:
     legend_note: str = ""
     groups: Sequence[tuple[Sequence[Point], str]] = ()
     legend: bool = True
+    rings: bool = True
+    x_end: float | None = None
     method: Sequence[str] = ()
 
 
@@ -332,7 +337,8 @@ def draw(chart: Chart, out: Path) -> str:
             return "the points are not joined by lines" if chart.legend else ""
         case StackedChart():
             draw_stacked(chart, out, PANEL_H, direct=False)
-            return "words beside the lines of one panel would not name those of the other"
+            if chart.panels[0].legend:
+                return "words beside the lines of one panel would not name those of the other"
         case BarChart():
             draw_bars(chart, out)
         case CellChart():
@@ -670,9 +676,10 @@ def plot(canvas: Canvas, chart: LineChart, top: float, bottom: float, direct: bo
     for value, label in chart.x_refs:
         x = x_of(value)
         canvas.line([x] * 2, [top - 4, bottom], TEXT, 1.2, DASHES)
-        canvas.text(x - 6, top + 10, label, "small", "end")
-        taken.append((x - 6 - len(label) * CHAR_W["small"], top - 1, x - 6, top + 13))
         refs.append(((x, top - 4), (x, bottom)))
+        if label:
+            (left, base), anchor = ref_label(x, label, top, taken)
+            canvas.text(left if anchor == "start" else x - 6, base, label, "small", anchor)
     placed = [[(x_of(x), bottom - y / y_ticks[-1] * height) for x, y in series.points]
               for series in chart.series]
     for index, (series, points) in enumerate(zip(chart.series, placed, strict=True)):
@@ -680,7 +687,8 @@ def plot(canvas: Canvas, chart: LineChart, top: float, bottom: float, direct: bo
         if chart.connect:
             canvas.line([x for x, _ in points], [y for _, y in points], colour, LINE_W,
                         DASHES if series.dashed else None)
-        canvas.rings += [(x, y, colour) for x, y in points]
+        if chart.rings:
+            canvas.rings += [(x, y, colour) for x, y in points]
     labels = [(point, text, series_colour(series, index))
               for index, (series, points) in enumerate(zip(chart.series, placed, strict=True))
               if series.labels for point, text in zip(points, series.labels, strict=True)]
@@ -701,6 +709,22 @@ def plot(canvas: Canvas, chart: LineChart, top: float, bottom: float, direct: bo
     if direct:
         for (x, y), text in label_lines(chart, placed, top, bottom, taken, grid):
             canvas.text(x, y, text, "small", colour=TEXT)
+
+
+def ref_label(x: float, label: str, top: float, taken: list[Box]) -> tuple[Point, str]:
+    """The baseline start and anchor of a reference line's label: ending 6 px left of the line,
+    else starting 6 px right of it, inside the plot and off the labels in taken, on the first
+    line from the top where one fits; its box is added to taken."""
+    width = len(label) * CHAR_W["small"]
+    for line in range(4):
+        base = top + 10 + line * SMALL_LINE_H
+        for left, anchor in ((x - 6 - width, "end"), (x + 6, "start")):
+            box = (left, base - 11, left + width, base + 3)
+            if (LEFT <= left and left + width <= WIDTH - RIGHT
+                    and not any(overlap(box, o, 2) for o in taken)):
+                taken.append(box)
+                return (left, base), anchor
+    raise ValueError(f"no place for the label {label!r} of a reference line")
 
 
 def label_lines(chart: LineChart, placed: Sequence[Sequence[Point]], top: float,
@@ -943,7 +967,7 @@ def x_axis(chart: LineChart) -> tuple[Callable[[float], float], list[float]]:
         return (lambda v: LEFT + (math.log2(v) - lo) / (hi - lo) * PLOT_W), ticks
     if ticks:
         return (lambda v: LEFT + (ticks.index(v) + 0.5) / len(ticks) * PLOT_W), ticks
-    end = max(x for series in chart.series for x, _ in series.points) * X_END
+    end = chart.x_end or max(x for series in chart.series for x, _ in series.points) * X_END
     return (lambda v: LEFT + v / end * PLOT_W), [v for v in nice_ticks(end, 6) if v <= end]
 
 
