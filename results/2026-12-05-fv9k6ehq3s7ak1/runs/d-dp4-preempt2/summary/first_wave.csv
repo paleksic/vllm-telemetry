@@ -45,6 +45,7 @@ level,t_s,engine,quantity,stat,value
 2048,1.256,1,kv_cache_usage,value,0.062138
 2048,1.256,2,kv_cache_usage,value,0.062138
 2048,1.256,3,kv_cache_usage,value,0.062138
+2048,1.256,all,kv_cache_usage,mean,0.061516
 2048,1.256,all,preemptions,delta,0
 2048,1.920,0,running,value,38
 2048,1.920,1,running,value,39
@@ -60,6 +61,7 @@ level,t_s,engine,quantity,stat,value
 2048,1.920,1,kv_cache_usage,value,0.096935
 2048,1.920,2,kv_cache_usage,value,0.096935
 2048,1.920,3,kv_cache_usage,value,0.096935
+2048,1.920,all,kv_cache_usage,mean,0.096313
 2048,1.920,all,preemptions,delta,0
 2048,2.920,0,running,value,60
 2048,2.920,1,running,value,61
@@ -75,6 +77,7 @@ level,t_s,engine,quantity,stat,value
 2048,2.920,1,kv_cache_usage,value,0.151616
 2048,2.920,2,kv_cache_usage,value,0.151616
 2048,2.920,3,kv_cache_usage,value,0.151616
+2048,2.920,all,kv_cache_usage,mean,0.150994
 2048,2.920,all,preemptions,delta,0
 2048,3.909,0,running,value,79
 2048,3.909,1,running,value,80
@@ -90,6 +93,7 @@ level,t_s,engine,quantity,stat,value
 2048,3.909,1,kv_cache_usage,value,0.198840
 2048,3.909,2,kv_cache_usage,value,0.198840
 2048,3.909,3,kv_cache_usage,value,0.198840
+2048,3.909,all,kv_cache_usage,mean,0.198219
 2048,3.909,all,preemptions,delta,0
 2048,4.925,0,running,value,98
 2048,4.925,1,running,value,99
@@ -105,6 +109,7 @@ level,t_s,engine,quantity,stat,value
 2048,4.925,1,kv_cache_usage,value,0.246065
 2048,4.925,2,kv_cache_usage,value,0.246065
 2048,4.925,3,kv_cache_usage,value,0.246065
+2048,4.925,all,kv_cache_usage,mean,0.245443
 2048,4.925,all,preemptions,delta,0
 2048,5.911,0,running,value,119
 2048,5.911,1,running,value,120
@@ -120,6 +125,7 @@ level,t_s,engine,quantity,stat,value
 2048,5.911,1,kv_cache_usage,value,0.298260
 2048,5.911,2,kv_cache_usage,value,0.298260
 2048,5.911,3,kv_cache_usage,value,0.298260
+2048,5.911,all,kv_cache_usage,mean,0.297639
 2048,5.911,all,preemptions,delta,0
 2048,6.919,0,running,value,140
 2048,6.919,1,running,value,141
@@ -135,6 +141,7 @@ level,t_s,engine,quantity,stat,value
 2048,6.919,1,kv_cache_usage,value,0.350456
 2048,6.919,2,kv_cache_usage,value,0.350456
 2048,6.919,3,kv_cache_usage,value,0.350456
+2048,6.919,all,kv_cache_usage,mean,0.349834
 2048,6.919,all,preemptions,delta,0
 2048,7.909,0,running,value,158
 2048,7.909,1,running,value,159
@@ -150,6 +157,7 @@ level,t_s,engine,quantity,stat,value
 2048,7.909,1,kv_cache_usage,value,0.395195
 2048,7.909,2,kv_cache_usage,value,0.395195
 2048,7.909,3,kv_cache_usage,value,0.395195
+2048,7.909,all,kv_cache_usage,mean,0.394573
 2048,7.909,all,preemptions,delta,0
 2048,8.897,0,running,value,177
 2048,8.897,1,running,value,178
@@ -165,6 +173,7 @@ level,t_s,engine,quantity,stat,value
 2048,8.897,1,kv_cache_usage,value,0.442419
 2048,8.897,2,kv_cache_usage,value,0.442419
 2048,8.897,3,kv_cache_usage,value,0.442419
+2048,8.897,all,kv_cache_usage,mean,0.441798
 2048,8.897,all,preemptions,delta,0
 2048,9.897,0,running,value,195
 2048,9.897,1,running,value,196
@@ -180,6 +189,7 @@ level,t_s,engine,quantity,stat,value
 2048,9.897,1,kv_cache_usage,value,0.487158
 2048,9.897,2,kv_cache_usage,value,0.487158
 2048,9.897,3,kv_cache_usage,value,0.487158
+2048,9.897,all,kv_cache_usage,mean,0.486537
 2048,9.897,all,preemptions,delta,0
 2048,10.939,0,running,value,213
 2048,10.939,1,running,value,214
@@ -195,6 +205,7 @@ level,t_s,engine,quantity,stat,value
 2048,10.939,1,kv_cache_usage,value,0.531897
 2048,10.939,2,kv_cache_usage,value,0.531897
 2048,10.939,3,kv_cache_usage,value,0.531897
+2048,10.939,all,kv_cache_usage,mean,0.531276
 2048,10.939,all,preemptions,delta,0
 2048,11.938,0,running,value,232
 2048,11.938,1,running,value,233
@@ -210,6 +221,7 @@ level,t_s,engine,quantity,stat,value
 2048,11.938,1,kv_cache_usage,value,0.579122
 2048,11.938,2,kv_cache_usage,value,0.579122
 2048,11.938,3,kv_cache_usage,value,0.579122
+2048,11.938,all,kv_cache_usage,mean,0.578500
 2048,11.938,all,preemptions,delta,0
 2048,12.918,0,running,value,250
 2048,12.918,1,running,value,251
@@ -225,6 +237,7 @@ level,t_s,engine,quantity,stat,value
 2048,12.918,1,kv_cache_usage,value,0.623861
 2048,12.918,2,kv_cache_usage,value,0.623861
 2048,12.918,3,kv_cache_usage,value,0.623861
+2048,12.918,all,kv_cache_usage,mean,0.623239
 2048,12.918,all,preemptions,delta,0
 2048,13.934,0,running,value,268
 2048,13.934,1,running,value,268
@@ -240,6 +253,7 @@ level,t_s,engine,quantity,stat,value
 2048,13.934,1,kv_cache_usage,value,0.666114
 2048,13.934,2,kv_cache_usage,value,0.666114
 2048,13.934,3,kv_cache_usage,value,0.666114
+2048,13.934,all,kv_cache_usage,mean,0.666114
 2048,13.934,all,preemptions,delta,0
 2048,14.913,0,running,value,285
 2048,14.913,1,running,value,286
@@ -255,6 +269,7 @@ level,t_s,engine,quantity,stat,value
 2048,14.913,1,kv_cache_usage,value,0.710853
 2048,14.913,2,kv_cache_usage,value,0.710853
 2048,14.913,3,kv_cache_usage,value,0.710853
+2048,14.913,all,kv_cache_usage,mean,0.710232
 2048,14.913,all,preemptions,delta,0
 2048,15.910,0,running,value,302
 2048,15.910,1,running,value,303
@@ -270,6 +285,7 @@ level,t_s,engine,quantity,stat,value
 2048,15.910,1,kv_cache_usage,value,0.753107
 2048,15.910,2,kv_cache_usage,value,0.753107
 2048,15.910,3,kv_cache_usage,value,0.753107
+2048,15.910,all,kv_cache_usage,mean,0.752486
 2048,15.910,all,preemptions,delta,0
 2048,16.932,0,running,value,319
 2048,16.932,1,running,value,320
@@ -285,6 +301,7 @@ level,t_s,engine,quantity,stat,value
 2048,16.932,1,kv_cache_usage,value,0.795360
 2048,16.932,2,kv_cache_usage,value,0.795360
 2048,16.932,3,kv_cache_usage,value,0.795360
+2048,16.932,all,kv_cache_usage,mean,0.794739
 2048,16.932,all,preemptions,delta,0
 2048,17.946,0,running,value,338
 2048,17.946,1,running,value,338
@@ -300,6 +317,7 @@ level,t_s,engine,quantity,stat,value
 2048,17.946,1,kv_cache_usage,value,0.840099
 2048,17.946,2,kv_cache_usage,value,0.840099
 2048,17.946,3,kv_cache_usage,value,0.840099
+2048,17.946,all,kv_cache_usage,mean,0.840099
 2048,17.946,all,preemptions,delta,0
 2048,18.936,0,running,value,354
 2048,18.936,1,running,value,355
@@ -315,6 +333,7 @@ level,t_s,engine,quantity,stat,value
 2048,18.936,1,kv_cache_usage,value,0.882353
 2048,18.936,2,kv_cache_usage,value,0.882353
 2048,18.936,3,kv_cache_usage,value,0.882353
+2048,18.936,all,kv_cache_usage,mean,0.881732
 2048,18.936,all,preemptions,delta,0
 2048,19.957,0,running,value,371
 2048,19.957,1,running,value,372
@@ -330,6 +349,7 @@ level,t_s,engine,quantity,stat,value
 2048,19.957,1,kv_cache_usage,value,0.924606
 2048,19.957,2,kv_cache_usage,value,0.924606
 2048,19.957,3,kv_cache_usage,value,0.924606
+2048,19.957,all,kv_cache_usage,mean,0.923985
 2048,19.957,all,preemptions,delta,0
 2048,20.934,0,running,value,387
 2048,20.934,1,running,value,388
@@ -345,6 +365,7 @@ level,t_s,engine,quantity,stat,value
 2048,20.934,1,kv_cache_usage,value,0.964374
 2048,20.934,2,kv_cache_usage,value,0.964374
 2048,20.934,3,kv_cache_usage,value,0.964374
+2048,20.934,all,kv_cache_usage,mean,0.963753
 2048,20.934,all,preemptions,delta,0
 2048,21.916,0,running,value,402
 2048,21.916,1,running,value,402
@@ -360,6 +381,7 @@ level,t_s,engine,quantity,stat,value
 2048,21.916,1,kv_cache_usage,value,0.999171
 2048,21.916,2,kv_cache_usage,value,0.999171
 2048,21.916,3,kv_cache_usage,value,0.999171
+2048,21.916,all,kv_cache_usage,mean,0.999171
 2048,21.916,all,preemptions,delta,0
 2048,23.006,0,running,value,402
 2048,23.006,1,running,value,402
@@ -375,6 +397,7 @@ level,t_s,engine,quantity,stat,value
 2048,23.006,1,kv_cache_usage,value,0.999171
 2048,23.006,2,kv_cache_usage,value,0.999171
 2048,23.006,3,kv_cache_usage,value,0.999171
+2048,23.006,all,kv_cache_usage,mean,0.999171
 2048,23.006,all,preemptions,delta,0
 2048,23.942,0,running,value,402
 2048,23.942,1,running,value,402
@@ -390,6 +413,7 @@ level,t_s,engine,quantity,stat,value
 2048,23.942,1,kv_cache_usage,value,0.999171
 2048,23.942,2,kv_cache_usage,value,0.999171
 2048,23.942,3,kv_cache_usage,value,0.999171
+2048,23.942,all,kv_cache_usage,mean,0.999171
 2048,23.942,all,preemptions,delta,0
 2048,25.021,0,running,value,402
 2048,25.021,1,running,value,402
@@ -405,6 +429,7 @@ level,t_s,engine,quantity,stat,value
 2048,25.021,1,kv_cache_usage,value,0.999171
 2048,25.021,2,kv_cache_usage,value,0.999171
 2048,25.021,3,kv_cache_usage,value,0.999171
+2048,25.021,all,kv_cache_usage,mean,0.999171
 2048,25.021,all,preemptions,delta,0
 2048,26.013,0,running,value,402
 2048,26.013,1,running,value,402
@@ -420,6 +445,7 @@ level,t_s,engine,quantity,stat,value
 2048,26.013,1,kv_cache_usage,value,0.999171
 2048,26.013,2,kv_cache_usage,value,0.999171
 2048,26.013,3,kv_cache_usage,value,0.999171
+2048,26.013,all,kv_cache_usage,mean,0.999171
 2048,26.013,all,preemptions,delta,0
 2048,27.019,0,running,value,402
 2048,27.019,1,running,value,402
@@ -435,6 +461,7 @@ level,t_s,engine,quantity,stat,value
 2048,27.019,1,kv_cache_usage,value,0.999171
 2048,27.019,2,kv_cache_usage,value,0.999171
 2048,27.019,3,kv_cache_usage,value,0.999171
+2048,27.019,all,kv_cache_usage,mean,0.999171
 2048,27.019,all,preemptions,delta,0
 2048,28.021,0,running,value,402
 2048,28.021,1,running,value,402
@@ -450,6 +477,7 @@ level,t_s,engine,quantity,stat,value
 2048,28.021,1,kv_cache_usage,value,0.999171
 2048,28.021,2,kv_cache_usage,value,0.999171
 2048,28.021,3,kv_cache_usage,value,0.999171
+2048,28.021,all,kv_cache_usage,mean,0.999171
 2048,28.021,all,preemptions,delta,0
 2048,29.024,0,running,value,402
 2048,29.024,1,running,value,402
@@ -465,6 +493,7 @@ level,t_s,engine,quantity,stat,value
 2048,29.024,1,kv_cache_usage,value,0.999171
 2048,29.024,2,kv_cache_usage,value,0.999171
 2048,29.024,3,kv_cache_usage,value,0.999171
+2048,29.024,all,kv_cache_usage,mean,0.999171
 2048,29.024,all,preemptions,delta,0
 2048,29.980,0,running,value,402
 2048,29.980,1,running,value,402
@@ -480,6 +509,7 @@ level,t_s,engine,quantity,stat,value
 2048,29.980,1,kv_cache_usage,value,0.999171
 2048,29.980,2,kv_cache_usage,value,0.999171
 2048,29.980,3,kv_cache_usage,value,0.999171
+2048,29.980,all,kv_cache_usage,mean,0.999171
 2048,29.980,all,preemptions,delta,0
 2048,31.060,0,running,value,402
 2048,31.060,1,running,value,402
@@ -495,6 +525,7 @@ level,t_s,engine,quantity,stat,value
 2048,31.060,1,kv_cache_usage,value,0.999171
 2048,31.060,2,kv_cache_usage,value,0.999171
 2048,31.060,3,kv_cache_usage,value,0.999171
+2048,31.060,all,kv_cache_usage,mean,0.999171
 2048,31.060,all,preemptions,delta,0
 2048,31.988,0,running,value,402
 2048,31.988,1,running,value,402
@@ -510,6 +541,7 @@ level,t_s,engine,quantity,stat,value
 2048,31.988,1,kv_cache_usage,value,0.999171
 2048,31.988,2,kv_cache_usage,value,0.999171
 2048,31.988,3,kv_cache_usage,value,0.999171
+2048,31.988,all,kv_cache_usage,mean,0.999171
 2048,31.988,all,preemptions,delta,0
 2048,33.039,0,running,value,402
 2048,33.039,1,running,value,402
@@ -525,6 +557,7 @@ level,t_s,engine,quantity,stat,value
 2048,33.039,1,kv_cache_usage,value,0.999171
 2048,33.039,2,kv_cache_usage,value,0.999171
 2048,33.039,3,kv_cache_usage,value,0.999171
+2048,33.039,all,kv_cache_usage,mean,0.999171
 2048,33.039,all,preemptions,delta,0
 2048,34.232,0,running,value,402
 2048,34.232,1,running,value,402
@@ -540,6 +573,7 @@ level,t_s,engine,quantity,stat,value
 2048,34.232,1,kv_cache_usage,value,0.999171
 2048,34.232,2,kv_cache_usage,value,0.999171
 2048,34.232,3,kv_cache_usage,value,0.999171
+2048,34.232,all,kv_cache_usage,mean,0.999171
 2048,34.232,all,preemptions,delta,0
 2048,35.007,0,running,value,402
 2048,35.007,1,running,value,402
@@ -555,6 +589,7 @@ level,t_s,engine,quantity,stat,value
 2048,35.007,1,kv_cache_usage,value,0.999171
 2048,35.007,2,kv_cache_usage,value,0.999171
 2048,35.007,3,kv_cache_usage,value,0.999171
+2048,35.007,all,kv_cache_usage,mean,0.999171
 2048,35.007,all,preemptions,delta,0
 2048,35.944,0,running,value,402
 2048,35.944,1,running,value,402
@@ -570,6 +605,7 @@ level,t_s,engine,quantity,stat,value
 2048,35.944,1,kv_cache_usage,value,0.999171
 2048,35.944,2,kv_cache_usage,value,0.999171
 2048,35.944,3,kv_cache_usage,value,0.999171
+2048,35.944,all,kv_cache_usage,mean,0.999171
 2048,35.944,all,preemptions,delta,0
 2048,37.035,0,running,value,402
 2048,37.035,1,running,value,402
@@ -585,6 +621,7 @@ level,t_s,engine,quantity,stat,value
 2048,37.035,1,kv_cache_usage,value,0.999171
 2048,37.035,2,kv_cache_usage,value,0.999171
 2048,37.035,3,kv_cache_usage,value,0.999171
+2048,37.035,all,kv_cache_usage,mean,0.999171
 2048,37.035,all,preemptions,delta,0
 2048,37.979,0,running,value,402
 2048,37.979,1,running,value,402
@@ -600,6 +637,7 @@ level,t_s,engine,quantity,stat,value
 2048,37.979,1,kv_cache_usage,value,0.999171
 2048,37.979,2,kv_cache_usage,value,0.999171
 2048,37.979,3,kv_cache_usage,value,0.999171
+2048,37.979,all,kv_cache_usage,mean,0.999171
 2048,37.979,all,preemptions,delta,0
 2048,39.051,0,running,value,402
 2048,39.051,1,running,value,402
@@ -615,6 +653,7 @@ level,t_s,engine,quantity,stat,value
 2048,39.051,1,kv_cache_usage,value,0.999171
 2048,39.051,2,kv_cache_usage,value,0.999171
 2048,39.051,3,kv_cache_usage,value,0.999171
+2048,39.051,all,kv_cache_usage,mean,0.999171
 2048,39.051,all,preemptions,delta,0
 2048,39.996,0,running,value,402
 2048,39.996,1,running,value,402
@@ -630,6 +669,7 @@ level,t_s,engine,quantity,stat,value
 2048,39.996,1,kv_cache_usage,value,0.999171
 2048,39.996,2,kv_cache_usage,value,0.999171
 2048,39.996,3,kv_cache_usage,value,0.999171
+2048,39.996,all,kv_cache_usage,mean,0.999171
 2048,39.996,all,preemptions,delta,0
 2048,41.039,0,running,value,402
 2048,41.039,1,running,value,402
@@ -645,6 +685,7 @@ level,t_s,engine,quantity,stat,value
 2048,41.039,1,kv_cache_usage,value,0.999171
 2048,41.039,2,kv_cache_usage,value,0.999171
 2048,41.039,3,kv_cache_usage,value,0.999171
+2048,41.039,all,kv_cache_usage,mean,0.999171
 2048,41.039,all,preemptions,delta,0
 2048,42.099,0,running,value,402
 2048,42.099,1,running,value,402
@@ -660,6 +701,7 @@ level,t_s,engine,quantity,stat,value
 2048,42.099,1,kv_cache_usage,value,0.999171
 2048,42.099,2,kv_cache_usage,value,0.999171
 2048,42.099,3,kv_cache_usage,value,0.999171
+2048,42.099,all,kv_cache_usage,mean,0.999171
 2048,42.099,all,preemptions,delta,0
 2048,43.024,0,running,value,402
 2048,43.024,1,running,value,402
@@ -675,6 +717,7 @@ level,t_s,engine,quantity,stat,value
 2048,43.024,1,kv_cache_usage,value,0.999171
 2048,43.024,2,kv_cache_usage,value,0.999171
 2048,43.024,3,kv_cache_usage,value,0.999171
+2048,43.024,all,kv_cache_usage,mean,0.999171
 2048,43.024,all,preemptions,delta,0
 2048,43.993,0,running,value,402
 2048,43.993,1,running,value,402
@@ -690,6 +733,7 @@ level,t_s,engine,quantity,stat,value
 2048,43.993,1,kv_cache_usage,value,0.999171
 2048,43.993,2,kv_cache_usage,value,0.999171
 2048,43.993,3,kv_cache_usage,value,0.999171
+2048,43.993,all,kv_cache_usage,mean,0.999171
 2048,43.993,all,preemptions,delta,0
 2048,45.013,0,running,value,402
 2048,45.013,1,running,value,402
@@ -705,6 +749,7 @@ level,t_s,engine,quantity,stat,value
 2048,45.013,1,kv_cache_usage,value,0.999171
 2048,45.013,2,kv_cache_usage,value,0.999171
 2048,45.013,3,kv_cache_usage,value,0.999171
+2048,45.013,all,kv_cache_usage,mean,0.999171
 2048,45.013,all,preemptions,delta,0
 2048,45.998,0,running,value,402
 2048,45.998,1,running,value,402
@@ -720,6 +765,7 @@ level,t_s,engine,quantity,stat,value
 2048,45.998,1,kv_cache_usage,value,0.999171
 2048,45.998,2,kv_cache_usage,value,0.999171
 2048,45.998,3,kv_cache_usage,value,0.999171
+2048,45.998,all,kv_cache_usage,mean,0.999171
 2048,45.998,all,preemptions,delta,0
 2048,47.050,0,running,value,402
 2048,47.050,1,running,value,402
@@ -735,6 +781,7 @@ level,t_s,engine,quantity,stat,value
 2048,47.050,1,kv_cache_usage,value,0.999171
 2048,47.050,2,kv_cache_usage,value,0.999171
 2048,47.050,3,kv_cache_usage,value,0.999171
+2048,47.050,all,kv_cache_usage,mean,0.999171
 2048,47.050,all,preemptions,delta,0
 2048,48.043,0,running,value,402
 2048,48.043,1,running,value,402
@@ -750,6 +797,7 @@ level,t_s,engine,quantity,stat,value
 2048,48.043,1,kv_cache_usage,value,0.999171
 2048,48.043,2,kv_cache_usage,value,0.999171
 2048,48.043,3,kv_cache_usage,value,0.999171
+2048,48.043,all,kv_cache_usage,mean,0.999171
 2048,48.043,all,preemptions,delta,0
 2048,49.047,0,running,value,402
 2048,49.047,1,running,value,402
@@ -765,6 +813,7 @@ level,t_s,engine,quantity,stat,value
 2048,49.047,1,kv_cache_usage,value,0.999171
 2048,49.047,2,kv_cache_usage,value,0.999171
 2048,49.047,3,kv_cache_usage,value,0.999171
+2048,49.047,all,kv_cache_usage,mean,0.999171
 2048,49.047,all,preemptions,delta,0
 2048,50.041,0,running,value,402
 2048,50.041,1,running,value,402
@@ -780,6 +829,7 @@ level,t_s,engine,quantity,stat,value
 2048,50.041,1,kv_cache_usage,value,0.999171
 2048,50.041,2,kv_cache_usage,value,0.999171
 2048,50.041,3,kv_cache_usage,value,0.999171
+2048,50.041,all,kv_cache_usage,mean,0.999171
 2048,50.041,all,preemptions,delta,0
 2048,50.977,0,running,value,402
 2048,50.977,1,running,value,402
@@ -795,6 +845,7 @@ level,t_s,engine,quantity,stat,value
 2048,50.977,1,kv_cache_usage,value,0.999171
 2048,50.977,2,kv_cache_usage,value,0.999171
 2048,50.977,3,kv_cache_usage,value,0.999171
+2048,50.977,all,kv_cache_usage,mean,0.999171
 2048,50.977,all,preemptions,delta,0
 2048,52.044,0,running,value,402
 2048,52.044,1,running,value,402
@@ -810,6 +861,7 @@ level,t_s,engine,quantity,stat,value
 2048,52.044,1,kv_cache_usage,value,0.999171
 2048,52.044,2,kv_cache_usage,value,0.999171
 2048,52.044,3,kv_cache_usage,value,0.999171
+2048,52.044,all,kv_cache_usage,mean,0.999171
 2048,52.044,all,preemptions,delta,0
 2048,52.989,0,running,value,402
 2048,52.989,1,running,value,402
@@ -825,6 +877,7 @@ level,t_s,engine,quantity,stat,value
 2048,52.989,1,kv_cache_usage,value,0.999171
 2048,52.989,2,kv_cache_usage,value,0.999171
 2048,52.989,3,kv_cache_usage,value,0.999171
+2048,52.989,all,kv_cache_usage,mean,0.999171
 2048,52.989,all,preemptions,delta,0
 2048,54.015,0,running,value,402
 2048,54.015,1,running,value,402
@@ -840,6 +893,7 @@ level,t_s,engine,quantity,stat,value
 2048,54.015,1,kv_cache_usage,value,0.999171
 2048,54.015,2,kv_cache_usage,value,0.999171
 2048,54.015,3,kv_cache_usage,value,0.999171
+2048,54.015,all,kv_cache_usage,mean,0.999171
 2048,54.015,all,preemptions,delta,0
 2048,55.217,0,running,value,402
 2048,55.217,1,running,value,402
@@ -855,6 +909,7 @@ level,t_s,engine,quantity,stat,value
 2048,55.217,1,kv_cache_usage,value,0.999171
 2048,55.217,2,kv_cache_usage,value,0.999171
 2048,55.217,3,kv_cache_usage,value,0.999171
+2048,55.217,all,kv_cache_usage,mean,0.999171
 2048,55.217,all,preemptions,delta,0
 2048,56.017,0,running,value,402
 2048,56.017,1,running,value,402
@@ -870,6 +925,7 @@ level,t_s,engine,quantity,stat,value
 2048,56.017,1,kv_cache_usage,value,0.999171
 2048,56.017,2,kv_cache_usage,value,0.999171
 2048,56.017,3,kv_cache_usage,value,0.999171
+2048,56.017,all,kv_cache_usage,mean,0.999171
 2048,56.017,all,preemptions,delta,0
 2048,57.005,0,running,value,402
 2048,57.005,1,running,value,402
@@ -885,6 +941,7 @@ level,t_s,engine,quantity,stat,value
 2048,57.005,1,kv_cache_usage,value,0.999171
 2048,57.005,2,kv_cache_usage,value,0.999171
 2048,57.005,3,kv_cache_usage,value,0.999171
+2048,57.005,all,kv_cache_usage,mean,0.999171
 2048,57.005,all,preemptions,delta,0
 2048,57.932,0,running,value,394
 2048,57.932,1,running,value,394
@@ -900,6 +957,7 @@ level,t_s,engine,quantity,stat,value
 2048,57.932,1,kv_cache_usage,value,0.998343
 2048,57.932,2,kv_cache_usage,value,0.998343
 2048,57.932,3,kv_cache_usage,value,0.998343
+2048,57.932,all,kv_cache_usage,mean,0.998239
 2048,57.932,all,preemptions,delta,32
 2048,58.968,0,running,value,386
 2048,58.968,1,running,value,386
@@ -915,6 +973,7 @@ level,t_s,engine,quantity,stat,value
 2048,58.968,1,kv_cache_usage,value,0.998343
 2048,58.968,2,kv_cache_usage,value,0.998343
 2048,58.968,3,kv_cache_usage,value,0.998343
+2048,58.968,all,kv_cache_usage,mean,0.998239
 2048,58.968,all,preemptions,delta,64
 2048,60.108,0,running,value,378
 2048,60.108,1,running,value,378
@@ -930,6 +989,7 @@ level,t_s,engine,quantity,stat,value
 2048,60.108,1,kv_cache_usage,value,0.999586
 2048,60.108,2,kv_cache_usage,value,0.999586
 2048,60.108,3,kv_cache_usage,value,0.999586
+2048,60.108,all,kv_cache_usage,mean,0.999482
 2048,60.108,all,preemptions,delta,96
 2048,60.936,0,running,value,371
 2048,60.936,1,running,value,370
@@ -945,6 +1005,7 @@ level,t_s,engine,quantity,stat,value
 2048,60.936,1,kv_cache_usage,value,0.997929
 2048,60.936,2,kv_cache_usage,value,0.997929
 2048,60.936,3,kv_cache_usage,value,0.997929
+2048,60.936,all,kv_cache_usage,mean,0.998447
 2048,60.936,all,preemptions,delta,127
 2048,61.977,0,running,value,363
 2048,61.977,1,running,value,363
@@ -960,6 +1021,7 @@ level,t_s,engine,quantity,stat,value
 2048,61.977,1,kv_cache_usage,value,1
 2048,61.977,2,kv_cache_usage,value,1
 2048,61.977,3,kv_cache_usage,value,1
+2048,61.977,all,kv_cache_usage,mean,0.999896
 2048,61.977,all,preemptions,delta,156
 2048,63.042,0,running,value,355
 2048,63.042,1,running,value,355
@@ -975,6 +1037,7 @@ level,t_s,engine,quantity,stat,value
 2048,63.042,1,kv_cache_usage,value,0.999586
 2048,63.042,2,kv_cache_usage,value,0.999586
 2048,63.042,3,kv_cache_usage,value,0.999586
+2048,63.042,all,kv_cache_usage,mean,0.999482
 2048,63.042,all,preemptions,delta,188
 2048,64.049,0,running,value,347
 2048,64.049,1,running,value,347
@@ -990,6 +1053,7 @@ level,t_s,engine,quantity,stat,value
 2048,64.049,1,kv_cache_usage,value,0.998757
 2048,64.049,2,kv_cache_usage,value,0.998757
 2048,64.049,3,kv_cache_usage,value,0.998757
+2048,64.049,all,kv_cache_usage,mean,0.998654
 2048,64.049,all,preemptions,delta,220
 2048,65.073,0,running,value,344
 2048,65.073,1,running,value,344
@@ -1005,6 +1069,7 @@ level,t_s,engine,quantity,stat,value
 2048,65.073,1,kv_cache_usage,value,0.997514
 2048,65.073,2,kv_cache_usage,value,0.997514
 2048,65.073,3,kv_cache_usage,value,0.997514
+2048,65.073,all,kv_cache_usage,mean,0.997514
 2048,65.073,all,preemptions,delta,232
 2048,66.053,0,running,value,344
 2048,66.053,1,running,value,344
@@ -1020,6 +1085,7 @@ level,t_s,engine,quantity,stat,value
 2048,66.053,1,kv_cache_usage,value,0.997514
 2048,66.053,2,kv_cache_usage,value,0.997514
 2048,66.053,3,kv_cache_usage,value,0.997514
+2048,66.053,all,kv_cache_usage,mean,0.997514
 2048,66.053,all,preemptions,delta,232
 2048,67.006,0,running,value,344
 2048,67.006,1,running,value,344
@@ -1035,6 +1101,7 @@ level,t_s,engine,quantity,stat,value
 2048,67.006,1,kv_cache_usage,value,0.997514
 2048,67.006,2,kv_cache_usage,value,0.997514
 2048,67.006,3,kv_cache_usage,value,0.997514
+2048,67.006,all,kv_cache_usage,mean,0.997514
 2048,67.006,all,preemptions,delta,232
 2048,68.175,0,running,value,344
 2048,68.175,1,running,value,344
@@ -1050,6 +1117,7 @@ level,t_s,engine,quantity,stat,value
 2048,68.175,1,kv_cache_usage,value,0.997514
 2048,68.175,2,kv_cache_usage,value,0.997514
 2048,68.175,3,kv_cache_usage,value,0.997514
+2048,68.175,all,kv_cache_usage,mean,0.997514
 2048,68.175,all,preemptions,delta,232
 2048,69.147,0,running,value,344
 2048,69.147,1,running,value,344
@@ -1065,6 +1133,7 @@ level,t_s,engine,quantity,stat,value
 2048,69.147,1,kv_cache_usage,value,0.997514
 2048,69.147,2,kv_cache_usage,value,0.997514
 2048,69.147,3,kv_cache_usage,value,0.997514
+2048,69.147,all,kv_cache_usage,mean,0.997514
 2048,69.147,all,preemptions,delta,232
 2048,70.045,0,running,value,344
 2048,70.045,1,running,value,344
@@ -1080,6 +1149,7 @@ level,t_s,engine,quantity,stat,value
 2048,70.045,1,kv_cache_usage,value,0.997514
 2048,70.045,2,kv_cache_usage,value,0.997514
 2048,70.045,3,kv_cache_usage,value,0.997514
+2048,70.045,all,kv_cache_usage,mean,0.997514
 2048,70.045,all,preemptions,delta,232
 2048,71.136,0,running,value,344
 2048,71.136,1,running,value,344
@@ -1095,6 +1165,7 @@ level,t_s,engine,quantity,stat,value
 2048,71.136,1,kv_cache_usage,value,0.997514
 2048,71.136,2,kv_cache_usage,value,0.997514
 2048,71.136,3,kv_cache_usage,value,0.997514
+2048,71.136,all,kv_cache_usage,mean,0.997514
 2048,71.136,all,preemptions,delta,232
 2048,71.937,0,running,value,344
 2048,71.937,1,running,value,344
@@ -1110,6 +1181,7 @@ level,t_s,engine,quantity,stat,value
 2048,71.937,1,kv_cache_usage,value,0.997514
 2048,71.937,2,kv_cache_usage,value,0.997514
 2048,71.937,3,kv_cache_usage,value,0.997514
+2048,71.937,all,kv_cache_usage,mean,0.997514
 2048,71.937,all,preemptions,delta,232
 2048,73.043,0,running,value,344
 2048,73.043,1,running,value,344
@@ -1125,6 +1197,7 @@ level,t_s,engine,quantity,stat,value
 2048,73.043,1,kv_cache_usage,value,0.997514
 2048,73.043,2,kv_cache_usage,value,0.997514
 2048,73.043,3,kv_cache_usage,value,0.997514
+2048,73.043,all,kv_cache_usage,mean,0.997514
 2048,73.043,all,preemptions,delta,232
 2048,74.233,0,running,value,344
 2048,74.233,1,running,value,344
@@ -1140,6 +1213,7 @@ level,t_s,engine,quantity,stat,value
 2048,74.233,1,kv_cache_usage,value,0.997514
 2048,74.233,2,kv_cache_usage,value,0.997514
 2048,74.233,3,kv_cache_usage,value,0.997514
+2048,74.233,all,kv_cache_usage,mean,0.997514
 2048,74.233,all,preemptions,delta,232
 2048,75.092,0,running,value,344
 2048,75.092,1,running,value,344
@@ -1155,6 +1229,7 @@ level,t_s,engine,quantity,stat,value
 2048,75.092,1,kv_cache_usage,value,0.997514
 2048,75.092,2,kv_cache_usage,value,0.997514
 2048,75.092,3,kv_cache_usage,value,0.997514
+2048,75.092,all,kv_cache_usage,mean,0.997514
 2048,75.092,all,preemptions,delta,232
 2048,76.174,0,running,value,344
 2048,76.174,1,running,value,344
@@ -1170,6 +1245,7 @@ level,t_s,engine,quantity,stat,value
 2048,76.174,1,kv_cache_usage,value,0.997514
 2048,76.174,2,kv_cache_usage,value,0.997514
 2048,76.174,3,kv_cache_usage,value,0.997514
+2048,76.174,all,kv_cache_usage,mean,0.997514
 2048,76.174,all,preemptions,delta,232
 2048,77.020,0,running,value,344
 2048,77.020,1,running,value,344
@@ -1185,6 +1261,7 @@ level,t_s,engine,quantity,stat,value
 2048,77.020,1,kv_cache_usage,value,0.997514
 2048,77.020,2,kv_cache_usage,value,0.997514
 2048,77.020,3,kv_cache_usage,value,0.997514
+2048,77.020,all,kv_cache_usage,mean,0.997514
 2048,77.020,all,preemptions,delta,232
 2048,78.054,0,running,value,344
 2048,78.054,1,running,value,344
@@ -1200,6 +1277,7 @@ level,t_s,engine,quantity,stat,value
 2048,78.054,1,kv_cache_usage,value,0.997514
 2048,78.054,2,kv_cache_usage,value,0.997514
 2048,78.054,3,kv_cache_usage,value,0.997514
+2048,78.054,all,kv_cache_usage,mean,0.997514
 2048,78.054,all,preemptions,delta,232
 2048,79.012,0,running,value,344
 2048,79.012,1,running,value,344
@@ -1215,6 +1293,7 @@ level,t_s,engine,quantity,stat,value
 2048,79.012,1,kv_cache_usage,value,0.997514
 2048,79.012,2,kv_cache_usage,value,0.997514
 2048,79.012,3,kv_cache_usage,value,0.997514
+2048,79.012,all,kv_cache_usage,mean,0.997514
 2048,79.012,all,preemptions,delta,232
 2048,80.147,0,running,value,344
 2048,80.147,1,running,value,344
@@ -1230,6 +1309,7 @@ level,t_s,engine,quantity,stat,value
 2048,80.147,1,kv_cache_usage,value,0.997514
 2048,80.147,2,kv_cache_usage,value,0.997514
 2048,80.147,3,kv_cache_usage,value,0.997514
+2048,80.147,all,kv_cache_usage,mean,0.997514
 2048,80.147,all,preemptions,delta,232
 2048,81.063,0,running,value,344
 2048,81.063,1,running,value,344
@@ -1245,6 +1325,7 @@ level,t_s,engine,quantity,stat,value
 2048,81.063,1,kv_cache_usage,value,0.997514
 2048,81.063,2,kv_cache_usage,value,0.997514
 2048,81.063,3,kv_cache_usage,value,0.997514
+2048,81.063,all,kv_cache_usage,mean,0.997514
 2048,81.063,all,preemptions,delta,232
 2048,82.086,0,running,value,344
 2048,82.086,1,running,value,344
@@ -1260,6 +1341,7 @@ level,t_s,engine,quantity,stat,value
 2048,82.086,1,kv_cache_usage,value,0.997514
 2048,82.086,2,kv_cache_usage,value,0.997514
 2048,82.086,3,kv_cache_usage,value,0.997514
+2048,82.086,all,kv_cache_usage,mean,0.997514
 2048,82.086,all,preemptions,delta,232
 2048,83.182,0,running,value,344
 2048,83.182,1,running,value,344
@@ -1275,6 +1357,7 @@ level,t_s,engine,quantity,stat,value
 2048,83.182,1,kv_cache_usage,value,0.997514
 2048,83.182,2,kv_cache_usage,value,0.997514
 2048,83.182,3,kv_cache_usage,value,0.997514
+2048,83.182,all,kv_cache_usage,mean,0.997514
 2048,83.182,all,preemptions,delta,232
 2048,84.012,0,running,value,344
 2048,84.012,1,running,value,344
@@ -1290,6 +1373,7 @@ level,t_s,engine,quantity,stat,value
 2048,84.012,1,kv_cache_usage,value,0.997514
 2048,84.012,2,kv_cache_usage,value,0.997514
 2048,84.012,3,kv_cache_usage,value,0.997514
+2048,84.012,all,kv_cache_usage,mean,0.997514
 2048,84.012,all,preemptions,delta,232
 2048,85.040,0,running,value,344
 2048,85.040,1,running,value,344
@@ -1305,6 +1389,7 @@ level,t_s,engine,quantity,stat,value
 2048,85.040,1,kv_cache_usage,value,0.997514
 2048,85.040,2,kv_cache_usage,value,0.997514
 2048,85.040,3,kv_cache_usage,value,0.997514
+2048,85.040,all,kv_cache_usage,mean,0.997514
 2048,85.040,all,preemptions,delta,232
 2048,85.998,0,running,value,344
 2048,85.998,1,running,value,344
@@ -1320,6 +1405,7 @@ level,t_s,engine,quantity,stat,value
 2048,85.998,1,kv_cache_usage,value,0.997514
 2048,85.998,2,kv_cache_usage,value,0.997514
 2048,85.998,3,kv_cache_usage,value,0.997514
+2048,85.998,all,kv_cache_usage,mean,0.997514
 2048,85.998,all,preemptions,delta,232
 2048,87.167,0,running,value,344
 2048,87.167,1,running,value,344
@@ -1335,6 +1421,7 @@ level,t_s,engine,quantity,stat,value
 2048,87.167,1,kv_cache_usage,value,0.997514
 2048,87.167,2,kv_cache_usage,value,0.997514
 2048,87.167,3,kv_cache_usage,value,0.997514
+2048,87.167,all,kv_cache_usage,mean,0.997514
 2048,87.167,all,preemptions,delta,232
 2048,88.043,0,running,value,344
 2048,88.043,1,running,value,344
@@ -1350,6 +1437,7 @@ level,t_s,engine,quantity,stat,value
 2048,88.043,1,kv_cache_usage,value,0.997514
 2048,88.043,2,kv_cache_usage,value,0.997514
 2048,88.043,3,kv_cache_usage,value,0.997514
+2048,88.043,all,kv_cache_usage,mean,0.997514
 2048,88.043,all,preemptions,delta,232
 2048,88.926,0,running,value,344
 2048,88.926,1,running,value,344
@@ -1365,6 +1453,7 @@ level,t_s,engine,quantity,stat,value
 2048,88.926,1,kv_cache_usage,value,0.997514
 2048,88.926,2,kv_cache_usage,value,0.997514
 2048,88.926,3,kv_cache_usage,value,0.997514
+2048,88.926,all,kv_cache_usage,mean,0.997514
 2048,88.926,all,preemptions,delta,232
 2048,90.182,0,running,value,344
 2048,90.182,1,running,value,344
@@ -1380,6 +1469,7 @@ level,t_s,engine,quantity,stat,value
 2048,90.182,1,kv_cache_usage,value,0.997514
 2048,90.182,2,kv_cache_usage,value,0.997514
 2048,90.182,3,kv_cache_usage,value,0.997514
+2048,90.182,all,kv_cache_usage,mean,0.997514
 2048,90.182,all,preemptions,delta,232
 2048,91.134,0,running,value,344
 2048,91.134,1,running,value,344
@@ -1395,6 +1485,7 @@ level,t_s,engine,quantity,stat,value
 2048,91.134,1,kv_cache_usage,value,0.997514
 2048,91.134,2,kv_cache_usage,value,0.997514
 2048,91.134,3,kv_cache_usage,value,0.997514
+2048,91.134,all,kv_cache_usage,mean,0.997514
 2048,91.134,all,preemptions,delta,232
 2048,91.967,0,running,value,339
 2048,91.967,1,running,value,339
@@ -1410,6 +1501,7 @@ level,t_s,engine,quantity,stat,value
 2048,91.967,1,kv_cache_usage,value,0.981359
 2048,91.967,2,kv_cache_usage,value,0.981359
 2048,91.967,3,kv_cache_usage,value,0.981359
+2048,91.967,all,kv_cache_usage,mean,0.981462
 2048,91.967,all,preemptions,delta,232
 2048,93.005,0,running,value,327
 2048,93.005,1,running,value,327
@@ -1425,6 +1517,7 @@ level,t_s,engine,quantity,stat,value
 2048,93.005,1,kv_cache_usage,value,0.944076
 2048,93.005,2,kv_cache_usage,value,0.944076
 2048,93.005,3,kv_cache_usage,value,0.944076
+2048,93.005,all,kv_cache_usage,mean,0.944180
 2048,93.005,all,preemptions,delta,232
 2048,93.969,0,running,value,315
 2048,93.969,1,running,value,315
@@ -1440,6 +1533,7 @@ level,t_s,engine,quantity,stat,value
 2048,93.969,1,kv_cache_usage,value,0.906794
 2048,93.969,2,kv_cache_usage,value,0.906794
 2048,93.969,3,kv_cache_usage,value,0.906794
+2048,93.969,all,kv_cache_usage,mean,0.906897
 2048,93.969,all,preemptions,delta,232
 2048,94.954,0,running,value,304
 2048,94.954,1,running,value,304
@@ -1455,6 +1549,7 @@ level,t_s,engine,quantity,stat,value
 2048,94.954,1,kv_cache_usage,value,0.871582
 2048,94.954,2,kv_cache_usage,value,0.871582
 2048,94.954,3,kv_cache_usage,value,0.871582
+2048,94.954,all,kv_cache_usage,mean,0.871686
 2048,94.954,all,preemptions,delta,232
 2048,95.919,0,running,value,293
 2048,95.919,1,running,value,294
@@ -1470,6 +1565,7 @@ level,t_s,engine,quantity,stat,value
 2048,95.919,1,kv_cache_usage,value,0.839685
 2048,95.919,2,kv_cache_usage,value,0.839685
 2048,95.919,3,kv_cache_usage,value,0.839685
+2048,95.919,all,kv_cache_usage,mean,0.839064
 2048,95.919,all,preemptions,delta,232
 2048,96.897,0,running,value,283
 2048,96.897,1,running,value,283
@@ -1485,4 +1581,5 @@ level,t_s,engine,quantity,stat,value
 2048,96.897,1,kv_cache_usage,value,0.804888
 2048,96.897,2,kv_cache_usage,value,0.804888
 2048,96.897,3,kv_cache_usage,value,0.804888
+2048,96.897,all,kv_cache_usage,mean,0.804992
 2048,96.897,all,preemptions,delta,232
