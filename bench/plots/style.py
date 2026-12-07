@@ -49,6 +49,8 @@ REPEAT_COLOUR = 4  # a second run of a layout in one chart
 WIDTH, LEFT, RIGHT = 711, 64, 20
 PLOT_W, PLOT_H = WIDTH - LEFT - RIGHT, 250
 LINE_H = 18  # baseline to baseline of 14 px lines
+SMALL_LINE_H = 14  # baseline to baseline of small lines
+CORE = 40  # px from a group's median point within which a point is in its core
 SUBTITLE_LINES, NOTE_LINES = 2, 1  # the most lines each may take; a title takes one
 LINE_W = 1.8  # px, as the blog's .l1-.l4
 X_END = 1.03  # a linear x axis ends this far past the largest value
@@ -124,8 +126,9 @@ class LineChart:
     at a line's last point, start_format above its first; joint names lines that coincide as
     drawn, beside them, or after the value at the end with named_end. legend_note is added to
     the note when the chart keeps its legend. groups are words written beside a group of
-    points (points, text), off every point, line, reference and label; legend False draws
-    none. method holds the notes for the CSV beside the chart; it is not drawn."""
+    points (points, text), by most of them (core()), on their side of every reference line,
+    off every point, line, reference and label, in two lines where one does not fit; legend
+    False draws none. method holds the notes for the CSV beside the chart; it is not drawn."""
     title: str
     subtitle: str
     note: str
@@ -691,8 +694,10 @@ def plot(canvas: Canvas, chart: LineChart, top: float, bottom: float, direct: bo
     for points, text in chart.groups:
         at = [(x_of(x), bottom - y / y_ticks[-1] * height) for x, y in points]
         free = Free([*segments, *refs], rings, taken, grid)
-        found = place_group(at, text, free, (LEFT, top - 12, WIDTH - RIGHT, bottom - 2))
-        canvas.text(*found, text, "small", colour=TEXT)
+        bounds = side_of(at, [x_of(value) for value, _ in chart.x_refs],
+                         (LEFT, top - 12, WIDTH - RIGHT, bottom - 2))
+        for found, line in place_group(at, text, free, bounds):
+            canvas.text(*found, line, "small", colour=TEXT)
     if direct:
         for (x, y), text in label_lines(chart, placed, top, bottom, taken, grid):
             canvas.text(x, y, text, "small", colour=TEXT)
@@ -760,10 +765,12 @@ class Free:
     taken: list[Box]
     grid: Sequence[float]
 
-    def place(self, places: Iterable[Point], width: float, bounds: Box) -> Point | None:
-        """The first baseline start of places whose box is free, now taken; None if none."""
+    def place(self, places: Iterable[Point], width: float, bounds: Box,
+              drop: float = 0) -> Point | None:
+        """The first baseline start of places whose box, drop px taller for more lines under
+        the first, is free, now taken; None if none."""
         for left, base in places:
-            box = (left, base - 11, left + width, base + 3)
+            box = (left, base - 11, left + width, base + 3 + drop)
             if (inside(box, bounds) and not any(overlap(box, o, 2) for o in self.taken)
                     and not any(overlap(box, o, 0) for o in self.rings)
                     and off_grid(box, self.grid)
@@ -798,25 +805,65 @@ def at_start(point: Point, text: str, free: Free, bounds: Box) -> Point:
     return found
 
 
-def place_group(points: Sequence[Point], text: str, free: Free, bounds: Box) -> Point:
-    """The baseline start of words for a group of points: above, below, right or left of
-    their box, nearest first, off the grid lines if any such place is free; an error if none
-    is: the words would lie over the data."""
-    width = len(text) * CHAR_W["small"]
-    x0, x1 = min(x for x, _ in points), max(x for x, _ in points)
-    y0, y1 = min(y for _, y in points), max(y for _, y in points)
+def place_group(points: Sequence[Point], text: str, free: Free, bounds: Box
+                ) -> list[tuple[Point, str]]:
+    """The baseline start and words of each line for a group of points: above, below, right
+    or left of the box of its core (core()), nearest first, then at either edge of bounds,
+    off the grid lines if any such place is free; in two lines (halves()) when one line fits
+    nowhere; an error if two do not either: the words would lie over the data."""
+    near = core(points)
+    x0, x1 = min(x for x, _ in near), max(x for x, _ in near)
+    y0, y1 = min(y for _, y in near), max(y for _, y in near)
     middle = (x0 + x1) / 2
-    places = [place for d in (10, 18, 26, 34, 42)
-              for left in (middle - width / 2, x0, x1 - width)
-              for place in ((left, y0 - d), (left, y1 + d + 11))]
-    places += [place for d in (10, 18, 26) for place in ((x1 + d, (y0 + y1) / 2 + 4),
-                                                         (x0 - d - width, (y0 + y1) / 2 + 4))]
-    grids: tuple[Sequence[float], Sequence[float]] = (free.grid, ())
-    for grid in grids:
-        found = replace(free, grid=grid).place(places, width, bounds)
-        if found is not None:
-            return found
+    for lines in ([text], halves(text)):
+        width = max(len(line) for line in lines) * CHAR_W["small"]
+        drop = (len(lines) - 1) * SMALL_LINE_H
+        places = [place for d in (10, 18, 26, 34, 42)
+                  for left in (middle - width / 2, x0, x1 - width)
+                  for place in ((left, y0 - d - drop), (left, y1 + d + 11))]
+        places += [place for d in (10, 18, 26)
+                   for place in ((x1 + d, (y0 + y1 - drop) / 2 + 4),
+                                 (x0 - d - width, (y0 + y1 - drop) / 2 + 4))]
+        places += [place for d in (10, 18, 26, 34, 42)
+                   for left in (bounds[0] + 2, bounds[2] - 2 - width)
+                   for place in ((left, y0 - d - drop), (left, y1 + d + 11))]
+        grids: tuple[Sequence[float], Sequence[float]] = (free.grid, ())
+        for grid in grids:
+            found = replace(free, grid=grid).place(places, width, bounds, drop)
+            if found is not None:
+                left, base = found
+                return [((left, base + k * SMALL_LINE_H), line) for k, line in enumerate(lines)]
     raise ValueError(f"no free place for {text!r} beside its points")
+
+
+def core(points: Sequence[Point]) -> Sequence[Point]:
+    """The points within CORE px of the group's median point in x and in y when they are at
+    least half the group, else all: words go by most of the points, not by a few far ones."""
+    xs, ys = sorted(x for x, _ in points), sorted(y for _, y in points)
+    mx, my = xs[len(xs) // 2], ys[len(ys) // 2]
+    near = [(x, y) for x, y in points if abs(x - mx) <= CORE and abs(y - my) <= CORE]
+    return near if 2 * len(near) >= len(points) else points
+
+
+def side_of(points: Sequence[Point], refs: Sequence[float], bounds: Box) -> Box:
+    """bounds narrowed to the points' side of each reference line (x in px) that has them all
+    on one side, 6 px off it: words do not cross to the other side of a line."""
+    left, top, right, bottom = bounds
+    for ref in refs:
+        if all(x > ref for x, _ in points):
+            left = max(left, ref + 6)
+        elif all(x < ref for x, _ in points):
+            right = min(right, ref - 6)
+    return left, top, right, bottom
+
+
+def halves(text: str) -> list[str]:
+    """text in two lines, split at the space nearest its middle; one line if it has none."""
+    spaces = [k for k, c in enumerate(text) if c == " "]
+    if not spaces:
+        return [text]
+    k = min(spaces, key=lambda k: abs(k - len(text) / 2))
+    return [text[:k], text[k + 1:]]
 
 
 def off_grid(box: Box, grid: Sequence[float]) -> bool:
