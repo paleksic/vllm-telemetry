@@ -25,6 +25,9 @@ WORDS = {
     "ttft_p95_ms": ("Time to first token, p95", "time to first token, p95, ms",
                     "Time to first token: 95th percentile over the steady requests of each "
                     "level, ms"),
+    "max_gap_ms_p50": ("Longest pause in a stream", "longest pause, p50, ms",
+                       "Longest pause: a request's longest gap between two streamed chunks "
+                       "after the first; median over the steady requests of each level, ms"),
 }
 CLIENTS = "a client keeps one request in flight"
 MEASURED = "Measured only at the points; one run per series, one measurement per point."
@@ -53,6 +56,6 @@ def drawn(rows: Rows, *columns: str) -> list[Mapping[str, str]]:
 
 
 def words(levels: Sequence[int]) -> str:
-    """16, 64, 256 and 512."""
-    text = [str(level) for level in levels]
+    """16, 64, 256 and 2,048."""
+    text = [f"{level:,}" for level in levels]
     return text[0] if len(text) == 1 else f"{', '.join(text[:-1])} and {text[-1]}"

@@ -1,8 +1,17 @@
 """Draw one chart of a kind over the summaries of the given runs: an SVG and its CSV.
 
-Kinds:
-  by-level  one quantity of summary/summary.csv against the number of clients (--column)
-  tradeoff  output (agg_tok_s) against time per output token (tpot_p50_ms), a point per level
+Kinds, each from one CSV of the runs' summary/:
+  by-level     one quantity of summary.csv against the number of clients (--column)
+  tradeoff     output (agg_tok_s) against time per output token (tpot_p50_ms) of summary.csv
+  nvlink       NVLink bytes per token against the number of clients, nvlink_bytes_per_token.csv
+               (--gpu 0, 1, ... or all)
+  step-tokens  each profiled step's time against the most tokens on one rank,
+               profiler_pairs.csv, with max_cudagraph_capture_size of server_config.csv
+  step-ranks   one profiled step on every rank, profiler_steps.csv (--pair; one run)
+  kv-phase     KV pages per running request and preemptions per tenth of one load phase,
+               server_phases.csv (--level)
+  ep-share     share of expert choices per expert-parallel rank and layer, routing.csv
+               (--part prompt or gen); a panel per run, named by its prompt set or LABEL
 A run is DIR or DIR=LABEL. Without a label its legend name is said in words from the run's
 config/server_argv.txt (tensor, data and expert parallel, GPUs, EPLB, speculative decoding),
 plus, when they differ between the runs, the routing simulation of config/server_env.txt and
@@ -13,7 +22,7 @@ chart reads only summary/ and config/ of each run. It writes --out and, beside i
 name with .csv: the values drawn as summary.csv writes them; neither is ever overwritten.
 
 Usage: python3 bench/plots/make_charts.py --kind KIND --runs DIR[=LABEL] ... --out FILE.svg
-       [--column NAME]
+       [--column NAME | --gpu GPU | --pair N | --level C | --part PART]
 """
 
 import argparse
@@ -26,11 +35,22 @@ from pathlib import Path
 from typing import Any
 
 import by_level
+import ep_share
+import kv_phase
+import nvlink
+import step_ranks
+import step_tokens
 import style
 import tradeoff
 
-KINDS = ("by-level", "tradeoff")
-SUMMARY, ARGV, ENV = "summary/summary.csv", "config/server_argv.txt", "config/server_env.txt"
+FILES = {"by-level": "summary.csv", "tradeoff": "summary.csv",
+         "nvlink": "nvlink_bytes_per_token.csv", "step-tokens": "profiler_pairs.csv",
+         "step-ranks": "profiler_steps.csv", "kv-phase": "server_phases.csv",
+         "ep-share": "routing.csv"}
+OPTIONS = {"by-level": "column", "nvlink": "gpu", "step-ranks": "pair", "kv-phase": "level",
+           "ep-share": "part"}  # the option each kind needs; no kind takes another
+CONFIG = "summary/server_config.csv"
+ARGV, ENV = "config/server_argv.txt", "config/server_env.txt"
 ROUTING_SIM = "env:VLLM_MOE_ROUTING_SIMULATION_STRATEGY"
 PROMPTS, MAX_TOKENS = "load:prompt_set", "load:max_tokens"
 PROMPT_TOKENS = "load:target_prompt_tokens"
@@ -47,11 +67,15 @@ SCHEDULER = ("--max-num-seqs", "--max-num-batched-tokens")
 def parse() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Draw one chart over the summaries of runs",
                                      allow_abbrev=False)
-    parser.add_argument("--kind", required=True, choices=KINDS)
+    parser.add_argument("--kind", required=True, choices=sorted(FILES))
     parser.add_argument("--runs", required=True, nargs="+", metavar="DIR[=LABEL]")
     parser.add_argument("--out", required=True, type=Path, help="the SVG file to write")
     parser.add_argument("--column", choices=sorted(by_level.WORDS),
                         help="by-level: the summary.csv column to draw")
+    parser.add_argument("--gpu", help="nvlink: a GPU index or all")
+    parser.add_argument("--pair", help="step-ranks: the pair of profiler_steps.csv")
+    parser.add_argument("--level", help="kv-phase: the level of the load phase")
+    parser.add_argument("--part", choices=sorted(ep_share.PARTS), help="ep-share: the part")
     return parser.parse_args()
 
 
@@ -212,13 +236,50 @@ def write_csv(rows: Sequence[Mapping[str, str]], path: Path) -> None:
         writer.writerows(rows)
 
 
+def capture_size(run_dir: Path) -> str:
+    """max_cudagraph_capture_size as server_config.csv writes it; "" without one."""
+    rows = read_rows(run_dir / CONFIG)
+    return next((r["value"] for r in rows if r["quantity"] == "max_cudagraph_capture_size"), "")
+
+
+def draw(kind: str, args: argparse.Namespace, given: Sequence[tuple[Path, str]],
+         runs: Mapping[str, Sequence[Mapping[str, str]]], flags: Sequence[Mapping[str, str]],
+         context: str, note: str) -> tuple[style.Chart, list[dict[str, str]]]:
+    """The chart of the kind and its CSV rows."""
+    names = list(runs)
+    match kind:
+        case "by-level":
+            return by_level.chart(runs, args.column, context, note)
+        case "tradeoff":
+            return tradeoff.chart(runs, context, note)
+        case "nvlink":
+            data_parallel = any(sizes(f)[1] > 1 for f in flags)
+            return nvlink.chart(runs, args.gpu, data_parallel, context, note)
+        case "step-tokens":
+            limits = {name: capture_size(path) for name, (path, _) in zip(names, given)}
+            return step_tokens.chart(runs, limits, context, note)
+        case "step-ranks":
+            if len(runs) != 1:
+                sys.exit("step-ranks draws one run")
+            chart, rows = step_ranks.chart(runs[names[0]], names[0], args.pair, sizes(flags[0]),
+                                           context)
+            return chart, [{"series": names[0], **row} for row in rows]
+        case "kv-phase":
+            return kv_phase.chart(runs, args.level, context, note)
+        case _:
+            panels = {name: label or f.get(PROMPTS, name)
+                      for name, (_, label), f in zip(names, given, flags)}
+            return ep_share.chart(runs, panels, args.part, context)
+
+
 def main() -> None:
     args = parse()
     kind: str = args.kind
-    column: str | None = args.column
     out: Path = args.out
-    if (kind == "by-level") != (column is not None):
-        sys.exit("--column is required for by-level and only for it")
+    for option in set(OPTIONS.values()):
+        if (OPTIONS.get(kind) == option) != (getattr(args, option) is not None):
+            sys.exit(f"--{option} is required for {kind}" if OPTIONS.get(kind) == option
+                     else f"--{option} is not an option of {kind}")
     given = [(Path(path), label) for path, _, label in (a.partition("=") for a in args.runs)]
     argv = [server_argv(path) for path, _ in given]
     flags = [{**f, **harness_settings(path)} for (path, _), (_, f) in zip(given, argv)]
@@ -226,19 +287,16 @@ def main() -> None:
     names = [label or layout_name(f) + worded(f, keys) for (_, label), f in zip(given, flags)]
     if len(set(names)) != len(names):
         sys.exit(f"two runs have one name: {'; '.join(names)}; give DIR=LABEL")
-    runs = {name: read_rows(path / SUMMARY) for name, (path, _) in zip(names, given)}
+    runs = {name: read_rows(path / "summary" / FILES[kind])
+            for name, (path, _) in zip(names, given)}
     models = {model for model, _ in argv}
     context = f"model {models.pop()}" if len(models) == 1 else "models differ between the runs"
-    note = note_text(flags)
     if out.exists() or out.with_suffix(".csv").exists():
         sys.exit(f"{out} or its .csv exists; not overwritten")
-    if column:
-        chart, rows = by_level.chart(runs, column, context, note)
-    else:
-        chart, rows = tradeoff.chart(runs, context, note)
+    chart, rows = draw(kind, args, given, runs, flags, context, note_text(flags))
     settings = {name: settings_columns(f, keys) for name, f in zip(names, flags)}
     rows = [{**row, **settings[row["series"]]} for row in rows]
-    style.draw_lines(chart, out)
+    style.draw(chart, out)
     write_csv(rows, out.with_suffix(".csv"))
     print(f"wrote {out} and {out.with_suffix('.csv')}")
 
