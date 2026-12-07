@@ -46,7 +46,7 @@ Any CSV of a run may be gzip-compressed as `<name>.csv.gz`; the analyses read bo
 | `eplb.py` | `logs/server.log`, `metrics/phases.csv` | `summary/eplb.csv` (EPLB runs) |
 | `routing.py` | `metrics/routing.csv`, `metrics/routing/*.npy.gz`, `config/model_config.json`, `logs/server.log` | `summary/routing.csv` (routing runs) |
 | `server_config.py` | `logs/server.log`, `metrics/metrics_at_start.txt`, `config/` | `summary/server_config.csv` |
-| `profiler_summary.py` | `profile/traces/*.pt.trace.json.gz`, `config/server_argv.txt` | `summary/profiler_summary.csv`, `summary/profiler_steps.csv` (profiled runs) |
+| `profiler_summary.py` | `profile/traces/*.pt.trace.json.gz`, `config/server_argv.txt` | `summary/profiler_summary.csv`, `summary/profiler_steps.csv`, `summary/profiler_pairs.csv` (profiled runs) |
 
 ## Questions and answers
 
@@ -121,13 +121,14 @@ Which question each script answers, and where to read the answer.
 | question | answer |
 | --- | --- |
 | Where did a request spend its time on the server? | `request_<queue/prefill/decode/inference>_time`: mean and histogram per engine, per phase and per level (`load+idle`, which holds the requests that finish in the idle phase). |
-| How many KV pages does one running request hold? | `kv_pages_per_running_all_groups`, summed over all KV cache groups, with the engine's own block count; median per phase and per tenth of it. |
+| How many KV pages does one running request hold? | `kv_pages_per_running_all_groups`, summed over all KV cache groups, with the engine's own block count; median per phase and per tenth of it, per engine and over all engines (`all`). |
 | How many KV blocks does an engine have? | `kv_blocks`: `local` from `logs/server.log`, `metrics` from `/metrics` (the sum over engines with data parallel). |
 | Does that grow during the phase? | The same rows per tenth, `median_d1` to `median_d10`. |
 | How many draft tokens were accepted? | `spec_decode_*`, `acceptance_rate`, `mean_acceptance_length` (runs with a speculative config). |
 | When in the phase did the queue peak, and did it drain? | `waiting`: peak, peak time, samples above 0, last time above 0. |
 | How fast did the client start its first wave (seq < C, warmup included)? | `first_c_send_span_s`. |
-| When did preemptions happen, and how full was the KV cache then? | `preemptions` per engine: first rise, delta per third of the phase, `kv_at_rise_*` of the same engine. |
+| When did preemptions happen, and how full was the KV cache then? | `preemptions` per engine and summed over engines (`all`): first rise, delta per third and per tenth of the phase (`delta_d1` to `delta_d10`), `kv_at_rise_*` of the same engine. |
+| What happened in a load phase a stopped run left open? | The phase from the level's first send to the last `metrics.csv` sample, marked `window`, `interrupted`, `1`; it has no idle phase and no `load+idle`. |
 | How many requests were preempted 0, 1, … 5 times? | `request_num_preemptions` per level (`load+idle`), or `not_reconstructed` with the reason. |
 
 ### client_turnaround.py
@@ -190,6 +191,7 @@ Which question each script answers, and where to read the answer.
 | Did a step run as a CUDA graph, and how long did its CPU side take? | `profiler_steps.csv`: `graph_launches`, `kernel_launches`, `cpu_dur_ms`, and `kernel_sum_ms` beside `gpu_dur_ms`. |
 | How long are the steps where one rank has more tokens than the largest captured graph? | Rank `all`: `pairs_tokens_le_<S>` and `pairs_tokens_gt_<S>`, n and `gpu_dur_ms` range. |
 | How many steps have prefill on 0, 1, ... ranks? | Rank `all`: `pairs_prefill_ranks_<k>`. |
+| How long was each step against the most tokens on one rank? | `profiler_pairs.csv`: per complete pair `tokens_max`, `prefill_ranks`, `gpu_dur_ms_max`. |
 
 ## What is not verified
 

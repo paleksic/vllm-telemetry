@@ -174,6 +174,27 @@ def read_phases(run_dir: Path) -> list[Phase]:
             for r in read_rows(path)]
 
 
+def interrupted_load(run_dir: Path, phases: Sequence[Phase], end: float) -> Phase | None:
+    """The load phase a stopped run left open: the last level of metrics/requests.csv without
+    a load row in metrics/phases.csv, from its first send to `end`."""
+    path = find(run_dir, "metrics/requests.csv")
+    if path is None:
+        return None
+    closed = {p.level for p in phases if p.name == "load"}
+    sends: dict[str, list[float]] = {}
+    for r in read_rows(path):
+        if r["level"] not in closed and r["t_send"]:
+            sends.setdefault(r["level"], []).append(float(r["t_send"]))
+    if not sends:
+        return None
+    header = read_header(path)
+    level, times = list(sends.items())[-1]
+    start = min(times) + float(header["wall_anchor_unix"]) - float(header["monotonic_anchor"])
+    if (phases and start < phases[-1].end) or end <= start:
+        return None
+    return Phase("load", level, start, end)
+
+
 def steady_windows(run_dir: Path) -> dict[str, tuple[float, float]]:
     """Per level, summarize.py's steady window on the wall clock; empty without requests.csv."""
     path = find(run_dir, "metrics/requests.csv")

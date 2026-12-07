@@ -226,7 +226,13 @@ results/<date>-<pod>/
                          instead of requests.csv
     system/              host and GPU samples, after-stop snapshots
     logs/                program logs and PID files
-    summary/             summary.csv and VALIDATION.txt; empty in a routing run
+    summary/             what bench/analyze/ writes: summary.csv, VALIDATION.txt,
+                         starved_steps.csv, gpu_symmetry.csv, nvlink_bytes_per_token.csv,
+                         server_phases.csv, client_turnaround.csv, cpu.csv,
+                         server_config.csv, eplb.csv (EPLB runs), routing.csv (routing
+                         runs), profiler_summary.csv, profiler_steps.csv and
+                         profiler_pairs.csv (profiled runs); a routing run has no
+                         summary.csv or VALIDATION.txt
     profile/             present when profile = true
 ```
 

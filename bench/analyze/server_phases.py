@@ -4,8 +4,11 @@ Per phase of metrics/phases.csv, and per level over phase "load+idle": from the 
 level's load phase to the end of its idle phase, since a request sent under load may finish,
 and be observed, in the idle phase. A counter's change is taken over the phase's
 runfiles.counter_windows (metrics.csv's edge ticks) with runfiles.change; gauges (KV, running,
-waiting, the preemption counter's rises) are read inside the phase's own bounds. Rows, by
-quantity (load+idle holds only request_<x>_time and request_num_preemptions):
+waiting, the preemption counter's rises) are read inside the phase's own bounds. A load level
+that metrics/phases.csv does not close (the run was stopped) is the phase
+runfiles.interrupted_load, from its first send to the last metrics.csv sample, with the row
+"all, window, interrupted, 1"; it has no idle phase and no load+idle. Rows, by quantity
+(load+idle holds only request_<x>_time and request_num_preemptions):
   request_<x>_time   x = queue, prefill, decode, inference; per engine, from the histogram
                      vllm:request_<x>_time_seconds: delta_sum (s), delta_count, mean (s) =
                      delta_sum / delta_count, and le_<edge>: requests of the phase that took at
@@ -14,7 +17,9 @@ quantity (load+idle holds only request_<x>_time and request_num_preemptions):
                      num_requests_running > 0: kv_cache_usage_perc x (blocks - 1) /
                      num_requests_running, the pages a running request holds summed over all
                      KV cache groups; median of the phase and median_d1..median_d10 of its
-                     tenths, with n. vLLM f31448d computes the usage as 1 - free / (blocks - 1)
+                     tenths, with n. Engine "all": the pages of all engines over their
+                     running requests, at the samples every engine has.
+                     vLLM f31448d computes the usage as 1 - free / (blocks - 1)
                      per engine (v1/core/block_pool.py:937-948, v1/metrics/loggers.py:633-640).
                      blocks is the engine's own count, from the "Extended KV cache to N blocks"
                      lines of its workers in logs/server.log: with data parallel, /metrics
@@ -33,8 +38,10 @@ quantity (load+idle holds only request_<x>_time and request_num_preemptions):
                      the sends of the level's first wave, seq < C (C = the level, warmup
                      included, metrics/requests.csv)
   preemptions        per engine, vllm:num_preemptions_total: rising_samples, delta,
-                     first_rise_at_s, delta_third_1..3, and kv_at_rise_min / median / max:
-                     the same engine's kv_cache_usage_perc in the samples where it rose
+                     first_rise_at_s, delta_third_1..3, delta_d1..delta_d10 (tenths), and
+                     kv_at_rise_min / median / max: the same engine's kv_cache_usage_perc in
+                     the samples where it rose. Engine "all": the counter summed over engines
+                     at each sample, without kv_at_rise
   request_num_preemptions  per engine, the finished requests by how often each was preempted,
                      from vllm:request_num_preemptions: requests (change of _count) and
                      requests_with_0..5. vLLM f31448d keeps the buckets 1, 2, 3, 4, 5, 10, 20
@@ -55,8 +62,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from runfiles import (EDGE, Phase, Samples, Series, arguments, change, counter_windows, find,
-                      fmt, grouped, inside, labels, no_data, open_text, phase_edges,
-                      read_long, read_phases, read_rows, write_table)
+                      fmt, grouped, inside, interrupted_load, labels, no_data, open_text,
+                      phase_edges, read_long, read_phases, read_rows, write_table)
 
 TIMES = ("queue", "prefill", "decode", "inference")
 SPEC = "vllm:spec_decode_"
@@ -152,27 +159,46 @@ def time_rows(phase: Phase, series: Series) -> list[Row]:
     return rows
 
 
+def part(t: float, phase: Phase, parts: int) -> int:
+    """Which of `parts` equal parts of the phase t falls in, from 0."""
+    span = phase.end - phase.start
+    return min(parts - 1, int(parts * (t - phase.start) / span)) if span else 0
+
+
 def kv_rows(phase: Phase, series: Series, blocks: dict[str, int]) -> list[Row]:
     kv, running = per_engine(series, KV), per_engine(series, RUNNING)
-    rows: list[Row] = []
-    span = phase.end - phase.start
-    for engine in sorted(kv.keys() & running.keys() & blocks.keys()):
+    engines = sorted(kv.keys() & running.keys() & blocks.keys())
+    held: dict[str, dict[float, tuple[float, float]]] = {}  # t -> (pages in use, running)
+    for engine in engines:
         at = dict(kv[engine])
-        tenths: list[list[float]] = [[] for _ in range(10)]
-        values: list[float] = []
-        for t, r in inside(running[engine], phase.start, phase.end):
-            if r > 0 and t in at:
-                value = at[t] * (blocks[engine] - 1) / r
-                values.append(value)
-                tenths[min(9, int(10 * (t - phase.start) / span)) if span else 0].append(value)
-        if not values:
-            continue
-        rows += [[engine, KV_PAGES, "median", fmt(statistics.median(values), 6)],
-                 [engine, KV_PAGES, "n", str(len(values))]]
-        rows += [[engine, KV_PAGES, f"median_d{i + 1}",
-                  fmt(statistics.median(part), 6) if part else ""]
-                 for i, part in enumerate(tenths)]
+        held[engine] = {t: (at[t] * (blocks[engine] - 1), r)
+                        for t, r in inside(running[engine], phase.start, phase.end) if t in at}
+    rows: list[Row] = []
+    for engine in engines:
+        rows += page_rows(engine, phase, [(t, pages / r) for t, (pages, r)
+                                          in sorted(held[engine].items()) if r > 0])
+    if engines:
+        points: list[tuple[float, float]] = []
+        common = set(held[engines[0]]).intersection(*held.values())
+        for t in sorted(common):
+            pages, r = (sum(held[e][t][k] for e in engines) for k in (0, 1))
+            if r > 0:
+                points.append((t, pages / r))
+        rows += page_rows("all", phase, points)
     return rows
+
+
+def page_rows(engine: str, phase: Phase, points: Sequence[tuple[float, float]]) -> list[Row]:
+    if not points:
+        return []
+    tenths: list[list[float]] = [[] for _ in range(10)]
+    for t, value in points:
+        tenths[part(t, phase, 10)].append(value)
+    rows = [[engine, KV_PAGES, "median", fmt(statistics.median(v for _, v in points), 6)],
+            [engine, KV_PAGES, "n", str(len(points))]]
+    return rows + [[engine, KV_PAGES, f"median_d{i + 1}",
+                    fmt(statistics.median(values), 6) if values else ""]
+                   for i, values in enumerate(tenths)]
 
 
 def spec_rows(phase: Phase, series: Series) -> list[Row]:
@@ -237,14 +263,15 @@ def preempt_rows(phase: Phase, engine: str, preempt: Samples,
         if t >= phase.start and previous is not None and v > previous:
             rises.append((t, v - previous))
         previous = v
-    span = phase.end - phase.start
-    thirds = [0.0, 0.0, 0.0]
+    thirds, tenths = [0.0] * 3, [0.0] * 10
     for t, d in rises:
-        thirds[min(2, int(3 * (t - phase.start) / span)) if span else 0] += d
+        thirds[part(t, phase, 3)] += d
+        tenths[part(t, phase, 10)] += d
     kv = [kv_at[t] for t, _ in rises if t in kv_at]
     rows = [["rising_samples", str(len(rises))], ["delta", fmt(sum(d for _, d in rises))],
             ["first_rise_at_s", fmt(rises[0][0] - phase.start, 3) if rises else ""]]
     rows += [[f"delta_third_{i + 1}", fmt(d)] for i, d in enumerate(thirds)]
+    rows += [[f"delta_d{i + 1}", fmt(d)] for i, d in enumerate(tenths)]
     if kv:
         rows += [["kv_at_rise_min", fmt(min(kv), 6)],
                  ["kv_at_rise_median", fmt(statistics.median(kv), 6)],
@@ -303,18 +330,24 @@ def main() -> None:
         no_data("needs metrics/metrics.csv and rows in metrics/phases.csv")
         return
     series = read_long(path, wanted)
+    cut = interrupted_load(run_dir, phases, max(s[-1][0] for s in series.values()))
+    phases += [cut] if cut else []
     (blocks, reasons), waves = local_blocks(run_dir), first_waves(run_dir)
     waiting = grouped(series, WAITING, ()).get((), [])
     preempt = per_engine(series, PREEMPT)
+    preempt_all = grouped(series, PREEMPT, ()).get(())
     kv_at = {engine: dict(samples) for engine, samples in per_engine(series, KV).items()}
     windows = counter_windows(phases, phase_edges(series))
     rows = block_rows(blocks, reasons, metrics_blocks(run_dir))
     for phase, window in zip(phases, windows):
-        found = (time_rows(window, series) + kv_rows(phase, series, blocks)
-                 + spec_rows(window, series)
-                 + waiting_rows(phase, waiting, waves.get(phase.level)))
+        found = [["all", "window", "interrupted", "1"]] if phase is cut else []
+        found += (time_rows(window, series) + kv_rows(phase, series, blocks)
+                  + spec_rows(window, series)
+                  + waiting_rows(phase, waiting, waves.get(phase.level)))
         for engine, samples in sorted(preempt.items()):
             found += preempt_rows(phase, engine, samples, kv_at.get(engine, {}))
+        if preempt_all:
+            found += preempt_rows(phase, "all", preempt_all, {})
         rows += [[phase.name, phase.level, *row] for row in found]
     for window in level_windows(windows):
         found = time_rows(window, series) + num_preemption_rows(window, series)
@@ -324,7 +357,9 @@ def main() -> None:
                       "counter changes over runfiles.counter_windows (sampler.edge ticks); "
                       "load+idle: from the level's load window start to its idle window end",
                       "kv pages: summed over all KV cache groups, with the engine's own block "
-                      "count from logs/server.log"], FIELDS, rows)
+                      "count from logs/server.log; engine all: over all engines",
+                      "window interrupted: a load phase left open by a stop, from the level's "
+                      "first send to the last metrics.csv sample"], FIELDS, rows)
 
 
 if __name__ == "__main__":

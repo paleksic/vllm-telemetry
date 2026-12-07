@@ -35,7 +35,9 @@ exactly cudaLaunchKernel, not the Ex variants) and kernel_sum_ms (the summed tim
 kernels with the correlation of one of those calls; copies and memsets not counted), empty
 for an unannotated step; and per collective name (AllGatherV, AllGather, ReduceScatter,
 AllReduce, ...) its first start, last end, summed time and count in the step. A kernel's time
-is not pure waiting: start and end show where it sat. No verdict.
+is not pure waiting: start and end show where it sat.
+summary/profiler_pairs.csv (beside it), one row per pair annotated on every rank: pair,
+tokens_max and gpu_dur_ms_max (the largest of its ranks), prefill_ranks. No verdict.
 
 Usage: python3 bench/analyze/profiler_summary.py --run-dir DIR [--out FILE]
 """
@@ -276,22 +278,31 @@ def capture_limit(run_dir: Path) -> int | None:
     return int(found[1]) if found else None
 
 
-def pair_rows(ranks: Sequence[Rank], matched: dict[tuple[int, int], int],
-              limit: int | None) -> list[list[str]]:
-    """Pairs annotated on every rank, grouped by the most tokens on one rank against the
-    capture limit and by the number of ranks with context tokens: n and gpu_dur_ms range."""
+def complete_pairs(ranks: Sequence[Rank], matched: dict[tuple[int, int], int]
+                   ) -> list[tuple[int, int, int, float]]:
+    """Pairs annotated on every rank, by pair: (pair, most tokens on one rank, ranks with
+    context tokens, the largest gpu_dur_ms)."""
     steps: dict[int, dict[int, Step]] = {}
     for (r, i), j in matched.items():
         steps.setdefault(j, {})[r] = ranks[r].steps[i]
-    found: list[tuple[int, int, float]] = []  # most tokens, ranks with prefill, gpu_dur_ms
-    for by_rank in steps.values():
+    found: list[tuple[int, int, int, float]] = []
+    for j, by_rank in sorted(steps.items()):
         counts = [STEP.match(s.name) for s in by_rank.values()]
         known = [c for c in counts if c]
         if len(known) < len(ranks):
             continue
         tokens = max(int(c[2]) + int(c[4]) for c in known)
         prefill = sum(1 for c in known if int(c[2]) > 0)
-        found.append((tokens, prefill, max(s.end - s.start for s in by_rank.values()) / 1000))
+        duration = max(s.end - s.start for s in by_rank.values()) / 1000
+        found.append((j, tokens, prefill, duration))
+    return found
+
+
+def pair_rows(complete: Sequence[tuple[int, int, int, float]],
+              ranks: int, limit: int | None) -> list[list[str]]:
+    """The complete pairs grouped by the most tokens on one rank against the capture limit
+    and by the number of ranks with context tokens: n and gpu_dur_ms range."""
+    found = [(tokens, prefill, duration) for _, tokens, prefill, duration in complete]
     rows = [["all", "pairs_complete", str(len(found))]]
     groups: list[tuple[str, list[float]]] = []
     if limit is None:
@@ -301,7 +312,7 @@ def pair_rows(ranks: Sequence[Rank], matched: dict[tuple[int, int], int],
         groups += [(f"pairs_tokens_le_{limit}", [d for t, _, d in found if t <= limit]),
                    (f"pairs_tokens_gt_{limit}", [d for t, _, d in found if t > limit])]
     groups += [(f"pairs_prefill_ranks_{k}", [d for _, p, d in found if p == k])
-               for k in range(len(ranks) + 1)]
+               for k in range(ranks + 1)]
     for name, durations in groups:
         rows += [["all", f"{name}_n", str(len(durations))],
                  ["all", f"{name}_gpu_dur_ms_min", fmt(min(durations), 3) if durations else ""],
@@ -389,13 +400,20 @@ def main() -> None:
     patterns = "; ".join(f"{c}: {p.pattern}" for c, p in CLASSES)
     source = "source: bench/analyze/profiler_summary.py; profile/traces/*.pt.trace.json.gz"
     matched = pairs(ranks)
+    complete = complete_pairs(ranks, matched)
+    largest = "a pair's tokens and gpu_dur_ms are the largest of its ranks"
     write_table(out, [source + ", config/server_argv.txt",
                       f"classes (first match, else other): {patterns}",
-                      "rank all: pairs annotated on every rank; a pair's tokens and gpu_dur_ms "
-                      "are the largest of its ranks"],
+                      f"rank all: pairs annotated on every rank; {largest}"],
                 ("rank", "stat", "value"),
                 [row for r in ranks for row in summary_rows(r)]
-                + pair_rows(ranks, matched, capture_limit(run_dir)))
+                + pair_rows(complete, len(ranks), capture_limit(run_dir)))
+    write_table(out.with_name("profiler_pairs.csv"),
+                [source, f"one row per pair annotated on every rank; {largest}; tokens = "
+                 "context + generation; prefill_ranks: ranks with context tokens"],
+                ("pair", "tokens_max", "prefill_ranks", "gpu_dur_ms_max"),
+                [[str(j), str(tokens), str(prefill), fmt(duration, 3)]
+                 for j, tokens, prefill, duration in complete])
     fields, rows = step_rows(ranks, matched)
     write_table(out.with_name("profiler_steps.csv"),
                 [source, "pair: the first rank's step matched by nearest start; times in µs "
