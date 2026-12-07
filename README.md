@@ -204,7 +204,8 @@ bench/
     starved_steps.py            engine steps that scheduled few tokens
     gpu_symmetry.py             every GPU's quantities side by side, per phase
     nvlink_bytes_per_token.py   NVLink traffic per processed token
-    server_phases.py            /metrics per phase: request times, KV pages, preemptions
+    server_phases.py            /metrics per phase: request times, KV pages, preemptions;
+                                each level's first wave against the /metrics samples
     client_turnaround.py        a load worker's pause between two requests
     cpu.py                      CPU cores per process and thread
     eplb.py                     EPLB balancedness and rearrangements
@@ -228,7 +229,7 @@ results/<date>-<pod>/
     logs/                program logs and PID files
     summary/             what bench/analyze/ writes: summary.csv, VALIDATION.txt,
                          starved_steps.csv, gpu_symmetry.csv, nvlink_bytes_per_token.csv,
-                         server_phases.csv, client_turnaround.csv, cpu.csv,
+                         server_phases.csv, first_wave.csv, client_turnaround.csv, cpu.csv,
                          server_config.csv, eplb.csv (EPLB runs), routing.csv (routing
                          runs), profiler_summary.csv, profiler_steps.csv,
                          profiler_pairs.csv and profiler_timeline.csv (profiled

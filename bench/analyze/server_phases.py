@@ -38,10 +38,15 @@ runfiles.interrupted_load, from its first send to the last metrics.csv sample, w
                      the sends of the level's first wave, seq < C (C = the level, warmup
                      included, metrics/requests.csv)
   preemptions        per engine, vllm:num_preemptions_total: rising_samples, delta,
-                     first_rise_at_s, delta_third_1..3, delta_d1..delta_d10 (tenths), and
+                     first_rise_at_s, last_rise_at_s (from the phase start),
+                     delta_third_1..3, delta_d1..delta_d10 (tenths), and
                      kv_at_rise_min / median / max: the same engine's kv_cache_usage_perc in
                      the samples where it rose. Engine "all": the counter summed over engines
                      at each sample, without kv_at_rise
+  running            load phases only; per engine and summed over engines ("all") per
+                     sample: peak (the first sample with the most), peak_at_s (from the phase
+                     start), and in that sample waiting_at_peak, preemptions_at_peak (the
+                     counter's change from the phase start) and, per engine, kv_at_peak
   request_num_preemptions  per engine, the finished requests by how often each was preempted,
                      from vllm:request_num_preemptions: requests (change of _count) and
                      requests_with_0..5. vLLM f31448d keeps the buckets 1, 2, 3, 4, 5, 10, 20
@@ -50,20 +55,43 @@ runfiles.interrupted_load, from its first send to the last metrics.csv sample, w
                      - 2 n2 - 3 n3 - 4 n4 - 5 n5 and n0 = le_1 - n1. This holds only when le_5
                      equals _count (no request preempted more than 5 times); otherwise, or
                      without those buckets, one row not_reconstructed says why.
+
+first_wave.csv, beside --out, per load level (the interrupted one included): the first request
+of every worker (warmup included) from metrics/requests.csv against the /metrics samples, all
+times in seconds from the level's first send. Rows with t_s are the samples from the first send
+to the end of the load phase: first_tokens count (first requests with a first token by then,
+engine all), running and waiting value (per engine and summed, all), kv_cache_usage value (per
+engine) and preemptions delta (the counter summed over engines, change from the first send).
+Rows without t_s sum up the level:
+  first_wave         requests, with_first_token, send_span_s (first to last send);
+                     ttft_jump_rank k, ttft_before_jump_s, ttft_after_jump_s: the largest step
+                     between neighbours of the TTFTs sorted, between the k-th and k+1-th;
+                     first_token_before_jump_s, the last first token of those k, and
+                     first_token_after_jump_s, the first of the rest; ttft_max_s;
+                     first_end_s, the first request of the level (any) to end
+  plateau            the longest run of consecutive samples with the same running on every
+                     engine and the same waiting summed: start_s, end_s, samples; running,
+                     waiting_min / max and kv_min / max per engine; running and waiting, all
+requests.csv has a row only for a request that ended. A level with fewer first requests than
+clients (a stopped run) has one first_wave not_computed row instead of the rows that need all of
+them (send span, TTFT, first_tokens), and its times count from the first send in the file.
 The pod ran vLLM f247de72; f31448d is a public commit. No verdict.
 
 Usage: python3 bench/analyze/server_phases.py --run-dir DIR [--out FILE]
 """
 
+import bisect
 import math
 import re
 import statistics
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from runfiles import (EDGE, Phase, Samples, Series, arguments, change, counter_windows, find,
-                      fmt, grouped, inside, interrupted_load, labels, no_data, open_text,
-                      phase_edges, read_long, read_phases, read_rows, write_table)
+                      fmt, grouped, inside, interrupted_load, labels, no_data,
+                      open_text, phase_edges, read_header, read_long, read_phases, read_rows,
+                      write_table)
 
 TIMES = ("queue", "prefill", "decode", "inference")
 SPEC = "vllm:spec_decode_"
@@ -76,6 +104,7 @@ EXTENDED = re.compile(r"^\((Worker\w*) pid=\d+\).*Extended KV cache to (\d+) blo
 DP_RANK = re.compile(r"_DP(\d+)")
 KV_PAGES = "kv_pages_per_running_all_groups"
 FIELDS = ("phase", "level", "engine", "quantity", "stat", "value")
+WAVE_FIELDS = ("level", "t_s", "engine", "quantity", "stat", "value")
 Row = list[str]
 
 
@@ -269,7 +298,8 @@ def preempt_rows(phase: Phase, engine: str, preempt: Samples,
         tenths[part(t, phase, 10)] += d
     kv = [kv_at[t] for t, _ in rises if t in kv_at]
     rows = [["rising_samples", str(len(rises))], ["delta", fmt(sum(d for _, d in rises))],
-            ["first_rise_at_s", fmt(rises[0][0] - phase.start, 3) if rises else ""]]
+            ["first_rise_at_s", fmt(rises[0][0] - phase.start, 3) if rises else ""],
+            ["last_rise_at_s", fmt(rises[-1][0] - phase.start, 3) if rises else ""]]
     rows += [[f"delta_third_{i + 1}", fmt(d)] for i, d in enumerate(thirds)]
     rows += [[f"delta_d{i + 1}", fmt(d)] for i, d in enumerate(tenths)]
     if kv:
@@ -277,6 +307,23 @@ def preempt_rows(phase: Phase, engine: str, preempt: Samples,
                  ["kv_at_rise_median", fmt(statistics.median(kv), 6)],
                  ["kv_at_rise_max", fmt(max(kv), 6)]]
     return [[engine, "preemptions", stat, value] for stat, value in rows]
+
+
+def running_rows(phase: Phase, engine: str, running: Samples, waiting: Samples,
+                 preempt: Samples | None, kv: Mapping[float, float] | None) -> list[Row]:
+    """The first sample of the phase with the most running requests, and the queue, the
+    preemptions since the phase start and the KV usage in that same sample."""
+    points = inside(running, phase.start, phase.end)
+    if not points:
+        return []
+    t, peak = max(points, key=lambda p: p[1])
+    rows = [["peak", fmt(peak)], ["peak_at_s", fmt(t - phase.start, 3)],
+            ["waiting_at_peak", fmt(dict(waiting).get(t))]]
+    if preempt:
+        rows.append(["preemptions_at_peak", fmt(change(preempt, phase.start, t))])
+    if kv is not None:
+        rows.append(["kv_at_peak", fmt(kv.get(t), 6)])
+    return [[engine, "running", stat, value] for stat, value in rows]
 
 
 def preemption_counts(le: dict[float, float], total: float, weighted: float) -> list[Row]:
@@ -316,6 +363,150 @@ def num_preemption_rows(window: Phase, series: Series) -> list[Row]:
     return rows
 
 
+@dataclass
+class Wave:
+    """One level on the wall clock: the send of each worker's first request, (TTFT, first
+    token) of those that got one, and the end of every request of the level that ended."""
+    sends: list[float] = field(default_factory=list[float])
+    firsts: list[tuple[float, float]] = field(default_factory=list[tuple[float, float]])
+    ends: list[float] = field(default_factory=list[float])
+
+
+@dataclass(frozen=True)
+class Gauges:
+    """Per engine, running, waiting and KV usage at each sample; the preemption counter
+    summed over engines."""
+    running: dict[str, dict[float, float]]
+    waiting: dict[str, dict[float, float]]
+    kv: dict[str, dict[float, float]]
+    preempt: Samples
+
+
+def read_waves(run_dir: Path) -> dict[str, Wave]:
+    """Per level, its Wave from metrics/requests.csv; a worker's first request is its first
+    send of the level."""
+    path = find(run_dir, "metrics/requests.csv")
+    if path is None:
+        return {}
+    header = read_header(path)
+    offset = float(header["wall_anchor_unix"]) - float(header["monotonic_anchor"])
+    waves: dict[str, Wave] = {}
+    first: dict[tuple[str, str], dict[str, str]] = {}
+    for r in read_rows(path):
+        if not (r["level"].isdigit() and r["t_send"]):
+            continue
+        wave = waves.setdefault(r["level"], Wave())
+        if r["t_end"]:
+            wave.ends.append(float(r["t_end"]) + offset)
+        key = (r["level"], r["worker"])
+        if key not in first or float(r["t_send"]) < float(first[key]["t_send"]):
+            first[key] = r
+    for (level, _), r in first.items():
+        wave = waves[level]
+        wave.sends.append(float(r["t_send"]) + offset)
+        if r["t_first_content"] and r["ttft_ms"]:
+            wave.firsts.append((float(r["ttft_ms"]) / 1000, float(r["t_first_content"]) + offset))
+    return waves
+
+
+def largest_step(values: Sequence[float]) -> int:
+    """k where values[k] - values[k - 1] is the largest step of the sorted values."""
+    return max(range(1, len(values)), key=lambda k: values[k] - values[k - 1])
+
+
+def wave_rows(level: str, wave: Wave, zero: float) -> list[Row]:
+    """[t_s, engine, quantity, stat, value] summing up the first requests of the level."""
+    rows = [["requests", str(len(wave.sends))], ["with_first_token", str(len(wave.firsts))]]
+    if len(wave.sends) < int(level):
+        rows.append(["not_computed", f"{len(wave.sends)} of {level} first requests in "
+                     "metrics/requests.csv, which has a row only for a request that ended; "
+                     "times count from the first send in the file"])
+    else:
+        rows.append(["send_span_s", fmt(max(wave.sends) - min(wave.sends), 6)])
+        firsts = sorted(wave.firsts)
+        if len(firsts) > 1:
+            k = largest_step([ttft for ttft, _ in firsts])
+            rows += [["ttft_jump_rank", str(k)],
+                     ["ttft_before_jump_s", fmt(firsts[k - 1][0], 6)],
+                     ["ttft_after_jump_s", fmt(firsts[k][0], 6)],
+                     ["first_token_before_jump_s",
+                      fmt(max(t for _, t in firsts[:k]) - zero, 6)],
+                     ["first_token_after_jump_s", fmt(min(t for _, t in firsts[k:]) - zero, 6)]]
+        if firsts:
+            rows.append(["ttft_max_s", fmt(firsts[-1][0], 6)])
+    if wave.ends:
+        rows.append(["first_end_s", fmt(min(wave.ends) - zero, 6)])
+    return [["", "all", "first_wave", stat, value] for stat, value in rows]
+
+
+def plateau_rows(times: Sequence[float], gauges: Gauges, zero: float) -> list[Row]:
+    """The longest run of consecutive samples with the same running on every engine and the
+    same waiting summed over engines (the first of equal runs)."""
+    engines = sorted(gauges.running)
+
+    def state(t: float) -> tuple[tuple[float, ...], float]:
+        return (tuple(gauges.running[e][t] for e in engines),
+                sum(gauges.waiting[e][t] for e in engines))
+
+    best, start = (0, 0), 0
+    for k in range(1, len(times) + 1):
+        if k == len(times) or state(times[k]) != state(times[start]):
+            best = max(best, (k - start, -start))
+            start = k
+    run = times[-best[1]:-best[1] + best[0]]
+    if not run:
+        return []
+    rows = [["all", "start_s", fmt(run[0] - zero, 3)], ["all", "end_s", fmt(run[-1] - zero, 3)],
+            ["all", "samples", str(len(run))]]
+    for e in engines:
+        queue = [gauges.waiting[e][t] for t in run]
+        rows += [[e, "running", fmt(gauges.running[e][run[0]])],
+                 [e, "waiting_min", fmt(min(queue))], [e, "waiting_max", fmt(max(queue))]]
+        kv = [gauges.kv[e][t] for t in run if t in gauges.kv.get(e, {})]
+        if kv:
+            rows += [[e, "kv_min", fmt(min(kv), 6)], [e, "kv_max", fmt(max(kv), 6)]]
+    rows += [["all", "running", fmt(sum(gauges.running[e][run[0]] for e in engines))],
+             ["all", "waiting", fmt(state(run[0])[1])]]
+    return [["", engine, "plateau", stat, value] for engine, stat, value in rows]
+
+
+def sample_rows(wave: Wave, complete: bool, times: Sequence[float], gauges: Gauges,
+                zero: float) -> list[Row]:
+    """Per sample: first requests with a first token by then, running, waiting, KV usage and
+    preemptions since the first send."""
+    engines = sorted(gauges.running)
+    tokens = sorted(t for _, t in wave.firsts)
+    rows: list[Row] = []
+    for t in times:
+        at = fmt(t - zero, 3)
+        if complete:
+            rows.append([at, "all", "first_tokens", "count",
+                         str(bisect.bisect_right(tokens, t))])
+        for name, values in (("running", gauges.running), ("waiting", gauges.waiting)):
+            rows += [[at, e, name, "value", fmt(values[e][t])] for e in engines]
+            rows.append([at, "all", name, "value", fmt(sum(values[e][t] for e in engines))])
+        rows += [[at, e, "kv_cache_usage", "value", fmt(gauges.kv[e][t], 6)]
+                 for e in engines if t in gauges.kv.get(e, {})]
+        if gauges.preempt:
+            rows.append([at, "all", "preemptions", "delta",
+                         fmt(change(gauges.preempt, zero, t))])
+    return rows
+
+
+def first_wave_rows(phase: Phase, wave: Wave, gauges: Gauges) -> list[Row]:
+    """The rows of one load level for first_wave.csv: its sum-up, then its samples from the
+    first send to the end of the phase (those where every engine has running and waiting)."""
+    zero = min(wave.sends)
+    engines = sorted(gauges.running)
+    times = sorted(t for t in gauges.running[engines[0]] if zero <= t <= phase.end
+                   and all(t in gauges.running[e] and t in gauges.waiting.get(e, {})
+                           for e in engines)) if engines else []
+    complete = len(wave.sends) >= int(phase.level)
+    rows = (wave_rows(phase.level, wave, zero) + plateau_rows(times, gauges, zero)
+            + sample_rows(wave, complete, times, gauges, zero))
+    return [[phase.level, *row] for row in rows]
+
+
 def level_windows(phases: Sequence[Phase]) -> list[Phase]:
     """Per level, from the start of its load phase to the end of its idle phase."""
     idle = {p.level: p for p in phases if p.name == "idle" and p.level}
@@ -334,6 +525,9 @@ def main() -> None:
     phases += [cut] if cut else []
     (blocks, reasons), waves = local_blocks(run_dir), first_waves(run_dir)
     waiting = grouped(series, WAITING, ()).get((), [])
+    running = per_engine(series, RUNNING)
+    running_all = grouped(series, RUNNING, ()).get((), [])
+    waiting_at = per_engine(series, WAITING)
     preempt = per_engine(series, PREEMPT)
     preempt_all = grouped(series, PREEMPT, ()).get(())
     kv_at = {engine: dict(samples) for engine, samples in per_engine(series, KV).items()}
@@ -348,10 +542,24 @@ def main() -> None:
             found += preempt_rows(phase, engine, samples, kv_at.get(engine, {}))
         if preempt_all:
             found += preempt_rows(phase, "all", preempt_all, {})
+        if phase.name == "load":
+            for engine, samples in sorted(running.items()):
+                found += running_rows(phase, engine, samples, waiting_at.get(engine, []),
+                                      preempt.get(engine), kv_at.get(engine, {}))
+            found += running_rows(phase, "all", running_all, waiting, preempt_all, None)
         rows += [[phase.name, phase.level, *row] for row in found]
     for window in level_windows(windows):
         found = time_rows(window, series) + num_preemption_rows(window, series)
         rows += [[window.name, window.level, *row] for row in found]
+    gauges = Gauges({e: dict(s) for e, s in running.items()},
+                    {e: dict(s) for e, s in waiting_at.items()}, kv_at, preempt_all or [])
+    first = read_waves(run_dir)
+    wave_out = out.with_name("first_wave.csv")
+    wave = [row for phase in phases if phase.name == "load" and phase.level in first
+            for row in first_wave_rows(phase, first[phase.level], gauges)]
+    for target in (out, wave_out) if wave else (out,):
+        if target.exists():
+            raise SystemExit(f"{target} exists; not overwritten")
     write_table(out, [f"source: bench/analyze/server_phases.py; {path.name}, "
                       "metrics/phases.csv, metrics/metrics_at_start.txt, metrics/requests.csv",
                       "counter changes over runfiles.counter_windows (sampler.edge ticks); "
@@ -360,6 +568,17 @@ def main() -> None:
                       "count from logs/server.log; engine all: over all engines",
                       "window interrupted: a load phase left open by a stop, from the level's "
                       "first send to the last metrics.csv sample"], FIELDS, rows)
+    if not wave:
+        no_data("first_wave.csv needs a load level's requests in metrics/requests.csv")
+        return
+    write_table(wave_out, ["source: bench/analyze/server_phases.py; metrics/requests.csv, "
+                           f"{path.name}, metrics/phases.csv",
+                           "first request: each worker's first send of the level, warmup "
+                           "included; t_s and every _s value: seconds from the level's first "
+                           "send",
+                           "rows with t_s: /metrics samples from the first send to the end of "
+                           "the load phase; rows without: the level summed up"],
+                WAVE_FIELDS, wave)
 
 
 if __name__ == "__main__":

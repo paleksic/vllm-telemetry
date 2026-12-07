@@ -40,7 +40,7 @@ Any CSV of a run may be gzip-compressed as `<name>.csv.gz`; the analyses read bo
 | `starved_steps.py` | `metrics/metrics.csv`, `requests.csv`, `config/server_argv.txt` | `summary/starved_steps.csv` |
 | `gpu_symmetry.py` | `system/dcgm.csv`, `system/nvsmi.csv`, `metrics/phases.csv` | `summary/gpu_symmetry.csv` |
 | `nvlink_bytes_per_token.py` | `system/nvlink.csv`, `metrics/metrics.csv`, `phases.csv` | `summary/nvlink_bytes_per_token.csv` |
-| `server_phases.py` | `metrics/metrics.csv`, `metrics_at_start.txt`, `phases.csv`, `requests.csv` | `summary/server_phases.csv` |
+| `server_phases.py` | `metrics/metrics.csv`, `metrics_at_start.txt`, `phases.csv`, `requests.csv` | `summary/server_phases.csv`, `summary/first_wave.csv` |
 | `client_turnaround.py` | `metrics/requests.csv` | `summary/client_turnaround.csv` |
 | `cpu.py` | `system/host.csv`, `metrics/phases.csv`, `logs/server.log` | `summary/cpu.csv` |
 | `eplb.py` | `logs/server.log`, `metrics/phases.csv` | `summary/eplb.csv` (EPLB runs) |
@@ -130,6 +130,11 @@ Which question each script answers, and where to read the answer.
 | When did preemptions happen, and how full was the KV cache then? | `preemptions` per engine and summed over engines (`all`): first rise, delta per third and per tenth of the phase (`delta_d1` to `delta_d10`), `kv_at_rise_*` of the same engine. |
 | What happened in a load phase a stopped run left open? | The phase from the level's first send to the last `metrics.csv` sample, marked `window`, `interrupted`, `1`; it has no idle phase and no `load+idle`. |
 | How many requests were preempted 0, 1, … 5 times? | `request_num_preemptions` per level (`load+idle`), or `not_reconstructed` with the reason. |
+| When did the preemption counter last rise? | `preemptions` `last_rise_at_s`, from the phase start, as `first_rise_at_s`. |
+| When did the most requests run, and what was the queue, KV usage and preemption count then? | `running` per engine and `all` (load phases): `peak`, `peak_at_s` from the phase start, `waiting_at_peak`, `preemptions_at_peak` (since the phase start), `kv_at_peak` (per engine). |
+| How did each worker's first request of a level fare, sample by sample? | `first_wave.csv`, rows with `t_s` (seconds from the level's first send, to the end of the load phase): `first_tokens` (first requests with a first token by then), `running` and `waiting` per engine and `all`, `kv_cache_usage` per engine, `preemptions` since the first send. |
+| How fast was the first wave sent, where did its TTFTs split, and when did the first request end? | `first_wave.csv`, `first_wave`: `send_span_s`, the largest step of the sorted TTFTs (`ttft_jump_rank`, `ttft_before_jump_s`, `ttft_after_jump_s`), the last first token before it and the first after it (`first_token_before_jump_s`, `first_token_after_jump_s`, from the first send), `ttft_max_s`, `first_end_s`. A stopped run whose `requests.csv` lacks some first requests has `not_computed` with the reason instead. |
+| How long did the server stay in one state? | `first_wave.csv`, `plateau`: the longest run of samples with the same running on every engine and the same waiting summed; its start, end, samples, running, waiting and KV usage. |
 
 ### client_turnaround.py
 
