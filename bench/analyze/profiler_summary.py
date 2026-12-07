@@ -40,6 +40,7 @@ summary/profiler_steps.csv (beside it), one row per step and rank:
                   same kind (annotated or not) before the other, then the closest first;
                   empty when none is left (a rank's steps while the others ran one long
                   unannotated stretch)
+  device          the CUDA device of the rank's kernels, as the trace gives it
   annotated, the request and token counts of the annotation
   gpu_start_us, gpu_end_us, gpu_dur_ms
   busy_ms, idle_ms               union of the step's kernel intervals; gpu_dur_ms - busy_ms
@@ -47,6 +48,17 @@ summary/profiler_steps.csv (beside it), one row per step and rank:
                                  kernel's end (the time after the last kernel is in idle_ms)
   gaps_launched_late, gaps_launched_late_ms   the holes where the next kernel's launch call
                                  began after the hole did (the GPU had nothing queued)
+  call_to_kernel_median_us       over the step's kernels with a launch call found, the
+                                 median time from the call's start to the kernel's start
+  late_gap_median_us, late_call_to_kernel_median_us   over the late holes, the median length
+                                 and the median time from the launch call's start to the
+                                 next kernel's start
+  typical_gap_*                  the late hole whose length is closest to that median (the
+                                 first of equals): before_start_us and before_kind of the
+                                 kernel whose end began it (kind: a collective's name or
+                                 compute), start_us, call_start_us, call_end_us and call (name)
+                                 of the next kernel's launch, end_us (the next kernel's start),
+                                 after_end_us and after_kind of the next kernel
   graph_kernels                  the step's kernels launched by a cudaGraphLaunch
 and from the CPU annotation of the step (the user_annotation with the same External id;
 empty for an unannotated step): cpu_start_rel_ms and cpu_end_rel_ms (its start and end less
@@ -59,7 +71,8 @@ many of its kernels on each: lead_ms, summed over its kernels in order, how much
 this rank's kernel started than the last rank's, and last_n, how often it started last. A
 kernel's time is not pure waiting: start and end show where it sat.
 summary/profiler_pairs.csv (beside it), one row per pair annotated on every rank: pair,
-tokens_max and gpu_dur_ms_max (the largest of its ranks), prefill_ranks. No verdict.
+tokens_max and gpu_dur_ms_max (the largest of its ranks), prefill_ranks, graph_ranks (ranks
+whose CPU annotation has a cudaGraphLaunch). No verdict.
 summary/profiler_timeline.csv (beside it), the pairs annotated on every rank with more
 tokens than S and the pair annotated on every rank just before each, per rank as intervals
 (pair, rank, row, kind, start_us, end_us). Row gpu, kinds: a collective's name (as in
@@ -108,6 +121,9 @@ KERNEL_LAUNCHES = ("cudaLaunchKernel", "cudaLaunchKernelExC", "cuLaunchKernelEx"
                    "cuLaunchKernel")
 GRAPH_LAUNCH = "cudaGraphLaunch"
 LAUNCHES = (*KERNEL_LAUNCHES, GRAPH_LAUNCH)
+TYPICAL = tuple(f"typical_gap_{name}" for name in (
+    "before_start_us", "before_kind", "start_us", "call_start_us", "call_end_us", "call",
+    "end_us", "after_end_us", "after_kind"))
 Kernel = tuple[float, float, str, int]  # start µs, duration µs, name, correlation (-1: none)
 Piece = tuple[float, float, str, int]  # start µs, duration µs, annotation, External id
 Annotation = tuple[float, float, str, int]  # start µs, duration µs, thread, External id
@@ -140,7 +156,14 @@ class Hole:
     """A stretch of a step with no kernel running, up to the next kernel's start."""
     start: float
     end: float
-    late: bool | None  # the next kernel's launch began after `start`; None: no call found
+    before: Kernel | None  # the kernel whose end began the hole; None: the step's start did
+    after: Kernel  # the next kernel
+    call: Call | None  # the next kernel's launch call; None: not found
+
+    @property
+    def late(self) -> bool | None:
+        """Whether the next kernel's launch began after the hole did; None: no call found."""
+        return None if self.call is None else self.call[0] > self.start
 
 
 @dataclass
@@ -150,7 +173,8 @@ class Rank:
     steps: list[Step]
     kernels: list[Kernel]
     launches: dict[int, Launches]  # by External id
-    launched: dict[int, tuple[float, str]]  # correlation -> its launch call's start and name
+    launched: dict[int, Call]  # correlation -> its launch call
+    device: str  # the CUDA device of its kernels, as the trace gives it
 
 
 def events(path: Path) -> Iterator[dict[str, Any]]:
@@ -190,6 +214,7 @@ def read_rank(path: Path) -> Rank:
     annotations: list[Annotation] = []
     calls: dict[str, list[Call]] = {}
     kernel_us: dict[int, float] = {}
+    devices: dict[str, int] = {}
     for event in events(path):
         kind, name = event.get("cat"), str(event.get("name", ""))
         args: dict[str, Any] = event.get("args", {})
@@ -198,6 +223,8 @@ def read_rank(path: Path) -> Rank:
             correlation = int(args.get("correlation", -1))
             kernels.append((start, duration, name, correlation))
             kernel_us[correlation] = kernel_us.get(correlation, 0.0) + duration
+            device = str(args.get("device", ""))
+            devices[device] = devices.get(device, 0) + 1
         elif kind in CALLS:
             calls.setdefault(str(event.get("tid")), []).append(
                 (start, duration, name, int(args.get("correlation", -1))))
@@ -210,12 +237,13 @@ def read_rank(path: Path) -> Rank:
     kernel_us.pop(-1, None)
     for ordered in calls.values():
         ordered.sort()
-    launched: dict[int, tuple[float, str]] = {}
-    for start, _, name, correlation in sorted(c for cs in calls.values() for c in cs):
-        if name in LAUNCHES:
-            launched.setdefault(correlation, (start, name))
+    launched: dict[int, Call] = {}
+    for call in sorted(c for cs in calls.values() for c in cs):
+        if call[2] in LAUNCHES:
+            launched.setdefault(call[3], call)
     return Rank(path.name.split(".")[0], len(annotations), gpu_steps(sorted(pieces), kernels),
-                kernels, launches(annotations, calls, kernel_us), launched)
+                kernels, launches(annotations, calls, kernel_us), launched,
+                max(devices, key=lambda d: devices[d], default=""))
 
 
 def launches(annotations: Sequence[Annotation], calls: dict[str, list[Call]],
@@ -298,17 +326,25 @@ def busy_us(kernels: Sequence[Kernel], start: float, end: float) -> float:
     return total
 
 
-def holes(step: Step, launched: dict[int, tuple[float, str]]) -> list[Hole]:
+def holes(step: Step, launched: dict[int, Call]) -> list[Hole]:
     """The holes in the union of the step's kernels, from its start to its last kernel's end,
-    each with whether the kernel after it was launched after it began."""
+    each with the kernels around it and the next kernel's launch call."""
     found: list[Hole] = []
-    reach = step.start
-    for k_start, duration, _, correlation in step.kernels:
-        if k_start > reach:
-            call = launched.get(correlation)
-            found.append(Hole(reach, k_start, None if call is None else call[0] > reach))
-        reach = max(reach, k_start + duration)
+    reach, last = step.start, None
+    for kernel in step.kernels:
+        if kernel[0] > reach:
+            found.append(Hole(reach, kernel[0], last, kernel, launched.get(kernel[3])))
+        if kernel[0] + kernel[1] > reach:
+            reach, last = kernel[0] + kernel[1], kernel
     return found
+
+
+def typical(late: Sequence[Hole]) -> Hole | None:
+    """The late hole whose length is closest to the median length, the first of equals."""
+    if not late:
+        return None
+    middle = statistics.median(h.end - h.start for h in late)
+    return min(late, key=lambda h: abs(h.end - h.start - middle))
 
 
 def summary_rows(rank: Rank) -> list[list[str]]:
@@ -353,13 +389,13 @@ def capture_limit(run_dir: Path) -> int | None:
 
 
 def complete_pairs(ranks: Sequence[Rank], matched: dict[tuple[int, int], int]
-                   ) -> list[tuple[int, int, int, float]]:
+                   ) -> list[tuple[int, int, int, float, int]]:
     """Pairs annotated on every rank, by pair: (pair, most tokens on one rank, ranks with
-    context tokens, the largest gpu_dur_ms)."""
+    context tokens, the largest gpu_dur_ms, ranks whose CPU annotation launched a graph)."""
     steps: dict[int, dict[int, Step]] = {}
     for (r, i), j in matched.items():
         steps.setdefault(j, {})[r] = ranks[r].steps[i]
-    found: list[tuple[int, int, int, float]] = []
+    found: list[tuple[int, int, int, float, int]] = []
     for j, by_rank in sorted(steps.items()):
         counts = [STEP.match(s.name) for s in by_rank.values()]
         known = [c for c in counts if c]
@@ -368,15 +404,21 @@ def complete_pairs(ranks: Sequence[Rank], matched: dict[tuple[int, int], int]
         tokens = max(int(c[2]) + int(c[4]) for c in known)
         prefill = sum(1 for c in known if int(c[2]) > 0)
         duration = max(s.end - s.start for s in by_rank.values()) / 1000
-        found.append((j, tokens, prefill, duration))
+        graphs = sum(1 for r, s in by_rank.items() if graph_launches(ranks[r], s) > 0)
+        found.append((j, tokens, prefill, duration, graphs))
     return found
 
 
-def pair_rows(complete: Sequence[tuple[int, int, int, float]],
+def graph_launches(rank: Rank, step: Step) -> int:
+    found = None if step.external_id is None else rank.launches.get(step.external_id)
+    return 0 if found is None else found.graph
+
+
+def pair_rows(complete: Sequence[tuple[int, int, int, float, int]],
               ranks: int, limit: int | None) -> list[list[str]]:
     """The complete pairs grouped by the most tokens on one rank against the capture limit
     and by the number of ranks with context tokens: n and gpu_dur_ms range."""
-    found = [(tokens, prefill, duration) for _, tokens, prefill, duration in complete]
+    found = [(tokens, prefill, duration) for _, tokens, prefill, duration, _ in complete]
     rows = [["all", "pairs_complete", str(len(found))]]
     groups: list[tuple[str, list[float]]] = []
     if limit is None:
@@ -491,11 +533,13 @@ def step_rows(ranks: Sequence[Rank], matched: dict[tuple[int, int], int]
     names = sorted({c for r in ranks for s in r.steps for _, _, n, _ in s.kernels
                     if (c := collective(n))})
     waits = collective_waits(ranks, matched)
-    fields = ["pair", "rank", "annotated", "context_reqs", "context_tokens", "generation_reqs",
-              "generation_tokens", "gpu_start_us", "gpu_end_us", "gpu_dur_ms", "busy_ms",
-              "idle_ms", "gaps", "longest_gap_us", "gaps_launched_late",
-              "gaps_launched_late_ms", "graph_kernels", "cpu_start_rel_ms", "cpu_end_rel_ms",
-              "cpu_dur_ms", "graph_launches", "kernel_launches", "kernel_sum_ms"]
+    fields = ["pair", "rank", "device", "annotated", "context_reqs", "context_tokens",
+              "generation_reqs", "generation_tokens", "gpu_start_us", "gpu_end_us",
+              "gpu_dur_ms", "busy_ms", "idle_ms", "gaps", "longest_gap_us",
+              "gaps_launched_late", "gaps_launched_late_ms", "call_to_kernel_median_us",
+              "late_gap_median_us", "late_call_to_kernel_median_us", *TYPICAL,
+              "graph_kernels", "cpu_start_rel_ms", "cpu_end_rel_ms", "cpu_dur_ms",
+              "graph_launches", "kernel_launches", "kernel_sum_ms"]
     fields += [f"{n}_{stat}" for n in names
                for stat in ("first_start_us", "last_end_us", "sum_ms", "n", "lead_ms",
                             "last_n")]
@@ -504,7 +548,8 @@ def step_rows(ranks: Sequence[Rank], matched: dict[tuple[int, int], int]
         for i, step in enumerate(rank.steps):
             counts = STEP.match(step.name)
             pair = matched.get((r, i))
-            row = ["" if pair is None else str(pair), rank.name, "1" if counts else "0",
+            row = ["" if pair is None else str(pair), rank.name, rank.device,
+                   "1" if counts else "0",
                    *(counts.groups() if counts else ("", "", "", "")),
                    fmt(step.start, 3), fmt(step.end, 3), fmt((step.end - step.start) / 1000, 3),
                    *gpu_fields(rank, step), *launch_fields(rank, step)]
@@ -525,11 +570,28 @@ def gpu_fields(rank: Rank, step: Step) -> list[str]:
     busy = busy_us(step.kernels, step.start, step.end)
     found = holes(step, rank.launched)
     late = [h for h in found if h.late]
+    lags = [h.end - h.call[0] for h in late if h.call is not None]
+    every = [k[0] - rank.launched[k[3]][0] for k in step.kernels if k[3] in rank.launched]
     in_graphs = sum(1 for k in step.kernels
-                    if rank.launched.get(k[3], (0.0, ""))[1] == GRAPH_LAUNCH)
+                    if k[3] in rank.launched and rank.launched[k[3]][2] == GRAPH_LAUNCH)
     return [fmt(busy / 1000, 3), fmt((step.end - step.start - busy) / 1000, 3), str(len(found)),
             fmt(max((h.end - h.start for h in found), default=0.0), 3), str(len(late)),
-            fmt(sum(h.end - h.start for h in late) / 1000, 3), str(in_graphs)]
+            fmt(sum(h.end - h.start for h in late) / 1000, 3),
+            fmt(statistics.median(every), 3) if every else "",
+            fmt(statistics.median(h.end - h.start for h in late), 3) if late else "",
+            fmt(statistics.median(lags), 3) if lags else "", *typical_fields(typical(late)),
+            str(in_graphs)]
+
+
+def typical_fields(hole: Hole | None) -> list[str]:
+    """The columns TYPICAL for a step's typical late hole; empty without one."""
+    if hole is None or hole.call is None:
+        return [""] * len(TYPICAL)
+    before = hole.before
+    return ["" if before is None else fmt(before[0], 3),
+            "" if before is None else gpu_kind(before[2]), fmt(hole.start, 3),
+            fmt(hole.call[0], 3), fmt(hole.call[0] + hole.call[1], 3), hole.call[2],
+            fmt(hole.end, 3), fmt(hole.after[0] + hole.after[1], 3), gpu_kind(hole.after[2])]
 
 
 def launch_fields(rank: Rank, step: Step) -> list[str]:
@@ -571,7 +633,7 @@ def joined(segments: Sequence[Segment]) -> list[Segment]:
     return found
 
 
-def gpu_segments(step: Step, launched: dict[int, tuple[float, str]]) -> list[Segment]:
+def gpu_segments(step: Step, launched: dict[int, Call]) -> list[Segment]:
     """The step on the GPU as kinds over time (see the docstring: row gpu)."""
     kinds = [gpu_kind(k[2]) for k in step.kernels]
     order = [*sorted(set(kinds) - {"compute"}), "compute"]
@@ -611,11 +673,11 @@ def cpu_segments(launches: Launches) -> list[Segment]:
 
 
 def timeline_rows(ranks: Sequence[Rank], matched: dict[tuple[int, int], int],
-                  complete: Sequence[tuple[int, int, int, float]], limit: int
+                  complete: Sequence[tuple[int, int, int, float, int]], limit: int
                   ) -> list[list[str]]:
     """The pairs over the limit and the complete pair just before each, as intervals."""
     chosen: set[int] = set()
-    for n, (j, tokens, _, _) in enumerate(complete):
+    for n, (j, tokens, *_) in enumerate(complete):
         if tokens > limit:
             chosen.add(j)
             if n:
@@ -663,16 +725,21 @@ def main() -> None:
                 + pair_rows(complete, len(ranks), limit) + request_rows(run_dir))
     write_table(out.with_name("profiler_pairs.csv"),
                 [source, f"one row per pair annotated on every rank; {largest}; tokens = "
-                 "context + generation; prefill_ranks: ranks with context tokens"],
-                ("pair", "tokens_max", "prefill_ranks", "gpu_dur_ms_max"),
-                [[str(j), str(tokens), str(prefill), fmt(duration, 3)]
-                 for j, tokens, prefill, duration in complete])
+                 "context + generation; prefill_ranks: ranks with context tokens; "
+                 "graph_ranks: ranks whose CPU annotation has a cudaGraphLaunch"],
+                ("pair", "tokens_max", "prefill_ranks", "gpu_dur_ms_max", "graph_ranks"),
+                [[str(j), str(tokens), str(prefill), fmt(duration, 3), str(graphs)]
+                 for j, tokens, prefill, duration, graphs in complete])
     fields, rows = step_rows(ranks, matched)
     write_table(out.with_name("profiler_steps.csv"),
                 [source, "pair: the first rank's step matched by start, the same kind (annotated "
                  "or not) first, then the closest; times in µs on the pod's clock",
                  "gaps: holes in the union of the step's kernels up to the last one; launched "
                  "late: the next kernel's launch call began after the hole did",
+                 "call_to_kernel_median_us (every kernel), late_call_to_kernel_median_us "
+                 "(late holes): from the launch call's start to the kernel's start; "
+                 "typical_gap_*: the late hole closest to the median length, "
+                 "the first of equals",
                  "cpu_start_rel_ms ... kernel_sum_ms: the step's CPU annotation, joined by "
                  "External id; kernel_launches: cudaLaunchKernel, cudaLaunchKernelExC, "
                  "cuLaunchKernelEx, cuLaunchKernel; kernel_sum_ms by correlation, kernels only",
