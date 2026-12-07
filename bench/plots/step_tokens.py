@@ -2,7 +2,8 @@
 
 A point per pair of profiler_pairs.csv (a step matched on every rank): x tokens_max, log scale,
 y gpu_dur_ms_max; a series per run, no lines. A dashed line marks max_cudagraph_capture_size of
-server_config.csv. The companion CSV rows hold the values as the analysis wrote them.
+server_config.csv, labelled as a configured value: the run's server flags set it in
+--compilation-config. The companion CSV rows hold the values as the analysis wrote them.
 """
 
 from collections.abc import Mapping
@@ -27,7 +28,7 @@ def chart(runs: Mapping[str, Rows], colours: Mapping[str, int], limits: Mapping[
     ticks = [1.0]
     while ticks[-1] < most:
         ticks.append(ticks[-1] * 4)
-    refs = [(float(limit), f"CUDA graphs captured up to {limit} tokens")
+    refs = [(float(limit), f"CUDA graphs up to {limit} tokens, as configured")
             for limit in sorted({int(v) for v in limits.values() if v.isdigit()})]
     return style.LineChart(
         title="Step time on the GPUs against the most tokens on one rank",
@@ -36,4 +37,7 @@ def chart(runs: Mapping[str, Rows], colours: Mapping[str, int], limits: Mapping[
         note="", x_label="most tokens on one rank, log scale", y_label="step on the GPUs, ms",
         series=series, x_ticks=ticks, connect=False, x_refs=refs,
         method=("One profiled window per run.",
-                "Tokens are prompt and generated tokens.")), csv_rows
+                "Tokens are prompt and generated tokens.",
+                "The dashed line is max_cudagraph_capture_size, a configured value: set in "
+                "--compilation-config of config/server_argv.txt and read back from the engine "
+                "log into server_config.csv.")), csv_rows

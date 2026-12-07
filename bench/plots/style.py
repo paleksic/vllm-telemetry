@@ -1,7 +1,8 @@
 """Draw a chart in the blog's look as an SVG; every matplotlib call of bench/plots.
 
-Four forms: lines (LineChart), line panels one under the other (StackedChart), horizontal bars
-in groups (BarChart) and panels of coloured cells (CellChart); draw() takes any of them.
+Five forms: lines (LineChart), line panels one under the other (StackedChart), horizontal bars
+in groups (BarChart), panels of coloured cells (CellChart) and bands over time
+(TimelineChart); draw() takes any of them.
 
 The look is that of the published beyondthegpu figures (post4/nvlink-per-token.svg): 711 px
 wide, one axes covering the figure in px from the top left (72 dpi, 1 pt = 1 px), a title of
@@ -56,6 +57,7 @@ DASHES = (6, 4)  # px on, px off
 PANEL_H = 150  # one panel of a StackedChart
 BAR_H, BAR_GAP, VALUE_W = 12, 3, 72  # a bar, the space under it, room for its value
 CELL_H, CELL_GAP, SCALE_W = 7, 24, 300  # a cell row, the space between panels, the scale bar
+BAND_H, BAND_STEP = 22, 0.5  # a TimelineChart band; px its kinds' heights are rounded to
 KINDS = {"title": (18, 600, STRONG), "base": (15, "normal", TEXT), "small": (14, "normal", MUTED)}
 CHAR_W = {"title": 18 * 0.55, "small": 14 * 0.55, "base": 8.0}  # px per character, estimated
 LINE_GAP = 6  # px between a line and the words beside it
@@ -188,7 +190,26 @@ class CellChart:
     method: Sequence[str] = ()
 
 
-Chart = LineChart | StackedChart | BarChart | CellChart
+@dataclass(frozen=True)
+class TimelineChart:
+    """Bands on one time axis, in ms from 0 to end: per row its label, written above it, and
+    its intervals (index into kinds, start ms, end ms), which must not overlap. Each pixel
+    column of a band is split bottom up among the kinds, in the order of kinds, by the share
+    of the column's time each takes; time without an interval stays empty. kinds are the
+    legend's (name, colour); one that fills no pixel is left out of it. A row whose index is
+    in spaced has more room above it."""
+    title: str
+    subtitle: str
+    note: str
+    x_label: str
+    kinds: Sequence[tuple[str, Colour]]
+    rows: Sequence[tuple[str, Sequence[tuple[int, float, float]]]]
+    end: float
+    spaced: Sequence[int] = ()
+    method: Sequence[str] = ()
+
+
+Chart = LineChart | StackedChart | BarChart | CellChart | TimelineChart
 
 
 class Canvas:
@@ -303,6 +324,8 @@ def draw(chart: Chart, out: Path) -> str:
             draw_bars(chart, out)
         case CellChart():
             draw_cells(chart, out)
+        case TimelineChart():
+            draw_timeline(chart, out)
     return ""
 
 
@@ -410,6 +433,63 @@ def draw_cells(chart: CellChart, out: Path) -> None:
         canvas.text(LEFT + (value - low) / ((high - low) or 1) * SCALE_W, y + 36,
                     f"{value:.3g}", "small", "middle")
     finish(canvas, chart.note, y + 42, out)
+
+
+def draw_timeline(chart: TimelineChart, out: Path) -> None:
+    """Title, subtitle, legend (the kinds that fill some pixel), each row's label and band,
+    the time axis under them, its label and the note."""
+    canvas = Canvas()
+    scale = PLOT_W / chart.end  # px per ms
+    bands = [column_heights(intervals, scale, len(chart.kinds)) for _, intervals in chart.rows]
+    drawn = {k for heights in bands for column in heights for k, h in enumerate(column) if h}
+    y = heading(canvas, chart.title, chart.subtitle)
+    y = legend(canvas, y + 28, [(name, colour, "swatch")
+                                for k, (name, colour) in enumerate(chart.kinds) if k in drawn])
+    first = y + 12
+    for r, ((label, _), heights) in enumerate(zip(chart.rows, bands)):
+        y += (36 if r in chart.spaced else 24)
+        canvas.text(LEFT, y, label, "small")
+        y += 7
+        band(canvas, heights, y, [colour for _, colour in chart.kinds])
+        y += BAND_H
+    for k, value in enumerate(v for v in nice_ticks(chart.end, 6) if v <= chart.end):
+        x = LEFT + value * scale
+        canvas.line([x, x], [first, y + 5], AXIS if k == 0 else GRID)
+        canvas.text(x, y + 22, number_text(value), "small", "middle")
+    canvas.text(WIDTH - RIGHT, y + 42, chart.x_label, "small", "end")
+    finish(canvas, chart.note, y + 48, out)
+
+
+def column_heights(intervals: Sequence[tuple[int, float, float]], scale: float, kinds: int
+                   ) -> list[tuple[float, ...]]:
+    """Per pixel column of a band, each kind's height: its share of the column's time,
+    rounded to BAND_STEP px."""
+    columns = math.ceil(PLOT_W)
+    shares = [[0.0] * kinds for _ in range(columns)]
+    for kind, a, b in intervals:
+        first, last = max(0, int(a * scale)), min(columns - 1, int(b * scale))
+        for c in range(first, last + 1):
+            covered = min(b * scale, c + 1) - max(a * scale, c)
+            if covered > 0:
+                shares[c][kind] += covered
+    return [tuple(round(min(1.0, v) * BAND_H / BAND_STEP) * BAND_STEP for v in column)
+            for column in shares]
+
+
+def band(canvas: Canvas, heights: Sequence[tuple[float, ...]], top: float,
+         colours: Sequence[Colour]) -> None:
+    """One band, its kinds stacked bottom up per column; neighbouring columns with the same
+    heights are drawn as one."""
+    start = 0
+    for c in range(1, len(heights) + 1):
+        if c < len(heights) and heights[c] == heights[start]:
+            continue
+        bottom = top + BAND_H
+        for kind, height in enumerate(heights[start]):
+            if height > 0:
+                bottom -= height
+                canvas.rect(LEFT + start, bottom, c - start, height, colours[kind])
+        start = c
 
 
 def cell(canvas: Canvas, box: tuple[float, float, float, float], value: float, centre: float,
