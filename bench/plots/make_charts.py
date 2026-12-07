@@ -8,9 +8,10 @@ Kinds, each from one CSV of the runs' summary/:
   step-tokens  each profiled step's time against the most tokens on one rank,
                profiler_pairs.csv, with max_cudagraph_capture_size of server_config.csv
   step-ranks   one profiled step on every rank, profiler_steps.csv (--pair; one run)
-  step-timeline  one profiled step over time on every rank, or with --zoom one stretch of it
-               on two ranks with their CPU rows, profiler_timeline.csv and the ranks' tokens
-               from profiler_steps.csv (--pair; one run)
+  step-timeline  one profiled step over time on every GPU, profiler_timeline.csv and the
+               GPUs' tokens and time with no kernel from profiler_steps.csv (--pair; one run)
+  step-gap     the typical late gap of one profiled step on the GPU with the most,
+               profiler_steps.csv (--pair; one run)
   kv-phase     KV pages per running request and preemptions per tenth of one load phase,
                server_phases.csv (--level)
   ep-share     share of expert choices per expert-parallel rank and layer, routing.csv
@@ -30,13 +31,14 @@ included, is a column. Neither file is ever overwritten. A line chart that keeps
 says why.
 
 Usage: python3 bench/plots/make_charts.py --kind KIND --runs DIR[=LABEL] ... --out FILE.svg
-       [--column NAME | --gpu GPU [--direction tx|rx|both] | --pair N [--zoom] | --level C |
+       [--column NAME | --gpu GPU [--direction tx|rx|both] | --pair N | --level C |
         --part PART]
 """
 
 import argparse
 import csv
 import json
+import math
 import sys
 import tomllib
 from collections.abc import Mapping, Sequence
@@ -56,10 +58,12 @@ import tradeoff
 FILES = {"by-level": "summary.csv", "tradeoff": "summary.csv",
          "nvlink": "nvlink_bytes_per_token.csv", "step-tokens": "profiler_pairs.csv",
          "step-ranks": "profiler_steps.csv", "step-timeline": "profiler_timeline.csv",
+         "step-gap": "profiler_steps.csv",
          "kv-phase": "server_phases.csv", "ep-share": "routing.csv"}
 OPTIONS = {"by-level": "column", "nvlink": "gpu", "step-ranks": "pair", "step-timeline": "pair",
-           "kv-phase": "level", "ep-share": "part"}  # the option each kind needs; no other
-STEPS = "summary/profiler_steps.csv"  # step-timeline's tokens
+           "step-gap": "pair", "kv-phase": "level",
+           "ep-share": "part"}  # the option each kind needs; no other
+STEPS = "summary/profiler_steps.csv"  # step-timeline's tokens and time with no kernel
 CONFIG = "summary/server_config.csv"
 ARGV, ENV = "config/server_argv.txt", "config/server_env.txt"
 ROUTING_SIM = "env:VLLM_MOE_ROUTING_SIMULATION_STRATEGY"
@@ -86,9 +90,7 @@ def parse() -> argparse.Namespace:
     parser.add_argument("--gpu", help="nvlink: a GPU index or all")
     parser.add_argument("--direction", choices=sorted(nvlink.DIRECTIONS),
                         help="nvlink: tx (sent), rx (received) or both; default both")
-    parser.add_argument("--pair", help="step-ranks, step-timeline: the pair")
-    parser.add_argument("--zoom", action="store_true",
-                        help="step-timeline: one stretch on two ranks, not the whole step")
+    parser.add_argument("--pair", help="step-ranks, step-timeline, step-gap: the pair")
     parser.add_argument("--level", help="kv-phase: the level of the load phase")
     parser.add_argument("--part", choices=sorted(ep_share.PARTS), help="ep-share: the part")
     return parser.parse_args()
@@ -290,19 +292,20 @@ def draw(kind: str, args: argparse.Namespace, given: Sequence[tuple[Path, str]],
                                 data_parallel, context)
         case "step-tokens":
             limits = {name: capture_size(path) for name, (path, _) in zip(names, given)}
-            return step_tokens.chart(runs, colours(names, flags), limits, context)
+            gpus = {name: math.prod(sizes(f)) for name, f in zip(names, flags)}
+            return step_tokens.chart(runs, colours(names, flags), limits, gpus, context)
         case "step-ranks":
             if len(runs) != 1:
                 sys.exit("step-ranks draws one run")
             chart, rows = step_ranks.chart(runs[names[0]], names[0], args.pair, sizes(flags[0]),
                                            context)
             return chart, [{"series": names[0], **row} for row in rows]
-        case "step-timeline":
+        case "step-timeline" | "step-gap":
             if len(runs) != 1:
-                sys.exit("step-timeline draws one run")
-            chart, rows = step_timeline.chart(
-                runs[names[0]], read_rows(given[0][0] / STEPS), names[0], args.pair,
-                sizes(flags[0]), args.zoom, context)
+                sys.exit(f"{kind} draws one run")
+            chart, rows = (step_timeline.chart(runs[names[0]], read_rows(given[0][0] / STEPS),
+                                               args.pair, context) if kind == "step-timeline"
+                           else step_timeline.gap_chart(runs[names[0]], args.pair, context))
             return chart, [{"series": names[0], **row} for row in rows]
         case "kv-phase":
             return kv_phase.chart(runs, colours(names, flags), args.level, context)
@@ -322,8 +325,6 @@ def main() -> None:
                      else f"--{option} is not an option of {kind}")
     if args.direction is not None and kind != "nvlink":
         sys.exit(f"--direction is not an option of {kind}")
-    if args.zoom and kind != "step-timeline":
-        sys.exit(f"--zoom is not an option of {kind}")
     given = [(Path(path), label) for path, _, label in (a.partition("=") for a in args.runs)]
     argv = [server_argv(path) for path, _ in given]
     flags = [{**f, **harness_settings(path)} for (path, _), (_, f) in zip(given, argv)]

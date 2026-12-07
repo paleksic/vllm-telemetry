@@ -18,6 +18,7 @@ matplotlib 3.11.2 types **kwargs of its drawing calls as unknown, so each such c
 ignore of pyright's reportUnknownMemberType (project rule 8); they stay in this module.
 """
 
+import itertools
 import logging
 import math
 import re
@@ -122,8 +123,9 @@ class LineChart:
     label; key adds legend entries for line styles (name, dashed). end_format writes the value
     at a line's last point, start_format above its first; joint names lines that coincide as
     drawn, beside them, or after the value at the end with named_end. legend_note is added to
-    the note when the chart keeps its legend. method holds the notes for the CSV beside the
-    chart; it is not drawn."""
+    the note when the chart keeps its legend. groups are words written beside a group of
+    points (points, text), off every point, line, reference and label; legend False draws
+    none. method holds the notes for the CSV beside the chart; it is not drawn."""
     title: str
     subtitle: str
     note: str
@@ -141,6 +143,8 @@ class LineChart:
     named_end: bool = False
     joint: Callable[[Sequence[Series]], str] = tags_joined
     legend_note: str = ""
+    groups: Sequence[tuple[Sequence[Point], str]] = ()
+    legend: bool = True
     method: Sequence[str] = ()
 
 
@@ -192,12 +196,15 @@ class CellChart:
 
 @dataclass(frozen=True)
 class TimelineChart:
-    """Bands on one time axis, in ms from 0 to end: per row its label, written above it, and
-    its intervals (index into kinds, start ms, end ms), which must not overlap. Each pixel
-    column of a band is split bottom up among the kinds, in the order of kinds, by the share
-    of the column's time each takes; time without an interval stays empty. kinds are the
-    legend's (name, colour); one that fills no pixel is left out of it. A row whose index is
-    in spaced has more room above it."""
+    """Bands on one time axis, from 0 to end in the unit x_label names: per row its label,
+    written above it, and its intervals (index into kinds, start, end), which must not
+    overlap. Each pixel column of a band is split bottom up among the kinds, in the order of
+    kinds, by the share of the column's time each takes; time without an interval stays empty
+    (in GRID with track). kinds are the legend's (name, colour); one that fills no pixel is
+    left out of it. right holds a text per row, written above its band at the right edge. A
+    row whose index is in spaced has more room above it. marks are moments (time, text): a
+    dashed line down through the bands under its text, each text on its own line above the
+    rows, in the order that lets the fewest lines cross a text."""
     title: str
     subtitle: str
     note: str
@@ -206,6 +213,9 @@ class TimelineChart:
     rows: Sequence[tuple[str, Sequence[tuple[int, float, float]]]]
     end: float
     spaced: Sequence[int] = ()
+    right: Sequence[str] = ()
+    marks: Sequence[tuple[float, str]] = ()
+    track: bool = False
     method: Sequence[str] = ()
 
 
@@ -316,7 +326,7 @@ def draw(chart: Chart, out: Path) -> str:
                     draw_stacked(kept, out, PLOT_H, direct=False)
                     return str(reason)
             draw_stacked(kept, out, PLOT_H, direct=False)
-            return "the points are not joined by lines"
+            return "the points are not joined by lines" if chart.legend else ""
         case StackedChart():
             draw_stacked(chart, out, PANEL_H, direct=False)
             return "words beside the lines of one panel would not name those of the other"
@@ -334,7 +344,7 @@ def draw_stacked(chart: StackedChart, out: Path, panel_h: float, direct: bool) -
     label and the note, top to bottom, into out. direct names the lines beside them."""
     canvas = Canvas()
     y = heading(canvas, chart.title, chart.subtitle)
-    if not direct:
+    if not direct and chart.panels[0].legend:
         y = legend(canvas, y + 28, legend_items(chart.panels[0]))
     bottom = y
     for panel in chart.panels:
@@ -436,28 +446,81 @@ def draw_cells(chart: CellChart, out: Path) -> None:
 
 
 def draw_timeline(chart: TimelineChart, out: Path) -> None:
-    """Title, subtitle, legend (the kinds that fill some pixel), each row's label and band,
-    the time axis under them, its label and the note."""
+    """Title, subtitle, legend (the kinds that fill some pixel), the marks' texts, each row's
+    label, right text and band, the marks' lines, the time axis under them (its lines broken
+    around texts, as the marks' are), its label and the note."""
     canvas = Canvas()
-    scale = PLOT_W / chart.end  # px per ms
+    scale = PLOT_W / chart.end  # px per unit of time
     bands = [column_heights(intervals, scale, len(chart.kinds)) for _, intervals in chart.rows]
     drawn = {k for heights in bands for column in heights for k, h in enumerate(column) if h}
     y = heading(canvas, chart.title, chart.subtitle)
     y = legend(canvas, y + 28, [(name, colour, "swatch")
                                 for k, (name, colour) in enumerate(chart.kinds) if k in drawn])
     first = y + 12
+    texts: list[Box] = []
+    tops: list[tuple[float, float]] = []  # per mark: x, the bottom of its text
+    for x, text, anchor in mark_texts(chart.marks, scale):
+        y += 24
+        canvas.text(x, y, text, "small", anchor, TEXT)
+        left = x - len(text) * CHAR_W["small"] if anchor == "end" else x
+        texts.append((left, y - 11, left + len(text) * CHAR_W["small"], y + 3))
+        tops.append((x, y + 5))
     for r, ((label, _), heights) in enumerate(zip(chart.rows, bands)):
         y += (36 if r in chart.spaced else 24)
         canvas.text(LEFT, y, label, "small")
+        texts.append((LEFT, y - 11, LEFT + len(label) * CHAR_W["small"], y + 3))
+        if r < len(chart.right):
+            canvas.text(WIDTH - RIGHT, y, chart.right[r], "small", "end")
+            width = len(chart.right[r]) * CHAR_W["small"]
+            texts.append((WIDTH - RIGHT - width, y - 11, WIDTH - RIGHT, y + 3))
         y += 7
+        if chart.track:
+            canvas.rect(LEFT, y, PLOT_W, BAND_H, GRID)
         band(canvas, heights, y, [colour for _, colour in chart.kinds])
         y += BAND_H
+    for x, top in tops:
+        for a, b in open_stretches(x, top, y + 2, texts):
+            canvas.line([x, x], [a, b], TEXT, 1.2, DASHES)
     for k, value in enumerate(v for v in nice_ticks(chart.end, 6) if v <= chart.end):
         x = LEFT + value * scale
-        canvas.line([x, x], [first, y + 5], AXIS if k == 0 else GRID)
+        for a, b in open_stretches(x, first, y + 5, texts):
+            canvas.line([x, x], [a, b], AXIS if k == 0 else GRID)
         canvas.text(x, y + 22, number_text(value), "small", "middle")
     canvas.text(WIDTH - RIGHT, y + 42, chart.x_label, "small", "end")
     finish(canvas, chart.note, y + 48, out)
+
+
+def mark_texts(marks: Sequence[tuple[float, str]], scale: float
+               ) -> list[tuple[float, str, str]]:
+    """The marks' texts top to bottom, (x, text, anchor): each starts at its mark, or ends
+    there when it would pass the right edge; of the orders, the one where the fewest lines of
+    marks written higher run through a text lower down, time order first among equals."""
+    placed: list[tuple[float, str, str, tuple[float, float]]] = []
+    for value, text in marks:
+        x = LEFT + value * scale
+        width = len(text) * CHAR_W["small"]
+        fits = x + width <= WIDTH - RIGHT
+        placed.append((x, text, "start" if fits else "end",
+                       (x, x + width) if fits else (x - width, x)))
+
+    def crossings(order: Sequence[int]) -> int:
+        return sum(1 for k, m in enumerate(order) for above in order[:k]
+                   if placed[m][3][0] - 2 <= placed[above][0] <= placed[m][3][1] + 2)
+
+    best = min(itertools.permutations(range(len(placed))), key=crossings)
+    return [placed[m][:3] for m in best]
+
+
+def open_stretches(x: float, top: float, bottom: float, texts: Sequence[Box]
+                   ) -> list[tuple[float, float]]:
+    """The stretches of a vertical line at x from top to bottom that run through no text."""
+    stretches = [(top, bottom)]
+    for x0, y0, x1, y1 in texts:
+        if x0 - 2 <= x <= x1 + 2:
+            stretches = [part for a, b in stretches
+                         for part in ((a, min(b, y0 - 2)), (max(a, y1 + 2), b))
+                         if part[1] > part[0]]
+    return stretches
 
 
 def column_heights(intervals: Sequence[tuple[int, float, float]], scale: float, kinds: int
@@ -599,9 +662,14 @@ def plot(canvas: Canvas, chart: LineChart, top: float, bottom: float, direct: bo
     for value in x_ticks:
         canvas.line([x_of(value)] * 2, [bottom, bottom + 5], AXIS)
         canvas.text(x_of(value), bottom + 22, number_text(value), "small", "middle")
+    taken: list[Box] = []
+    refs: list[tuple[Point, Point]] = []
     for value, label in chart.x_refs:
-        canvas.line([x_of(value)] * 2, [top - 4, bottom], TEXT, 1.2, DASHES)
-        canvas.text(x_of(value) - 6, top + 10, label, "small", "end")
+        x = x_of(value)
+        canvas.line([x] * 2, [top - 4, bottom], TEXT, 1.2, DASHES)
+        canvas.text(x - 6, top + 10, label, "small", "end")
+        taken.append((x - 6 - len(label) * CHAR_W["small"], top - 1, x - 6, top + 13))
+        refs.append(((x, top - 4), (x, bottom)))
     placed = [[(x_of(x), bottom - y / y_ticks[-1] * height) for x, y in series.points]
               for series in chart.series]
     for index, (series, points) in enumerate(zip(chart.series, placed, strict=True)):
@@ -616,10 +684,15 @@ def plot(canvas: Canvas, chart: LineChart, top: float, bottom: float, direct: bo
     segments = [(a, b) for points in placed for a, b in zip(points, points[1:])
                 if chart.connect]
     markers = [point for points in placed for point in points]
-    taken: list[Box] = []
     for (x, y), anchor, text, colour in place_labels(
             labels, markers, segments, (LEFT, top - 12, WIDTH - RIGHT, bottom), taken):
         canvas.text(x, y, text, "small", anchor, colour)
+    rings = [(x - 5, y - 5, x + 5, y + 5) for x, y in markers]
+    for points, text in chart.groups:
+        at = [(x_of(x), bottom - y / y_ticks[-1] * height) for x, y in points]
+        free = Free([*segments, *refs], rings, taken, grid)
+        found = place_group(at, text, free, (LEFT, top - 12, WIDTH - RIGHT, bottom - 2))
+        canvas.text(*found, text, "small", colour=TEXT)
     if direct:
         for (x, y), text in label_lines(chart, placed, top, bottom, taken, grid):
             canvas.text(x, y, text, "small", colour=TEXT)
@@ -723,6 +796,27 @@ def at_start(point: Point, text: str, free: Free, bounds: Box) -> Point:
     if found is None:
         raise NoRoom(f"no place for the value {text!r} at the start of its line")
     return found
+
+
+def place_group(points: Sequence[Point], text: str, free: Free, bounds: Box) -> Point:
+    """The baseline start of words for a group of points: above, below, right or left of
+    their box, nearest first, off the grid lines if any such place is free; an error if none
+    is: the words would lie over the data."""
+    width = len(text) * CHAR_W["small"]
+    x0, x1 = min(x for x, _ in points), max(x for x, _ in points)
+    y0, y1 = min(y for _, y in points), max(y for _, y in points)
+    middle = (x0 + x1) / 2
+    places = [place for d in (10, 18, 26, 34, 42)
+              for left in (middle - width / 2, x0, x1 - width)
+              for place in ((left, y0 - d), (left, y1 + d + 11))]
+    places += [place for d in (10, 18, 26) for place in ((x1 + d, (y0 + y1) / 2 + 4),
+                                                         (x0 - d - width, (y0 + y1) / 2 + 4))]
+    grids: tuple[Sequence[float], Sequence[float]] = (free.grid, ())
+    for grid in grids:
+        found = replace(free, grid=grid).place(places, width, bounds)
+        if found is not None:
+            return found
+    raise ValueError(f"no free place for {text!r} beside its points")
 
 
 def off_grid(box: Box, grid: Sequence[float]) -> bool:
