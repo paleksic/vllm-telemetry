@@ -1,4 +1,4 @@
-"""Server /metrics per phase: request times, KV blocks per request, drafts, waiting, preemptions.
+"""Server /metrics per phase (KV pages, preemptions, request times); each first wave over time.
 
 Per phase of metrics/phases.csv, and per level over phase "load+idle": from the start of the
 level's load phase to the end of its idle phase, since a request sent under load may finish,
