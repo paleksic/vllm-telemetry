@@ -2,20 +2,26 @@
 
 Per phase of metrics/phases.csv, and per level over phase "load+idle": from the start of the
 level's load phase to the end of its idle phase, since a request sent under load may finish,
-and be observed, in the idle phase. A counter's change is its last sample at or before the
-window end minus its last sample at or before the window start (runfiles.change). Rows, by
+and be observed, in the idle phase. A counter's change is taken over the phase's
+runfiles.counter_windows (metrics.csv's edge ticks) with runfiles.change; gauges (KV, running,
+waiting, the preemption counter's rises) are read inside the phase's own bounds. Rows, by
 quantity (load+idle holds only request_<x>_time and request_num_preemptions):
   request_<x>_time   x = queue, prefill, decode, inference; per engine, from the histogram
                      vllm:request_<x>_time_seconds: delta_sum (s), delta_count, mean (s) =
                      delta_sum / delta_count, and le_<edge>: requests of the phase that took at
                      most <edge> seconds, for every edge the server exports
-  kv_blocks_per_running  per engine, over the samples inside the phase with
-                     num_requests_running > 0: kv_cache_usage_perc x (num_gpu_blocks - 1) /
-                     num_requests_running; median of the phase and median_d1..median_d10 of
-                     its tenths, with n. vLLM f31448d computes the usage as 1 - free / (blocks
-                     - 1), the null block left out (vllm/v1/core/block_pool.py:937-948), per
-                     engine (vllm/v1/metrics/loggers.py:633-640); num_gpu_blocks is each
-                     engine's label of vllm:cache_config_info in metrics/metrics_at_start.txt
+  kv_pages_per_running_all_groups  per engine, over the samples inside the phase with
+                     num_requests_running > 0: kv_cache_usage_perc x (blocks - 1) /
+                     num_requests_running, the pages a running request holds summed over all
+                     KV cache groups; median of the phase and median_d1..median_d10 of its
+                     tenths, with n. vLLM f31448d computes the usage as 1 - free / (blocks - 1)
+                     per engine (v1/core/block_pool.py:937-948, v1/metrics/loggers.py:633-640).
+                     blocks is the engine's own count, from the "Extended KV cache to N blocks"
+                     lines of its workers in logs/server.log: with data parallel, /metrics
+                     num_gpu_blocks is the sum over engines (v1/engine/core_client.py:914-917)
+  kv_blocks          phase "all": per engine, local (from server.log) and metrics (the
+                     num_gpu_blocks label of vllm:cache_config_info in metrics_at_start.txt),
+                     or not_computed with the reason
   spec_decode_<counter>  per engine (and position, for the _per_pos counters): change of
                      vllm:spec_decode_<counter>_total; with acceptance_rate = accepted / draft
                      tokens (a fraction; vLLM f31448d logs the same ratio x 100 as a
@@ -24,8 +30,8 @@ quantity (load+idle holds only request_<x>_time and request_num_preemptions):
   waiting            engine "all", num_requests_waiting summed over engines per sample:
                      peak, peak_at_s (from the phase start), samples, samples_gt0,
                      last_gt0_at_s, samples_gt0_after_10s; first_c_send_span_s: the span of
-                     the first C sends of the level (C = the level, metrics/requests.csv,
-                     warmup 0)
+                     the sends of the level's first wave, seq < C (C = the level, warmup
+                     included, metrics/requests.csv)
   preemptions        per engine, vllm:num_preemptions_total: rising_samples, delta,
                      first_rise_at_s, delta_third_1..3, and kv_at_rise_min / median / max:
                      the same engine's kv_cache_usage_perc in the samples where it rose
@@ -45,11 +51,12 @@ Usage: python3 bench/analyze/server_phases.py --run-dir DIR [--out FILE]
 import math
 import re
 import statistics
+from collections.abc import Sequence
 from pathlib import Path
 
-from runfiles import (Phase, Samples, Series, arguments, change, find, fmt, grouped, inside,
-                      no_data, open_text, read_header, read_long, read_phases, read_rows,
-                      write_table)
+from runfiles import (EDGE, Phase, Samples, Series, arguments, change, counter_windows, find,
+                      fmt, grouped, inside, labels, no_data, open_text, phase_edges,
+                      read_long, read_phases, read_rows, write_table)
 
 TIMES = ("queue", "prefill", "decode", "inference")
 SPEC = "vllm:spec_decode_"
@@ -57,7 +64,10 @@ RUNNING, WAITING = "vllm:num_requests_running", "vllm:num_requests_waiting"
 KV, PREEMPT = "vllm:kv_cache_usage_perc", "vllm:num_preemptions_total"
 NUM_PREEMPT = "vllm:request_num_preemptions"
 SINGLE = (2, 3, 4, 5)  # buckets that hold one whole number of preemptions each
-BLOCKS = re.compile(r'^vllm:cache_config_info\{.*?engine="(\d+)".*?num_gpu_blocks="(\d+)"')
+CACHE_INFO = re.compile(r"^vllm:cache_config_info\{(.*)\}")
+EXTENDED = re.compile(r"^\((Worker\w*) pid=\d+\).*Extended KV cache to (\d+) blocks")
+DP_RANK = re.compile(r"_DP(\d+)")
+KV_PAGES = "kv_pages_per_running_all_groups"
 FIELDS = ("phase", "level", "engine", "quantity", "stat", "value")
 Row = list[str]
 
@@ -67,7 +77,8 @@ def time_name(kind: str) -> str:
 
 
 def wanted(metric: str) -> bool:
-    return (metric.startswith((SPEC, NUM_PREEMPT)) or metric in (RUNNING, WAITING, KV, PREEMPT)
+    return (metric.startswith((SPEC, NUM_PREEMPT))
+            or metric in (RUNNING, WAITING, KV, PREEMPT, EDGE)
             or any(metric.startswith(time_name(k)) for k in TIMES))
 
 
@@ -75,13 +86,49 @@ def per_engine(series: Series, metric: str) -> dict[str, Samples]:
     return {e: s for (e,), s in grouped(series, metric, ("engine",)).items()}
 
 
-def gpu_blocks(run_dir: Path) -> dict[str, int]:
-    """Per engine, num_gpu_blocks from the vllm:cache_config_info lines."""
+def metrics_blocks(run_dir: Path) -> dict[str, int]:
+    """Per engine, the num_gpu_blocks label of the vllm:cache_config_info lines."""
     path = find(run_dir, "metrics/metrics_at_start.txt")
     if path is None:
         return {}
+    found: dict[str, int] = {}
     with open_text(path) as handle:
-        return {m[1]: int(m[2]) for m in map(BLOCKS.match, handle) if m}
+        for match in map(CACHE_INFO.match, handle):
+            info = labels(match[1]) if match else {}
+            if "engine" in info and "num_gpu_blocks" in info:
+                found[info["engine"]] = int(info["num_gpu_blocks"])
+    return found
+
+
+def local_blocks(run_dir: Path) -> tuple[dict[str, int], dict[str, str]]:
+    """Per engine, the KV blocks its workers extended the cache to, or why there is no one
+    count: a worker is engine k by its _DP<k> name, engine 0 without one."""
+    path = find(run_dir, "logs/server.log")
+    seen: dict[str, set[int]] = {}
+    if path is not None:
+        with open_text(path) as handle:
+            for match in map(EXTENDED.match, handle):
+                if match:
+                    rank = DP_RANK.search(match[1])
+                    seen.setdefault(rank[1] if rank else "0", set()).add(int(match[2]))
+    blocks = {e: next(iter(n)) for e, n in seen.items() if len(n) == 1}
+    reasons = {e: "workers give " + ", ".join(map(str, sorted(n)))
+               for e, n in seen.items() if len(n) > 1}
+    return blocks, reasons
+
+
+def block_rows(local: dict[str, int], reasons: dict[str, str],
+               metrics: dict[str, int]) -> list[Row]:
+    rows: list[Row] = []
+    for engine in sorted(local.keys() | reasons.keys() | metrics.keys()):
+        if engine in local:
+            rows.append([engine, "kv_blocks", "local", str(local[engine])])
+        else:
+            rows.append([engine, "kv_blocks", "not_computed", reasons.get(
+                engine, "no Extended KV cache line in logs/server.log")])
+        if engine in metrics:
+            rows.append([engine, "kv_blocks", "metrics", str(metrics[engine])])
+    return [["all", "", *row] for row in rows]
 
 
 def time_rows(phase: Phase, series: Series) -> list[Row]:
@@ -120,9 +167,9 @@ def kv_rows(phase: Phase, series: Series, blocks: dict[str, int]) -> list[Row]:
                 tenths[min(9, int(10 * (t - phase.start) / span)) if span else 0].append(value)
         if not values:
             continue
-        rows += [[engine, "kv_blocks_per_running", "median", fmt(statistics.median(values), 6)],
-                 [engine, "kv_blocks_per_running", "n", str(len(values))]]
-        rows += [[engine, "kv_blocks_per_running", f"median_d{i + 1}",
+        rows += [[engine, KV_PAGES, "median", fmt(statistics.median(values), 6)],
+                 [engine, KV_PAGES, "n", str(len(values))]]
+        rows += [[engine, KV_PAGES, f"median_d{i + 1}",
                   fmt(statistics.median(part), 6) if part else ""]
                  for i, part in enumerate(tenths)]
     return rows
@@ -152,21 +199,19 @@ def spec_rows(phase: Phase, series: Series) -> list[Row]:
     return rows
 
 
-def sends(run_dir: Path) -> dict[str, list[float]]:
-    """Per level, the wall times of the measured (warmup 0) sends, sorted."""
+def first_waves(run_dir: Path) -> dict[str, float]:
+    """Per level, the span of the sends of its first wave: seq < C, warmup included."""
     path = find(run_dir, "metrics/requests.csv")
     if path is None:
         return {}
-    header = read_header(path)
-    offset = float(header["wall_anchor_unix"]) - float(header["monotonic_anchor"])
     found: dict[str, list[float]] = {}
     for r in read_rows(path):
-        if r["warmup"] == "0" and r["t_send"]:
-            found.setdefault(r["level"], []).append(float(r["t_send"]) + offset)
-    return {level: sorted(times) for level, times in found.items()}
+        if r["level"].isdigit() and r["t_send"] and int(r["seq"]) < int(r["level"]):
+            found.setdefault(r["level"], []).append(float(r["t_send"]))
+    return {level: max(times) - min(times) for level, times in found.items()}
 
 
-def waiting_rows(phase: Phase, waiting: Samples, level_sends: list[float]) -> list[Row]:
+def waiting_rows(phase: Phase, waiting: Samples, first_wave: float | None) -> list[Row]:
     points = inside(waiting, phase.start, phase.end)
     if not points:
         return []
@@ -176,9 +221,8 @@ def waiting_rows(phase: Phase, waiting: Samples, level_sends: list[float]) -> li
             ["samples", str(len(points))], ["samples_gt0", str(len(positive))],
             ["last_gt0_at_s", fmt(positive[-1] - phase.start, 3) if positive else ""],
             ["samples_gt0_after_10s", str(sum(1 for t in positive if t - phase.start > 10))]]
-    if phase.level.isdigit() and level_sends:
-        first = level_sends[:int(phase.level)]
-        rows.append(["first_c_send_span_s", fmt(first[-1] - first[0], 3)])
+    if first_wave is not None:
+        rows.append(["first_c_send_span_s", fmt(first_wave, 6)])
     return [["all", "waiting", stat, value] for stat, value in rows]
 
 
@@ -245,7 +289,7 @@ def num_preemption_rows(window: Phase, series: Series) -> list[Row]:
     return rows
 
 
-def level_windows(phases: list[Phase]) -> list[Phase]:
+def level_windows(phases: Sequence[Phase]) -> list[Phase]:
     """Per level, from the start of its load phase to the end of its idle phase."""
     idle = {p.level: p for p in phases if p.name == "idle" and p.level}
     return [Phase("load+idle", p.level, p.start, idle[p.level].end)
@@ -259,26 +303,28 @@ def main() -> None:
         no_data("needs metrics/metrics.csv and rows in metrics/phases.csv")
         return
     series = read_long(path, wanted)
-    blocks, level_sends = gpu_blocks(run_dir), sends(run_dir)
+    (blocks, reasons), waves = local_blocks(run_dir), first_waves(run_dir)
     waiting = grouped(series, WAITING, ()).get((), [])
     preempt = per_engine(series, PREEMPT)
     kv_at = {engine: dict(samples) for engine, samples in per_engine(series, KV).items()}
-    rows: list[Row] = []
-    for phase in phases:
-        found = (time_rows(phase, series) + kv_rows(phase, series, blocks)
-                 + spec_rows(phase, series)
-                 + waiting_rows(phase, waiting, level_sends.get(phase.level, [])))
+    windows = counter_windows(phases, phase_edges(series))
+    rows = block_rows(blocks, reasons, metrics_blocks(run_dir))
+    for phase, window in zip(phases, windows):
+        found = (time_rows(window, series) + kv_rows(phase, series, blocks)
+                 + spec_rows(window, series)
+                 + waiting_rows(phase, waiting, waves.get(phase.level)))
         for engine, samples in sorted(preempt.items()):
             found += preempt_rows(phase, engine, samples, kv_at.get(engine, {}))
         rows += [[phase.name, phase.level, *row] for row in found]
-    for window in level_windows(phases):
+    for window in level_windows(windows):
         found = time_rows(window, series) + num_preemption_rows(window, series)
         rows += [[window.name, window.level, *row] for row in found]
     write_table(out, [f"source: bench/analyze/server_phases.py; {path.name}, "
                       "metrics/phases.csv, metrics/metrics_at_start.txt, metrics/requests.csv",
-                      "counter changes: last sample at or before the window end minus last "
-                      "sample at or before its start; load+idle: from the level's load start "
-                      "to its idle end"], FIELDS, rows)
+                      "counter changes over runfiles.counter_windows (sampler.edge ticks); "
+                      "load+idle: from the level's load window start to its idle window end",
+                      "kv pages: summed over all KV cache groups, with the engine's own block "
+                      "count from logs/server.log"], FIELDS, rows)
 
 
 if __name__ == "__main__":

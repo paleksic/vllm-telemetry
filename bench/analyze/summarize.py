@@ -102,11 +102,15 @@ def read_series(path: Path) -> tuple[Series, Series]:
     return series, {labels: sorted(samples) for labels, samples in generated.items()}
 
 
-def nearest_rank(values: list[float], q: float) -> str:
-    if not values:
-        return ""
+def percentile(values: Sequence[float], q: float) -> float:
+    """Nearest rank: the sorted value at position ceil(q x n), counted from 1; every analysis
+    uses this one."""
     ordered = sorted(values)
-    return f"{ordered[max(1, math.ceil(q * len(ordered))) - 1]:.3f}"
+    return ordered[max(1, math.ceil(q * len(ordered))) - 1]
+
+
+def nearest_rank(values: list[float], q: float) -> str:
+    return f"{percentile(values, q):.3f}" if values else ""
 
 
 def tpot_ms(rows: Sequence[Row]) -> list[float]:

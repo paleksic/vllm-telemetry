@@ -4,11 +4,13 @@ Kinds:
   by-level  one quantity of summary/summary.csv against the number of clients (--column)
   tradeoff  output (agg_tok_s) against time per output token (tpot_p50_ms), a point per level
 A run is DIR or DIR=LABEL. Without a label its legend name is said in words from the run's
-config/server_argv.txt (tensor, data and expert parallel, GPUs, EPLB, speculative decoding).
-When the runs' scheduler limits differ, the note says so in one sentence; every setting that
-differs, the profiler included, is a column of the CSV. The chart reads only summary/ and
-config/server_argv.txt of each run. It writes --out and, beside it, the same name with .csv:
-the values drawn as summary.csv writes them; neither is ever overwritten.
+config/server_argv.txt (tensor, data and expert parallel, GPUs, EPLB, speculative decoding),
+plus, when they differ between the runs, the routing simulation of config/server_env.txt and
+the prompt set and token lengths of [load] in config/<name>.toml. When the runs' scheduler
+limits differ, the note says so in one sentence; every setting that differs (flag, the
+environment the harness set, [load] key), the profiler included, is a column of the CSV. The
+chart reads only summary/ and config/ of each run. It writes --out and, beside it, the same
+name with .csv: the values drawn as summary.csv writes them; neither is ever overwritten.
 
 Usage: python3 bench/plots/make_charts.py --kind KIND --runs DIR[=LABEL] ... --out FILE.svg
        [--column NAME]
@@ -18,15 +20,21 @@ import argparse
 import csv
 import json
 import sys
+import tomllib
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import Any
 
 import by_level
 import style
 import tradeoff
 
 KINDS = ("by-level", "tradeoff")
-SUMMARY, ARGV = "summary/summary.csv", "config/server_argv.txt"
+SUMMARY, ARGV, ENV = "summary/summary.csv", "config/server_argv.txt", "config/server_env.txt"
+ROUTING_SIM = "env:VLLM_MOE_ROUTING_SIMULATION_STRATEGY"
+PROMPTS, MAX_TOKENS = "load:prompt_set", "load:max_tokens"
+PROMPT_TOKENS = "load:target_prompt_tokens"
+WORDED = {ROUTING_SIM, PROMPTS, PROMPT_TOKENS, MAX_TOKENS}
 ALIASES = {"-tp": "--tensor-parallel-size", "-dp": "--data-parallel-size",
            "-pp": "--pipeline-parallel-size"}
 NAMED = {"--tensor-parallel-size", "--data-parallel-size", "--pipeline-parallel-size",
@@ -75,6 +83,43 @@ def server_argv(run_dir: Path) -> tuple[str, dict[str, str]]:
     return model, flags
 
 
+def harness_settings(run_dir: Path) -> dict[str, str]:
+    """The environment the harness set for the server (the lines of server_env.txt before
+    "server sees:"/"server gets:"), as env:<KEY>, and the [load] table, as load:<key>."""
+    found: dict[str, str] = {}
+    path = run_dir / ENV
+    for line in path.read_text().splitlines() if path.is_file() else []:
+        if line.startswith("server "):
+            break
+        key, _, value = line.partition("=")
+        found[f"env:{key}"] = value
+    for toml in sorted((run_dir / "config").glob("*.toml"))[:1]:
+        found |= {f"load:{key}": text(value) for key, value in load_table(toml).items()}
+    return found
+
+
+def load_table(path: Path) -> dict[str, Any]:
+    with path.open("rb") as handle:
+        load: Any = tomllib.load(handle).get("load", {})
+    return dict(load)
+
+
+def text(value: object) -> str:
+    return value if isinstance(value, str) else json.dumps(value)
+
+
+def worded(settings: Mapping[str, str], keys: Sequence[str]) -> str:
+    """Words for the worded settings among `keys`, the ones that differ between the runs."""
+    words: list[str] = []
+    if ROUTING_SIM in keys and ROUTING_SIM in settings:
+        words.append(f"routing {settings[ROUTING_SIM].replace('_', ' ')}")
+    if PROMPTS in keys and PROMPTS in settings:
+        words.append(f"prompts {settings[PROMPTS]}")
+    if (PROMPT_TOKENS in keys or MAX_TOKENS in keys) and MAX_TOKENS in settings:
+        words.append(f"{settings.get(PROMPT_TOKENS, '?')}/{settings[MAX_TOKENS]} tokens")
+    return "".join(f", {word}" for word in words)
+
+
 def sizes(flags: Mapping[str, str]) -> tuple[int, int, int]:
     """Tensor, data and pipeline parallel sizes; 1 when not set."""
     tp, dp, pp = (int(flags.get(f"--{kind}-parallel-size", "1"))
@@ -116,11 +161,12 @@ def note_text(flags: Sequence[Mapping[str, str]]) -> str:
     """The note's sentence on settings that differ: the scheduler's limits in words; any other
     setting (the profiler aside) only as a pointer to the CSV, which lists them all."""
     keys = differing(flags)
-    other = [key for key in keys if key not in SCHEDULER and key != PROFILER]
-    text = schedule_text(flags) if any(key in SCHEDULER for key in keys) else ""
+    other = [key for key in keys if key not in SCHEDULER and key not in WORDED
+             and key != PROFILER]
+    sentence = schedule_text(flags) if any(key in SCHEDULER for key in keys) else ""
     if other:
-        text += " The runs also differ in other server settings, listed in the CSV."
-    return text.strip()
+        sentence += " The runs also differ in other settings, listed in the CSV."
+    return sentence.strip()
 
 
 def schedule_text(flags: Sequence[Mapping[str, str]]) -> str:
@@ -175,13 +221,14 @@ def main() -> None:
         sys.exit("--column is required for by-level and only for it")
     given = [(Path(path), label) for path, _, label in (a.partition("=") for a in args.runs)]
     argv = [server_argv(path) for path, _ in given]
-    names = [label or layout_name(flags) for (_, label), (_, flags) in zip(given, argv)]
+    flags = [{**f, **harness_settings(path)} for (path, _), (_, f) in zip(given, argv)]
+    keys = differing(flags)
+    names = [label or layout_name(f) + worded(f, keys) for (_, label), f in zip(given, flags)]
     if len(set(names)) != len(names):
         sys.exit(f"two runs have one name: {'; '.join(names)}; give DIR=LABEL")
     runs = {name: read_rows(path / SUMMARY) for name, (path, _) in zip(names, given)}
     models = {model for model, _ in argv}
     context = f"model {models.pop()}" if len(models) == 1 else "models differ between the runs"
-    flags = [f for _, f in argv]
     note = note_text(flags)
     if out.exists() or out.with_suffix(".csv").exists():
         sys.exit(f"{out} or its .csv exists; not overwritten")
@@ -189,7 +236,7 @@ def main() -> None:
         chart, rows = by_level.chart(runs, column, context, note)
     else:
         chart, rows = tradeoff.chart(runs, context, note)
-    settings = {name: settings_columns(f, differing(flags)) for name, f in zip(names, flags)}
+    settings = {name: settings_columns(f, keys) for name, f in zip(names, flags)}
     rows = [{**row, **settings[row["series"]]} for row in rows]
     style.draw_lines(chart, out)
     write_csv(rows, out.with_suffix(".csv"))

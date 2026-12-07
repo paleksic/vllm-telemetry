@@ -10,6 +10,6 @@ level,stat,value,n
 2048,pairs_gt_10ms,0,6144
 2048,tail_requests,8192,8192
 2048,tail_median_ms,0.160000,8192
-2048,tail_p99_ms,0.399000,8192
+2048,tail_p99_ms,0.401000,8192
 2048,tail_max_ms,249.595000,8192
 2048,tail_gt_10ms,24,8192

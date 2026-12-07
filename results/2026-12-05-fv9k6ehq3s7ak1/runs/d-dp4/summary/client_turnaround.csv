@@ -10,7 +10,7 @@ level,stat,value,n
 16,pairs_gt_10ms,0,240
 16,tail_requests,256,256
 16,tail_median_ms,0.154000,256
-16,tail_p99_ms,3.069000,256
+16,tail_p99_ms,3.351000,256
 16,tail_max_ms,4.689000,256
 16,tail_gt_10ms,0,256
 64,pairs,960,960
@@ -34,7 +34,7 @@ level,stat,value,n
 256,pairs_gt_10ms,0,3840
 256,tail_requests,4096,4096
 256,tail_median_ms,0.154000,4096
-256,tail_p99_ms,0.948000,4096
+256,tail_p99_ms,0.951000,4096
 256,tail_max_ms,205.558000,4096
 256,tail_gt_10ms,10,4096
 512,pairs,7680,7680
@@ -46,6 +46,6 @@ level,stat,value,n
 512,pairs_gt_10ms,0,7680
 512,tail_requests,8192,8192
 512,tail_median_ms,0.155000,8192
-512,tail_p99_ms,0.648000,8192
+512,tail_p99_ms,0.652000,8192
 512,tail_max_ms,200.714000,8192
 512,tail_gt_10ms,15,8192

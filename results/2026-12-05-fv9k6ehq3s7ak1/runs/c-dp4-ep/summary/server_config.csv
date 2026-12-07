@@ -1,0 +1,35 @@
+# source: bench/analyze/server_config.py; server.log, metrics/metrics_at_start.txt, config/
+# a logged value: one row per value, with every process that logged it and the first line
+quantity,value,processes,source
+custom_fusions,"norm_quant, act_quant",MainProcess ApiServer_2 ApiServer_3 ApiServer_1 ApiServer_0 EngineCore_DP2 EngineCore_DP3 EngineCore_DP0 EngineCore_DP1,logs/server.log:21
+fuse_allreduce_rms,off,MainProcess ApiServer_2 ApiServer_3 ApiServer_1 ApiServer_0 EngineCore_DP2 EngineCore_DP3 EngineCore_DP0 EngineCore_DP1,logs/server.log:21
+allreduce:dp:0,PYNCCL,Worker,logs/server.log:99
+allreduce:ep:0,PYNCCL,Worker,logs/server.log:100
+moe_dispatch,AgRsAll2AllManager,Worker,logs/server.log:101
+model_memory_gib,12.92,Worker_DP3_EP3 Worker_DP0_EP0 Worker_DP2_EP2 Worker_DP1_EP1,logs/server.log:172
+attention_block_tokens,2112,Worker_DP3_EP3 Worker_DP0_EP0 Worker_DP2_EP2 Worker_DP1_EP1,logs/server.log:178
+moe_kernel,"FlashInferExperts [w=float8_e4m3fn, a=float8_e4m3fn] x 40 layers",Worker_DP0_EP0,logs/server.log:191
+kv_group_sizes,"2048, 2048, 2048, 2048, 4, 2112",EngineCore_DP0 EngineCore_DP1 EngineCore_DP3 EngineCore_DP2,logs/server.log:258
+kv_cache_tokens,"842,752",EngineCore_DP2 EngineCore_DP0 EngineCore_DP1 EngineCore_DP3,logs/server.log:418
+kv_blocks_local,2469 (51.29 GiB),Worker_DP2_EP2 Worker_DP1_EP1 Worker_DP3_EP3 Worker_DP0_EP0,logs/server.log:422
+eplb_rearrange,not found,,logs/server.log
+kv_blocks_metrics,9876,engine 0,metrics/metrics_at_start.txt
+kv_blocks_metrics,9876,engine 1,metrics/metrics_at_start.txt
+kv_blocks_metrics,9876,engine 2,metrics/metrics_at_start.txt
+kv_blocks_metrics,9876,engine 3,metrics/metrics_at_start.txt
+env:VLLM_NO_USAGE_STATS,1,,config/server_env.txt
+env:VLLM_DO_NOT_TRACK,1,,config/server_env.txt
+env:DO_NOT_TRACK,1,,config/server_env.txt
+env:HF_HUB_DISABLE_TELEMETRY,1,,config/server_env.txt
+env:HF_HUB_OFFLINE,1,,config/server_env.txt
+env:HF_HOME,/workspace/hf-cache,,config/server_env.txt
+env:VLLM_USE_RUST_FRONTEND,0,,config/server_env.txt
+env:VLLM_ENGINE_READY_TIMEOUT_S,1800,,config/server_env.txt
+load:prompt_set,ultrachat,,config/c-dp4-ep.toml
+load:levels,"[16, 64, 256, 512]",,config/c-dp4-ep.toml
+load:per_client,16,,config/c-dp4-ep.toml
+load:warmup,2,,config/c-dp4-ep.toml
+load:idle_s,10,,config/c-dp4-ep.toml
+load:max_tokens,256,,config/c-dp4-ep.toml
+load:target_prompt_tokens,512,,config/c-dp4-ep.toml
+prompts_sha256,f7960b6edcaf9963514e8e1377f41a0f45814e419603e657104bac59ea131c11,,config/prompts.jsonl

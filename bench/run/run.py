@@ -86,7 +86,8 @@ SAMPLER_START_TIMEOUT_S = 700  # dcgm: the probe, and up to 600 s for the host e
 FIRST_SAMPLE_TIMEOUT_S = 60
 PROFILE_TIMEOUT_S = 180
 ANALYSES = ("starved_steps", "gpu_symmetry", "nvlink_bytes_per_token", "server_phases",
-            "client_turnaround", "cpu", "eplb", "routing")  # bench/analyze
+            "client_turnaround", "cpu", "eplb", "routing", "server_config",
+            "profiler_summary")  # bench/analyze
 
 
 class RunError(Exception):

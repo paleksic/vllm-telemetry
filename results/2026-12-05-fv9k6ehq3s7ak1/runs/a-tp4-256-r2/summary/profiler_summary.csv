@@ -1,0 +1,151 @@
+# source: bench/analyze/profiler_summary.py; profile/traces/*.pt.trace.json.gz
+# classes (first match, else other): collective: ^ncclDevKernel_|allreduce|all_reduce|cross_device_reduce; moe_gemm: fused_moe_kernel|fp8_blockscale_gemm|moe_gemm|grouped_gemm; moe_other: moe|topkgating|cutlass_kernels::finalize|expandinputrows; attention: gated_delta|gdn|_qsa_|fmha|flash_?attn|attention|causal_conv
+rank,stat,value
+dp0_pp0_tp0_dcp0_ep0_rank0,cpu_steps,200
+dp0_pp0_tp0_dcp0_ep0_rank0,gpu_steps,200
+dp0_pp0_tp0_dcp0_ep0_rank0,unannotated_steps,200
+dp0_pp0_tp0_dcp0_ep0_rank0,window_start_us,5638918442986.625
+dp0_pp0_tp0_dcp0_ep0_rank0,window_end_us,5638921239800.342
+dp0_pp0_tp0_dcp0_ep0_rank0,step_ms_sum,2733.299
+dp0_pp0_tp0_dcp0_ep0_rank0,step_ms_median,7.542
+dp0_pp0_tp0_dcp0_ep0_rank0,collective_ms,565.409
+dp0_pp0_tp0_dcp0_ep0_rank0,moe_gemm_ms,443.152
+dp0_pp0_tp0_dcp0_ep0_rank0,moe_other_ms,123.969
+dp0_pp0_tp0_dcp0_ep0_rank0,attention_ms,193.479
+dp0_pp0_tp0_dcp0_ep0_rank0,other_ms,1229.183
+dp0_pp0_tp0_dcp0_ep0_rank0,busy_ms,2229.763
+dp0_pp0_tp0_dcp0_ep0_rank0,idle_in_steps_ms,503.536
+dp0_pp0_tp0_dcp0_ep0_rank0,gap_between_steps_ms,4.446
+dp0_pp0_tp0_dcp0_ep0_rank0,unannotated_ms,59.069
+dp0_pp0_tp0_dcp0_ep0_rank0,top_collective_1,"345.898 void (anonymous namespace)::multimem_all_reduce_kernel<c10::BFloat16, 16>(c10::BFloat16*, unsigned long, unsigned int**, unsigned long, unsigned long)"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_collective_2,"107.343 void vllm::cross_device_reduce_2stage<__nv_bfloat16, 4>(vllm::RankData*, vllm::RankSignals, vllm::Signal*, __nv_bfloat16*, int, int)"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_collective_3,"87.342 void flashinfer::trtllm_mnnvl_allreduce::oneshotAllreduceFusionKernel<(unsigned char)4, __nv_bfloat16, false, (flashinfer::trtllm_mnnvl_allreduce::QuantType)0, float4>(flashinfer::trtllm_mnnvl_allreduce::AllReduceKernelParams<__nv_bfloat16>)"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_collective_4,"15.765 void flashinfer::trtllm_mnnvl_allreduce::twoshotAllreduceKernel<(unsigned char)4, __nv_bfloat16, true, float4>(flashinfer::trtllm_mnnvl_allreduce::AllReduceKernelParams<__nv_bfloat16>)"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_collective_5,9.061 ncclDevKernel_AllReduce_u8_RING(ncclDevKernelArgsStorage<4096ul>)
+dp0_pp0_tp0_dcp0_ep0_rank0,top_moe_gemm_1,438.994 fused_moe_kernel
+dp0_pp0_tp0_dcp0_ep0_rank0,top_moe_gemm_2,4.158 _grouped_gemma_rmsnorm_kernel
+dp0_pp0_tp0_dcp0_ep0_rank0,top_moe_other_1,"48.675 void vllm::moe::moe_sum_vec_kernel<c10::BFloat16, int, 8, false>(c10::BFloat16*, c10::BFloat16 const*, long, int, long, long, int const*, int const*, long, long)"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_moe_other_2,"29.054 void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, int, int, int, unsigned long, int*, int, int, bool)"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_moe_other_3,"27.172 void vllm::moe::topkGating<8, 256, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0, true>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*, double, bool const*)"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_moe_other_4,"19.067 void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, unsigned long, int, int, int, bool, int*)"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_attention_1,78.755 fused_recurrent_gated_delta_rule_packed_decode_kernel
+dp0_pp0_tp0_dcp0_ep0_rank0,top_attention_2,47.133 _qsa_sparse_paged_gqa_splitk_kernel
+dp0_pp0_tp0_dcp0_ep0_rank0,top_attention_3,13.569 _causal_conv1d_update_kernel
+dp0_pp0_tp0_dcp0_ep0_rank0,top_attention_4,12.553 _qsa_mqa_paged_uniform_kernel
+dp0_pp0_tp0_dcp0_ep0_rank0,top_attention_5,10.979 _qsa_prepare_kernel
+dp0_pp0_tp0_dcp0_ep0_rank0,top_other_1,146.533 _hc_combine_norm_kernel
+dp0_pp0_tp0_dcp0_ep0_rank0,top_other_2,"95.724 void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1})"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_other_3,90.641 _hc_up_gate_mix_triton_kernel
+dp0_pp0_tp0_dcp0_ep0_rank0,top_other_4,"60.495 void per_token_group_quant_8bit_register_kernel<c10::BFloat16, c10::Float8_e4m3fn, false, true, 128>(c10::BFloat16 const*, void*, float*, long, float, float, float, int, int)"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_other_5,57.339 nvjet_sm90_tst_64x8_64x16_2x4_h_bz_TNT
+dp0_pp0_tp1_dcp0_ep1_rank1,cpu_steps,200
+dp0_pp0_tp1_dcp0_ep1_rank1,gpu_steps,200
+dp0_pp0_tp1_dcp0_ep1_rank1,unannotated_steps,200
+dp0_pp0_tp1_dcp0_ep1_rank1,window_start_us,5638918442647.520
+dp0_pp0_tp1_dcp0_ep1_rank1,window_end_us,5638921239799.459
+dp0_pp0_tp1_dcp0_ep1_rank1,step_ms_sum,2727.387
+dp0_pp0_tp1_dcp0_ep1_rank1,step_ms_median,7.544
+dp0_pp0_tp1_dcp0_ep1_rank1,collective_ms,537.506
+dp0_pp0_tp1_dcp0_ep1_rank1,moe_gemm_ms,442.650
+dp0_pp0_tp1_dcp0_ep1_rank1,moe_other_ms,122.518
+dp0_pp0_tp1_dcp0_ep1_rank1,attention_ms,193.489
+dp0_pp0_tp1_dcp0_ep1_rank1,other_ms,1258.046
+dp0_pp0_tp1_dcp0_ep1_rank1,busy_ms,2197.804
+dp0_pp0_tp1_dcp0_ep1_rank1,idle_in_steps_ms,529.583
+dp0_pp0_tp1_dcp0_ep1_rank1,gap_between_steps_ms,6.941
+dp0_pp0_tp1_dcp0_ep1_rank1,unannotated_ms,62.824
+dp0_pp0_tp1_dcp0_ep1_rank1,top_collective_1,"195.767 void vllm::cross_device_reduce_2stage<__nv_bfloat16, 4>(vllm::RankData*, vllm::RankSignals, vllm::Signal*, __nv_bfloat16*, int, int)"
+dp0_pp0_tp1_dcp0_ep1_rank1,top_collective_2,"142.079 void (anonymous namespace)::multimem_all_reduce_kernel<c10::BFloat16, 16>(c10::BFloat16*, unsigned long, unsigned int**, unsigned long, unsigned long)"
+dp0_pp0_tp1_dcp0_ep1_rank1,top_collective_3,"97.635 void flashinfer::trtllm_mnnvl_allreduce::oneshotAllreduceFusionKernel<(unsigned char)4, __nv_bfloat16, false, (flashinfer::trtllm_mnnvl_allreduce::QuantType)0, float4>(flashinfer::trtllm_mnnvl_allreduce::AllReduceKernelParams<__nv_bfloat16>)"
+dp0_pp0_tp1_dcp0_ep1_rank1,top_collective_4,"52.206 void flashinfer::trtllm_mnnvl_allreduce::twoshotAllreduceKernel<(unsigned char)4, __nv_bfloat16, true, float4>(flashinfer::trtllm_mnnvl_allreduce::AllReduceKernelParams<__nv_bfloat16>)"
+dp0_pp0_tp1_dcp0_ep1_rank1,top_collective_5,49.820 ncclDevKernel_AllReduce_u8_RING(ncclDevKernelArgsStorage<4096ul>)
+dp0_pp0_tp1_dcp0_ep1_rank1,top_moe_gemm_1,438.608 fused_moe_kernel
+dp0_pp0_tp1_dcp0_ep1_rank1,top_moe_gemm_2,4.042 _grouped_gemma_rmsnorm_kernel
+dp0_pp0_tp1_dcp0_ep1_rank1,top_moe_other_1,"48.621 void vllm::moe::moe_sum_vec_kernel<c10::BFloat16, int, 8, false>(c10::BFloat16*, c10::BFloat16 const*, long, int, long, long, int const*, int const*, long, long)"
+dp0_pp0_tp1_dcp0_ep1_rank1,top_moe_other_2,"28.910 void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, int, int, int, unsigned long, int*, int, int, bool)"
+dp0_pp0_tp1_dcp0_ep1_rank1,top_moe_other_3,"27.121 void vllm::moe::topkGating<8, 256, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0, true>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*, double, bool const*)"
+dp0_pp0_tp1_dcp0_ep1_rank1,top_moe_other_4,"17.866 void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, unsigned long, int, int, int, bool, int*)"
+dp0_pp0_tp1_dcp0_ep1_rank1,top_attention_1,78.881 fused_recurrent_gated_delta_rule_packed_decode_kernel
+dp0_pp0_tp1_dcp0_ep1_rank1,top_attention_2,47.106 _qsa_sparse_paged_gqa_splitk_kernel
+dp0_pp0_tp1_dcp0_ep1_rank1,top_attention_3,13.544 _causal_conv1d_update_kernel
+dp0_pp0_tp1_dcp0_ep1_rank1,top_attention_4,12.537 _qsa_mqa_paged_uniform_kernel
+dp0_pp0_tp1_dcp0_ep1_rank1,top_attention_5,10.940 _qsa_prepare_kernel
+dp0_pp0_tp1_dcp0_ep1_rank1,top_other_1,179.160 _hc_combine_norm_kernel
+dp0_pp0_tp1_dcp0_ep1_rank1,top_other_2,"95.725 void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1})"
+dp0_pp0_tp1_dcp0_ep1_rank1,top_other_3,90.596 _hc_up_gate_mix_triton_kernel
+dp0_pp0_tp1_dcp0_ep1_rank1,top_other_4,"59.590 void per_token_group_quant_8bit_register_kernel<c10::BFloat16, c10::Float8_e4m3fn, false, true, 128>(c10::BFloat16 const*, void*, float*, long, float, float, float, int, int)"
+dp0_pp0_tp1_dcp0_ep1_rank1,top_other_5,57.128 nvjet_sm90_tst_64x8_64x16_2x4_h_bz_TNT
+dp0_pp0_tp2_dcp0_ep2_rank2,cpu_steps,200
+dp0_pp0_tp2_dcp0_ep2_rank2,gpu_steps,200
+dp0_pp0_tp2_dcp0_ep2_rank2,unannotated_steps,200
+dp0_pp0_tp2_dcp0_ep2_rank2,window_start_us,5638918442628.278
+dp0_pp0_tp2_dcp0_ep2_rank2,window_end_us,5638921239800.237
+dp0_pp0_tp2_dcp0_ep2_rank2,step_ms_sum,2734.529
+dp0_pp0_tp2_dcp0_ep2_rank2,step_ms_median,7.543
+dp0_pp0_tp2_dcp0_ep2_rank2,collective_ms,804.034
+dp0_pp0_tp2_dcp0_ep2_rank2,moe_gemm_ms,442.908
+dp0_pp0_tp2_dcp0_ep2_rank2,moe_other_ms,123.455
+dp0_pp0_tp2_dcp0_ep2_rank2,attention_ms,193.442
+dp0_pp0_tp2_dcp0_ep2_rank2,other_ms,1264.085
+dp0_pp0_tp2_dcp0_ep2_rank2,busy_ms,2467.942
+dp0_pp0_tp2_dcp0_ep2_rank2,idle_in_steps_ms,266.587
+dp0_pp0_tp2_dcp0_ep2_rank2,gap_between_steps_ms,2.721
+dp0_pp0_tp2_dcp0_ep2_rank2,unannotated_ms,59.921
+dp0_pp0_tp2_dcp0_ep2_rank2,top_collective_1,"355.272 void (anonymous namespace)::multimem_all_reduce_kernel<c10::BFloat16, 16>(c10::BFloat16*, unsigned long, unsigned int**, unsigned long, unsigned long)"
+dp0_pp0_tp2_dcp0_ep2_rank2,top_collective_2,"239.984 void vllm::cross_device_reduce_2stage<__nv_bfloat16, 4>(vllm::RankData*, vllm::RankSignals, vllm::Signal*, __nv_bfloat16*, int, int)"
+dp0_pp0_tp2_dcp0_ep2_rank2,top_collective_3,"99.354 void flashinfer::trtllm_mnnvl_allreduce::oneshotAllreduceFusionKernel<(unsigned char)4, __nv_bfloat16, false, (flashinfer::trtllm_mnnvl_allreduce::QuantType)0, float4>(flashinfer::trtllm_mnnvl_allreduce::AllReduceKernelParams<__nv_bfloat16>)"
+dp0_pp0_tp2_dcp0_ep2_rank2,top_collective_4,"54.932 void flashinfer::trtllm_mnnvl_allreduce::twoshotAllreduceKernel<(unsigned char)4, __nv_bfloat16, true, float4>(flashinfer::trtllm_mnnvl_allreduce::AllReduceKernelParams<__nv_bfloat16>)"
+dp0_pp0_tp2_dcp0_ep2_rank2,top_collective_5,54.492 ncclDevKernel_AllReduce_u8_RING(ncclDevKernelArgsStorage<4096ul>)
+dp0_pp0_tp2_dcp0_ep2_rank2,top_moe_gemm_1,438.538 fused_moe_kernel
+dp0_pp0_tp2_dcp0_ep2_rank2,top_moe_gemm_2,4.370 _grouped_gemma_rmsnorm_kernel
+dp0_pp0_tp2_dcp0_ep2_rank2,top_moe_other_1,"48.685 void vllm::moe::moe_sum_vec_kernel<c10::BFloat16, int, 8, false>(c10::BFloat16*, c10::BFloat16 const*, long, int, long, long, int const*, int const*, long, long)"
+dp0_pp0_tp2_dcp0_ep2_rank2,top_moe_other_2,"29.077 void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, int, int, int, unsigned long, int*, int, int, bool)"
+dp0_pp0_tp2_dcp0_ep2_rank2,top_moe_other_3,"27.134 void vllm::moe::topkGating<8, 256, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0, true>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*, double, bool const*)"
+dp0_pp0_tp2_dcp0_ep2_rank2,top_moe_other_4,"18.559 void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, unsigned long, int, int, int, bool, int*)"
+dp0_pp0_tp2_dcp0_ep2_rank2,top_attention_1,78.680 fused_recurrent_gated_delta_rule_packed_decode_kernel
+dp0_pp0_tp2_dcp0_ep2_rank2,top_attention_2,47.143 _qsa_sparse_paged_gqa_splitk_kernel
+dp0_pp0_tp2_dcp0_ep2_rank2,top_attention_3,13.576 _causal_conv1d_update_kernel
+dp0_pp0_tp2_dcp0_ep2_rank2,top_attention_4,12.605 _qsa_mqa_paged_uniform_kernel
+dp0_pp0_tp2_dcp0_ep2_rank2,top_attention_5,10.977 _qsa_prepare_kernel
+dp0_pp0_tp2_dcp0_ep2_rank2,top_other_1,181.394 _hc_combine_norm_kernel
+dp0_pp0_tp2_dcp0_ep2_rank2,top_other_2,"96.272 void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1})"
+dp0_pp0_tp2_dcp0_ep2_rank2,top_other_3,90.666 _hc_up_gate_mix_triton_kernel
+dp0_pp0_tp2_dcp0_ep2_rank2,top_other_4,"60.604 void per_token_group_quant_8bit_register_kernel<c10::BFloat16, c10::Float8_e4m3fn, false, true, 128>(c10::BFloat16 const*, void*, float*, long, float, float, float, int, int)"
+dp0_pp0_tp2_dcp0_ep2_rank2,top_other_5,57.244 nvjet_sm90_tst_64x8_64x16_2x4_h_bz_TNT
+dp0_pp0_tp3_dcp0_ep3_rank3,cpu_steps,200
+dp0_pp0_tp3_dcp0_ep3_rank3,gpu_steps,200
+dp0_pp0_tp3_dcp0_ep3_rank3,unannotated_steps,200
+dp0_pp0_tp3_dcp0_ep3_rank3,window_start_us,5638918443242.260
+dp0_pp0_tp3_dcp0_ep3_rank3,window_end_us,5638921239799.697
+dp0_pp0_tp3_dcp0_ep3_rank3,step_ms_sum,2735.038
+dp0_pp0_tp3_dcp0_ep3_rank3,step_ms_median,7.542
+dp0_pp0_tp3_dcp0_ep3_rank3,collective_ms,856.581
+dp0_pp0_tp3_dcp0_ep3_rank3,moe_gemm_ms,442.951
+dp0_pp0_tp3_dcp0_ep3_rank3,moe_other_ms,122.691
+dp0_pp0_tp3_dcp0_ep3_rank3,attention_ms,193.469
+dp0_pp0_tp3_dcp0_ep3_rank3,other_ms,1249.804
+dp0_pp0_tp3_dcp0_ep3_rank3,busy_ms,2518.546
+dp0_pp0_tp3_dcp0_ep3_rank3,idle_in_steps_ms,216.493
+dp0_pp0_tp3_dcp0_ep3_rank3,gap_between_steps_ms,1.938
+dp0_pp0_tp3_dcp0_ep3_rank3,unannotated_ms,59.581
+dp0_pp0_tp3_dcp0_ep3_rank3,top_collective_1,"361.485 void (anonymous namespace)::multimem_all_reduce_kernel<c10::BFloat16, 16>(c10::BFloat16*, unsigned long, unsigned int**, unsigned long, unsigned long)"
+dp0_pp0_tp3_dcp0_ep3_rank3,top_collective_2,"300.724 void vllm::cross_device_reduce_2stage<__nv_bfloat16, 4>(vllm::RankData*, vllm::RankSignals, vllm::Signal*, __nv_bfloat16*, int, int)"
+dp0_pp0_tp3_dcp0_ep3_rank3,top_collective_3,"101.922 void flashinfer::trtllm_mnnvl_allreduce::oneshotAllreduceFusionKernel<(unsigned char)4, __nv_bfloat16, false, (flashinfer::trtllm_mnnvl_allreduce::QuantType)0, float4>(flashinfer::trtllm_mnnvl_allreduce::AllReduceKernelParams<__nv_bfloat16>)"
+dp0_pp0_tp3_dcp0_ep3_rank3,top_collective_4,51.298 ncclDevKernel_AllReduce_u8_RING(ncclDevKernelArgsStorage<4096ul>)
+dp0_pp0_tp3_dcp0_ep3_rank3,top_collective_5,"41.152 void flashinfer::trtllm_mnnvl_allreduce::twoshotAllreduceKernel<(unsigned char)4, __nv_bfloat16, true, float4>(flashinfer::trtllm_mnnvl_allreduce::AllReduceKernelParams<__nv_bfloat16>)"
+dp0_pp0_tp3_dcp0_ep3_rank3,top_moe_gemm_1,438.583 fused_moe_kernel
+dp0_pp0_tp3_dcp0_ep3_rank3,top_moe_gemm_2,4.369 _grouped_gemma_rmsnorm_kernel
+dp0_pp0_tp3_dcp0_ep3_rank3,top_moe_other_1,"48.619 void vllm::moe::moe_sum_vec_kernel<c10::BFloat16, int, 8, false>(c10::BFloat16*, c10::BFloat16 const*, long, int, long, long, int const*, int const*, long, long)"
+dp0_pp0_tp3_dcp0_ep3_rank3,top_moe_other_2,"29.059 void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, int, int, int, unsigned long, int*, int, int, bool)"
+dp0_pp0_tp3_dcp0_ep3_rank3,top_moe_other_3,"27.149 void vllm::moe::topkGating<8, 256, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0, true>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*, double, bool const*)"
+dp0_pp0_tp3_dcp0_ep3_rank3,top_moe_other_4,"17.865 void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, unsigned long, int, int, int, bool, int*)"
+dp0_pp0_tp3_dcp0_ep3_rank3,top_attention_1,78.793 fused_recurrent_gated_delta_rule_packed_decode_kernel
+dp0_pp0_tp3_dcp0_ep3_rank3,top_attention_2,47.122 _qsa_sparse_paged_gqa_splitk_kernel
+dp0_pp0_tp3_dcp0_ep3_rank3,top_attention_3,13.571 _causal_conv1d_update_kernel
+dp0_pp0_tp3_dcp0_ep3_rank3,top_attention_4,12.572 _qsa_mqa_paged_uniform_kernel
+dp0_pp0_tp3_dcp0_ep3_rank3,top_attention_5,10.968 _qsa_prepare_kernel
+dp0_pp0_tp3_dcp0_ep3_rank3,top_other_1,169.403 _hc_combine_norm_kernel
+dp0_pp0_tp3_dcp0_ep3_rank3,top_other_2,"95.864 void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1})"
+dp0_pp0_tp3_dcp0_ep3_rank3,top_other_3,90.655 _hc_up_gate_mix_triton_kernel
+dp0_pp0_tp3_dcp0_ep3_rank3,top_other_4,"60.550 void per_token_group_quant_8bit_register_kernel<c10::BFloat16, c10::Float8_e4m3fn, false, true, 128>(c10::BFloat16 const*, void*, float*, long, float, float, float, int, int)"
+dp0_pp0_tp3_dcp0_ep3_rank3,top_other_5,57.227 nvjet_sm90_tst_64x8_64x16_2x4_h_bz_TNT

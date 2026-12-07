@@ -1,0 +1,147 @@
+# source: bench/analyze/profiler_summary.py; profile/traces/*.pt.trace.json.gz
+# classes (first match, else other): collective: ^ncclDevKernel_|allreduce|all_reduce|cross_device_reduce; moe_gemm: fused_moe_kernel|fp8_blockscale_gemm|moe_gemm|grouped_gemm; moe_other: moe|topkgating|cutlass_kernels::finalize|expandinputrows; attention: gated_delta|gdn|_qsa_|fmha|flash_?attn|attention|causal_conv
+rank,stat,value
+dp0_pp0_tp0_dcp0_ep0_rank0,cpu_steps,200
+dp0_pp0_tp0_dcp0_ep0_rank0,gpu_steps,199
+dp0_pp0_tp0_dcp0_ep0_rank0,unannotated_steps,198
+dp0_pp0_tp0_dcp0_ep0_rank0,window_start_us,5639309870981.760
+dp0_pp0_tp0_dcp0_ep0_rank0,window_end_us,5639351683206.259
+dp0_pp0_tp0_dcp0_ep0_rank0,step_ms_sum,2692.664
+dp0_pp0_tp0_dcp0_ep0_rank0,step_ms_median,8.684
+dp0_pp0_tp0_dcp0_ep0_rank0,collective_ms,470.982
+dp0_pp0_tp0_dcp0_ep0_rank0,moe_gemm_ms,125.611
+dp0_pp0_tp0_dcp0_ep0_rank0,moe_other_ms,110.524
+dp0_pp0_tp0_dcp0_ep0_rank0,attention_ms,174.000
+dp0_pp0_tp0_dcp0_ep0_rank0,other_ms,1414.799
+dp0_pp0_tp0_dcp0_ep0_rank0,busy_ms,2068.587
+dp0_pp0_tp0_dcp0_ep0_rank0,idle_in_steps_ms,624.076
+dp0_pp0_tp0_dcp0_ep0_rank0,gap_between_steps_ms,25.300
+dp0_pp0_tp0_dcp0_ep0_rank0,unannotated_ms,39094.261
+dp0_pp0_tp0_dcp0_ep0_rank0,top_collective_1,282.900 ncclDevKernel_AllGather_RING(ncclDevKernelArgsStorage<4096ul>)
+dp0_pp0_tp0_dcp0_ep0_rank0,top_collective_2,131.462 ncclDevKernel_ReduceScatter_bf16_RING(ncclDevKernelArgsStorage<4096ul>)
+dp0_pp0_tp0_dcp0_ep0_rank0,top_collective_3,42.074 ncclDevKernel_AllGatherV_RING(ncclDevKernelArgsStorage<4096ul>)
+dp0_pp0_tp0_dcp0_ep0_rank0,top_collective_4,14.546 ncclDevKernel_Reduce_bf16_RING(ncclDevKernelArgsStorage<4096ul>)
+dp0_pp0_tp0_dcp0_ep0_rank0,top_moe_gemm_1,"122.241 void tensorrt_llm::kernels::fp8_blockscale_gemm::scale_1x128_kernel<false, __nv_bfloat16, __nv_fp8_e4m3>(__nv_fp8_e4m3*, float*, __nv_bfloat16 const*, long const*, int, int, long, unsigned int, unsigned int)"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_moe_gemm_2,3.370 _grouped_gemma_rmsnorm_kernel
+dp0_pp0_tp0_dcp0_ep0_rank0,top_moe_other_1,"46.996 void tensorrt_llm::kernels::cutlass_kernels::finalizeMoeRoutingKernel<__nv_bfloat16, __nv_bfloat16, __nv_bfloat16, (tensorrt_llm::kernels::cutlass_kernels::ScaleMode)1>(__nv_bfloat16 const*, __nv_bfloat16*, __nv_bfloat16 const*, float const*, int const*, int const*, long, long, long, int, int)"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_moe_other_2,"28.426 void tensorrt_llm::kernels::cutlass_kernels::expandInputRowsKernel<__nv_bfloat16, __nv_bfloat16, (tensorrt_llm::kernels::cutlass_kernels::TmaWarpSpecializedGroupedGemmInput::FpXBlockScalingType)2, false, false, std::integral_constant<bool, false> >(__nv_bfloat16 const*, __nv_bfloat16*, float const*, float*, int const*, int const*, long, long, long, float const*, bool, long const*, unsigned char*, unsigned char const*, bool, long, __nv_bfloat16 const*, float*, float const*, float const**)"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_moe_other_3,"25.135 void vllm::moe::topkGating<8, 256, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0, true>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*, double, bool const*)"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_moe_other_4,"9.968 void tensorrt_llm::kernels::cutlass_kernels::padEmptyFp8BlockScaleMoeInputKernel<__nv_bfloat16>(__nv_bfloat16*, long const*, long*, int, long)"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_attention_1,79.552 fused_recurrent_gated_delta_rule_packed_decode_kernel
+dp0_pp0_tp0_dcp0_ep0_rank0,top_attention_2,31.961 _qsa_sparse_paged_gqa_splitk_kernel
+dp0_pp0_tp0_dcp0_ep0_rank0,top_attention_3,13.775 _causal_conv1d_update_kernel
+dp0_pp0_tp0_dcp0_ep0_rank0,top_attention_4,11.420 _qsa_mqa_paged_uniform_kernel
+dp0_pp0_tp0_dcp0_ep0_rank0,top_attention_5,9.849 _qsa_prepare_kernel
+dp0_pp0_tp0_dcp0_ep0_rank0,top_other_1,"135.290 void deep_gemm::fp8_gemm_kernel<1024u, 2048u, 128u, 128u, 128u, 64u, 5u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<1024u, 128u, 128u, 64u, 1u, 8u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_other_2,"91.315 void deep_gemm::fp8_gemm_kernel<2048u, 512u, 128u, 128u, 128u, 64u, 5u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<2048u, 128u, 128u, 64u, 1u, 16u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_other_3,"88.302 void deep_gemm::fp8_gemm_kernel<1024u, 2048u, 64u, 128u, 128u, 64u, 8u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<1024u, 64u, 128u, 64u, 1u, 8u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+dp0_pp0_tp0_dcp0_ep0_rank0,top_other_4,71.595 nvjet_sm90_tst_64x8_64x16_4x1_v_bz_TNT
+dp0_pp0_tp0_dcp0_ep0_rank0,top_other_5,68.085 _hc_combine_norm_kernel
+dp1_pp0_tp0_dcp0_ep1_rank0,cpu_steps,200
+dp1_pp0_tp0_dcp0_ep1_rank0,gpu_steps,203
+dp1_pp0_tp0_dcp0_ep1_rank0,unannotated_steps,200
+dp1_pp0_tp0_dcp0_ep1_rank0,window_start_us,5639309866498.893
+dp1_pp0_tp0_dcp0_ep1_rank0,window_end_us,5639312816813.452
+dp1_pp0_tp0_dcp0_ep1_rank0,step_ms_sum,2843.281
+dp1_pp0_tp0_dcp0_ep1_rank0,step_ms_median,8.678
+dp1_pp0_tp0_dcp0_ep1_rank0,collective_ms,898.126
+dp1_pp0_tp0_dcp0_ep1_rank0,moe_gemm_ms,126.035
+dp1_pp0_tp0_dcp0_ep1_rank0,moe_other_ms,111.646
+dp1_pp0_tp0_dcp0_ep1_rank0,attention_ms,180.187
+dp1_pp0_tp0_dcp0_ep1_rank0,other_ms,1431.484
+dp1_pp0_tp0_dcp0_ep1_rank0,busy_ms,2517.660
+dp1_pp0_tp0_dcp0_ep1_rank0,idle_in_steps_ms,325.621
+dp1_pp0_tp0_dcp0_ep1_rank0,gap_between_steps_ms,27.590
+dp1_pp0_tp0_dcp0_ep1_rank0,unannotated_ms,79.444
+dp1_pp0_tp0_dcp0_ep1_rank0,top_collective_1,425.964 ncclDevKernel_AllGather_RING(ncclDevKernelArgsStorage<4096ul>)
+dp1_pp0_tp0_dcp0_ep1_rank0,top_collective_2,284.281 ncclDevKernel_AllGatherV_RING(ncclDevKernelArgsStorage<4096ul>)
+dp1_pp0_tp0_dcp0_ep1_rank0,top_collective_3,154.233 ncclDevKernel_ReduceScatter_bf16_RING(ncclDevKernelArgsStorage<4096ul>)
+dp1_pp0_tp0_dcp0_ep1_rank0,top_collective_4,33.648 ncclDevKernel_Reduce_bf16_RING(ncclDevKernelArgsStorage<4096ul>)
+dp1_pp0_tp0_dcp0_ep1_rank0,top_moe_gemm_1,"122.634 void tensorrt_llm::kernels::fp8_blockscale_gemm::scale_1x128_kernel<false, __nv_bfloat16, __nv_fp8_e4m3>(__nv_fp8_e4m3*, float*, __nv_bfloat16 const*, long const*, int, int, long, unsigned int, unsigned int)"
+dp1_pp0_tp0_dcp0_ep1_rank0,top_moe_gemm_2,3.401 _grouped_gemma_rmsnorm_kernel
+dp1_pp0_tp0_dcp0_ep1_rank0,top_moe_other_1,"47.478 void tensorrt_llm::kernels::cutlass_kernels::finalizeMoeRoutingKernel<__nv_bfloat16, __nv_bfloat16, __nv_bfloat16, (tensorrt_llm::kernels::cutlass_kernels::ScaleMode)1>(__nv_bfloat16 const*, __nv_bfloat16*, __nv_bfloat16 const*, float const*, int const*, int const*, long, long, long, int, int)"
+dp1_pp0_tp0_dcp0_ep1_rank0,top_moe_other_2,"28.692 void tensorrt_llm::kernels::cutlass_kernels::expandInputRowsKernel<__nv_bfloat16, __nv_bfloat16, (tensorrt_llm::kernels::cutlass_kernels::TmaWarpSpecializedGroupedGemmInput::FpXBlockScalingType)2, false, false, std::integral_constant<bool, false> >(__nv_bfloat16 const*, __nv_bfloat16*, float const*, float*, int const*, int const*, long, long, long, float const*, bool, long const*, unsigned char*, unsigned char const*, bool, long, __nv_bfloat16 const*, float*, float const*, float const**)"
+dp1_pp0_tp0_dcp0_ep1_rank0,top_moe_other_3,"25.343 void vllm::moe::topkGating<8, 256, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0, true>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*, double, bool const*)"
+dp1_pp0_tp0_dcp0_ep1_rank0,top_moe_other_4,"10.132 void tensorrt_llm::kernels::cutlass_kernels::padEmptyFp8BlockScaleMoeInputKernel<__nv_bfloat16>(__nv_bfloat16*, long const*, long*, int, long)"
+dp1_pp0_tp0_dcp0_ep1_rank0,top_attention_1,81.587 fused_recurrent_gated_delta_rule_packed_decode_kernel
+dp1_pp0_tp0_dcp0_ep1_rank0,top_attention_2,32.792 _qsa_sparse_paged_gqa_splitk_kernel
+dp1_pp0_tp0_dcp0_ep1_rank0,top_attention_3,13.904 _causal_conv1d_update_kernel
+dp1_pp0_tp0_dcp0_ep1_rank0,top_attention_4,11.471 _qsa_mqa_paged_uniform_kernel
+dp1_pp0_tp0_dcp0_ep1_rank0,top_attention_5,9.878 _qsa_prepare_kernel
+dp1_pp0_tp0_dcp0_ep1_rank0,top_other_1,"139.701 void deep_gemm::fp8_gemm_kernel<1024u, 2048u, 128u, 128u, 128u, 64u, 5u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<1024u, 128u, 128u, 64u, 1u, 8u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+dp1_pp0_tp0_dcp0_ep1_rank0,top_other_2,"94.090 void deep_gemm::fp8_gemm_kernel<2048u, 512u, 128u, 128u, 128u, 64u, 5u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<2048u, 128u, 128u, 64u, 1u, 16u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+dp1_pp0_tp0_dcp0_ep1_rank0,top_other_3,"88.415 void deep_gemm::fp8_gemm_kernel<1024u, 2048u, 64u, 128u, 128u, 64u, 8u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<1024u, 64u, 128u, 64u, 1u, 8u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+dp1_pp0_tp0_dcp0_ep1_rank0,top_other_4,74.389 nvjet_sm90_tst_64x8_64x16_4x1_v_bz_TNT
+dp1_pp0_tp0_dcp0_ep1_rank0,top_other_5,68.270 _hc_combine_norm_kernel
+dp2_pp0_tp0_dcp0_ep2_rank0,cpu_steps,139
+dp2_pp0_tp0_dcp0_ep2_rank0,gpu_steps,137
+dp2_pp0_tp0_dcp0_ep2_rank0,unannotated_steps,136
+dp2_pp0_tp0_dcp0_ep2_rank0,window_start_us,5639309866384.142
+dp2_pp0_tp0_dcp0_ep2_rank0,window_end_us,5639391477327.714
+dp2_pp0_tp0_dcp0_ep2_rank0,step_ms_sum,2422.010
+dp2_pp0_tp0_dcp0_ep2_rank0,step_ms_median,9.410
+dp2_pp0_tp0_dcp0_ep2_rank0,collective_ms,615.211
+dp2_pp0_tp0_dcp0_ep2_rank0,moe_gemm_ms,111.224
+dp2_pp0_tp0_dcp0_ep2_rank0,moe_other_ms,89.341
+dp2_pp0_tp0_dcp0_ep2_rank0,attention_ms,159.766
+dp2_pp0_tp0_dcp0_ep2_rank0,other_ms,1139.331
+dp2_pp0_tp0_dcp0_ep2_rank0,busy_ms,1958.210
+dp2_pp0_tp0_dcp0_ep2_rank0,idle_in_steps_ms,463.800
+dp2_pp0_tp0_dcp0_ep2_rank0,gap_between_steps_ms,18.100
+dp2_pp0_tp0_dcp0_ep2_rank0,unannotated_ms,79170.834
+dp2_pp0_tp0_dcp0_ep2_rank0,top_collective_1,275.609 ncclDevKernel_AllGather_RING(ncclDevKernelArgsStorage<4096ul>)
+dp2_pp0_tp0_dcp0_ep2_rank0,top_collective_2,200.878 ncclDevKernel_AllGatherV_RING(ncclDevKernelArgsStorage<4096ul>)
+dp2_pp0_tp0_dcp0_ep2_rank0,top_collective_3,109.958 ncclDevKernel_ReduceScatter_bf16_RING(ncclDevKernelArgsStorage<4096ul>)
+dp2_pp0_tp0_dcp0_ep2_rank0,top_collective_4,28.765 ncclDevKernel_Reduce_bf16_RING(ncclDevKernelArgsStorage<4096ul>)
+dp2_pp0_tp0_dcp0_ep2_rank0,top_moe_gemm_1,"108.218 void tensorrt_llm::kernels::fp8_blockscale_gemm::scale_1x128_kernel<false, __nv_bfloat16, __nv_fp8_e4m3>(__nv_fp8_e4m3*, float*, __nv_bfloat16 const*, long const*, int, int, long, unsigned int, unsigned int)"
+dp2_pp0_tp0_dcp0_ep2_rank0,top_moe_gemm_2,3.005 _grouped_gemma_rmsnorm_kernel
+dp2_pp0_tp0_dcp0_ep2_rank0,top_moe_other_1,"40.815 void tensorrt_llm::kernels::cutlass_kernels::finalizeMoeRoutingKernel<__nv_bfloat16, __nv_bfloat16, __nv_bfloat16, (tensorrt_llm::kernels::cutlass_kernels::ScaleMode)1>(__nv_bfloat16 const*, __nv_bfloat16*, __nv_bfloat16 const*, float const*, int const*, int const*, long, long, long, int, int)"
+dp2_pp0_tp0_dcp0_ep2_rank0,top_moe_other_2,"24.298 void tensorrt_llm::kernels::cutlass_kernels::expandInputRowsKernel<__nv_bfloat16, __nv_bfloat16, (tensorrt_llm::kernels::cutlass_kernels::TmaWarpSpecializedGroupedGemmInput::FpXBlockScalingType)2, false, false, std::integral_constant<bool, false> >(__nv_bfloat16 const*, __nv_bfloat16*, float const*, float*, int const*, int const*, long, long, long, float const*, bool, long const*, unsigned char*, unsigned char const*, bool, long, __nv_bfloat16 const*, float*, float const*, float const**)"
+dp2_pp0_tp0_dcp0_ep2_rank0,top_moe_other_3,"17.342 void vllm::moe::topkGating<8, 256, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0, true>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*, double, bool const*)"
+dp2_pp0_tp0_dcp0_ep2_rank0,top_moe_other_4,"6.886 void tensorrt_llm::kernels::cutlass_kernels::padEmptyFp8BlockScaleMoeInputKernel<__nv_bfloat16>(__nv_bfloat16*, long const*, long*, int, long)"
+dp2_pp0_tp0_dcp0_ep2_rank0,top_attention_1,76.172 fused_recurrent_gated_delta_rule_packed_decode_kernel
+dp2_pp0_tp0_dcp0_ep2_rank0,top_attention_2,29.256 _qsa_sparse_paged_gqa_splitk_kernel
+dp2_pp0_tp0_dcp0_ep2_rank0,top_attention_3,10.096 _causal_conv1d_update_kernel
+dp2_pp0_tp0_dcp0_ep2_rank0,top_attention_4,9.007 kernel_cutlass_kernel_flashinfergdn_kernelsdelta_rule_dsldelta_rule_sm90_FullyFusedDeltaRuleSm90_object_at__tensorptrf32gmemalign16o1_tensorptrf32gmemalign16o1_CopyAtom_ThrID10_TVLayoutSr_0
+dp2_pp0_tp0_dcp0_ep2_rank0,top_attention_5,8.975 _qsa_mqa_paged_uniform_kernel
+dp2_pp0_tp0_dcp0_ep2_rank0,top_other_1,"137.601 void deep_gemm::fp8_gemm_kernel<1024u, 2048u, 128u, 128u, 128u, 64u, 5u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<1024u, 128u, 128u, 64u, 1u, 8u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+dp2_pp0_tp0_dcp0_ep2_rank0,top_other_2,"93.129 void deep_gemm::fp8_gemm_kernel<2048u, 512u, 128u, 128u, 128u, 64u, 5u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<2048u, 128u, 128u, 64u, 1u, 16u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+dp2_pp0_tp0_dcp0_ep2_rank0,top_other_3,"89.934 void deep_gemm::fp8_gemm_kernel<1024u, 2048u, 64u, 128u, 128u, 64u, 8u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<1024u, 64u, 128u, 64u, 1u, 8u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+dp2_pp0_tp0_dcp0_ep2_rank0,top_other_4,62.816 kernel_cutlass_kernel_vllmmodelsqwen4_expnvidiaopscute_dsl_hc_down_silu_mmaHcDownSiluMma_object_at__tensorptrbf16_gmem_align16_o_i64_div81_tensorptrbf16_gmem_align16_o_i64_div81_tensorptr_0
+dp2_pp0_tp0_dcp0_ep2_rank0,top_other_5,"55.389 void deep_gemm::fp8_gemm_kernel<2048u, 512u, 64u, 128u, 128u, 64u, 8u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<2048u, 64u, 128u, 64u, 1u, 16u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+dp3_pp0_tp0_dcp0_ep3_rank0,cpu_steps,139
+dp3_pp0_tp0_dcp0_ep3_rank0,gpu_steps,138
+dp3_pp0_tp0_dcp0_ep3_rank0,unannotated_steps,137
+dp3_pp0_tp0_dcp0_ep3_rank0,window_start_us,5639309870748.895
+dp3_pp0_tp0_dcp0_ep3_rank0,window_end_us,5639391477326.607
+dp3_pp0_tp0_dcp0_ep3_rank0,step_ms_sum,2337.800
+dp3_pp0_tp0_dcp0_ep3_rank0,step_ms_median,9.405
+dp3_pp0_tp0_dcp0_ep3_rank0,collective_ms,701.235
+dp3_pp0_tp0_dcp0_ep3_rank0,moe_gemm_ms,113.379
+dp3_pp0_tp0_dcp0_ep3_rank0,moe_other_ms,89.707
+dp3_pp0_tp0_dcp0_ep3_rank0,attention_ms,155.654
+dp3_pp0_tp0_dcp0_ep3_rank0,other_ms,1138.513
+dp3_pp0_tp0_dcp0_ep3_rank0,busy_ms,2042.062
+dp3_pp0_tp0_dcp0_ep3_rank0,idle_in_steps_ms,295.739
+dp3_pp0_tp0_dcp0_ep3_rank0,gap_between_steps_ms,23.542
+dp3_pp0_tp0_dcp0_ep3_rank0,unannotated_ms,79245.235
+dp3_pp0_tp0_dcp0_ep3_rank0,top_collective_1,326.295 ncclDevKernel_AllGather_RING(ncclDevKernelArgsStorage<4096ul>)
+dp3_pp0_tp0_dcp0_ep3_rank0,top_collective_2,227.356 ncclDevKernel_AllGatherV_RING(ncclDevKernelArgsStorage<4096ul>)
+dp3_pp0_tp0_dcp0_ep3_rank0,top_collective_3,119.648 ncclDevKernel_ReduceScatter_bf16_RING(ncclDevKernelArgsStorage<4096ul>)
+dp3_pp0_tp0_dcp0_ep3_rank0,top_collective_4,27.937 ncclDevKernel_Reduce_bf16_RING(ncclDevKernelArgsStorage<4096ul>)
+dp3_pp0_tp0_dcp0_ep3_rank0,top_moe_gemm_1,"110.451 void tensorrt_llm::kernels::fp8_blockscale_gemm::scale_1x128_kernel<false, __nv_bfloat16, __nv_fp8_e4m3>(__nv_fp8_e4m3*, float*, __nv_bfloat16 const*, long const*, int, int, long, unsigned int, unsigned int)"
+dp3_pp0_tp0_dcp0_ep3_rank0,top_moe_gemm_2,2.928 _grouped_gemma_rmsnorm_kernel
+dp3_pp0_tp0_dcp0_ep3_rank0,top_moe_other_1,"40.971 void tensorrt_llm::kernels::cutlass_kernels::finalizeMoeRoutingKernel<__nv_bfloat16, __nv_bfloat16, __nv_bfloat16, (tensorrt_llm::kernels::cutlass_kernels::ScaleMode)1>(__nv_bfloat16 const*, __nv_bfloat16*, __nv_bfloat16 const*, float const*, int const*, int const*, long, long, long, int, int)"
+dp3_pp0_tp0_dcp0_ep3_rank0,top_moe_other_2,"24.666 void tensorrt_llm::kernels::cutlass_kernels::expandInputRowsKernel<__nv_bfloat16, __nv_bfloat16, (tensorrt_llm::kernels::cutlass_kernels::TmaWarpSpecializedGroupedGemmInput::FpXBlockScalingType)2, false, false, std::integral_constant<bool, false> >(__nv_bfloat16 const*, __nv_bfloat16*, float const*, float*, int const*, int const*, long, long, long, float const*, bool, long const*, unsigned char*, unsigned char const*, bool, long, __nv_bfloat16 const*, float*, float const*, float const**)"
+dp3_pp0_tp0_dcp0_ep3_rank0,top_moe_other_3,"17.186 void vllm::moe::topkGating<8, 256, 4, 16, 32, int, __nv_bfloat16, (vllm::moe::ScoringFunc)0, true>(__nv_bfloat16 const*, bool const*, float*, int, int*, int*, int, int, int, bool, float const*, double, bool const*)"
+dp3_pp0_tp0_dcp0_ep3_rank0,top_moe_other_4,"6.884 void tensorrt_llm::kernels::cutlass_kernels::padEmptyFp8BlockScaleMoeInputKernel<__nv_bfloat16>(__nv_bfloat16*, long const*, long*, int, long)"
+dp3_pp0_tp0_dcp0_ep3_rank0,top_attention_1,75.246 fused_recurrent_gated_delta_rule_packed_decode_kernel
+dp3_pp0_tp0_dcp0_ep3_rank0,top_attention_2,28.322 _qsa_sparse_paged_gqa_splitk_kernel
+dp3_pp0_tp0_dcp0_ep3_rank0,top_attention_3,10.031 _causal_conv1d_update_kernel
+dp3_pp0_tp0_dcp0_ep3_rank0,top_attention_4,9.147 kernel_cutlass_kernel_flashinfergdn_kernelsdelta_rule_dsldelta_rule_sm90_FullyFusedDeltaRuleSm90_object_at__tensorptrf32gmemalign16o1_tensorptrf32gmemalign16o1_CopyAtom_ThrID10_TVLayoutSr_0
+dp3_pp0_tp0_dcp0_ep3_rank0,top_attention_5,8.730 _qsa_mqa_paged_uniform_kernel
+dp3_pp0_tp0_dcp0_ep3_rank0,top_other_1,"137.553 void deep_gemm::fp8_gemm_kernel<1024u, 2048u, 128u, 128u, 128u, 64u, 5u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<1024u, 128u, 128u, 64u, 1u, 8u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+dp3_pp0_tp0_dcp0_ep3_rank0,top_other_2,"92.501 void deep_gemm::fp8_gemm_kernel<2048u, 512u, 128u, 128u, 128u, 64u, 5u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<2048u, 128u, 128u, 64u, 1u, 16u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+dp3_pp0_tp0_dcp0_ep3_rank0,top_other_3,"89.615 void deep_gemm::fp8_gemm_kernel<1024u, 2048u, 64u, 128u, 128u, 64u, 8u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<1024u, 64u, 128u, 64u, 1u, 8u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+dp3_pp0_tp0_dcp0_ep3_rank0,top_other_4,62.528 kernel_cutlass_kernel_vllmmodelsqwen4_expnvidiaopscute_dsl_hc_down_silu_mmaHcDownSiluMma_object_at__tensorptrbf16_gmem_align16_o_i64_div81_tensorptrbf16_gmem_align16_o_i64_div81_tensorptr_0
+dp3_pp0_tp0_dcp0_ep3_rank0,top_other_5,"54.847 void deep_gemm::fp8_gemm_kernel<2048u, 512u, 64u, 128u, 128u, 64u, 8u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<2048u, 64u, 128u, 64u, 1u, 16u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"

@@ -16,7 +16,14 @@ and per part, over layers, their median, min and max (layer "median", "min", "ma
 Per part, over every (request, layer): concentration = share of the request's choices in
 that layer that went to its k most chosen experts (1 would mean the same k experts for every
 token), and distinct = experts the request chose there; median, p10, p90 (nearest rank), max
-of concentration and median, min, max of distinct (layer "requests"). No verdict.
+of concentration and median, min, max of distinct (layer "requests").
+Per part, the choices that went to the experts of each expert-parallel rank: ep_rank<k>_share
+per layer and over all layers (layer "all"), and the largest share of one rank in one layer
+(layer "max": value, layer, rank). The ranks and the placement are read from the
+"Expert placement strategy" line of logs/server.log; only "linear" is mapped (vLLM f31448d,
+fused_moe/expert_map_manager.py:66-79: rank k holds a run of consecutive ids). zero_rows counts
+(position, layer) rows whose choices are all expert 0, the mark of a dense layer. This is a
+reconstruction from the router's choices; how long a GPU waited is not measured. No verdict.
 
 Usage: python3 bench/analyze/routing.py --run-dir DIR [--out FILE]
 """
@@ -24,19 +31,53 @@ Usage: python3 bench/analyze/routing.py --run-dir DIR [--out FILE]
 import gzip
 import io
 import json
+import re
 import statistics
+from pathlib import Path
 
 import numpy as np
 
-from runfiles import arguments, find, fmt, no_data, read_rows, write_table
+from runfiles import arguments, find, fmt, no_data, open_text, read_rows, write_table
+from summarize import percentile
 
 FIELDS = ("part", "layer", "stat", "value")
 PARTS = ("prompt", "gen")
+PLACEMENT = re.compile(r"\[EP Rank \d+/(\d+)\].*Expert placement strategy: (\w+)\. "
+                       r"Local/global number of experts: \d+/(\d+)")
 
 
-def nearest_rank(values: list[float], q: float) -> float:
-    ordered = sorted(values)
-    return ordered[min(len(ordered) - 1, int(q * (len(ordered) - 1) + 0.5))]
+def ep_ranks(run_dir: Path, experts: int) -> tuple[np.ndarray | None, str]:
+    """The expert-parallel rank of every expert id, or None and why not."""
+    path = find(run_dir, "logs/server.log")
+    match = None
+    if path is not None:
+        with open_text(path) as handle:
+            match = next((m for m in map(PLACEMENT.search, handle) if m), None)
+    if match is None:
+        return None, "no expert placement line in logs/server.log"
+    ranks, strategy, total = int(match[1]), match[2], int(match[3])
+    if strategy != "linear" or total != experts:
+        return None, f"placement {strategy} of {total} experts is not mapped"
+    base, extra = divmod(experts, ranks)
+    sizes = [base + (1 if k < extra else 0) for k in range(ranks)]
+    return np.repeat(np.arange(ranks), sizes), f"linear, {ranks} ranks"
+
+
+def rank_rows(part: str, counts: np.ndarray, rank_of: np.ndarray) -> list[list[str]]:
+    ranks = int(rank_of.max()) + 1
+    per_rank = np.stack([counts[:, rank_of == k].sum(axis=1) for k in range(ranks)], axis=1)
+    used = per_rank.sum(axis=1) > 0
+    shares = per_rank[used] / per_rank[used].sum(axis=1, keepdims=True)
+    layers = np.flatnonzero(used)
+    rows = [[part, str(layer), f"ep_rank{k}_share", fmt(float(share[k]), 6)]
+            for layer, share in zip(layers.tolist(), shares) for k in range(ranks)]
+    total = per_rank.sum(axis=0) / per_rank.sum()
+    rows += [[part, "all", f"ep_rank{k}_share", fmt(float(total[k]), 6)] for k in range(ranks)]
+    row, rank = divmod(int(shares.argmax()), ranks)
+    rows += [[part, "max", "ep_rank_share", fmt(float(shares[row, rank]), 6)],
+             [part, "max", "ep_rank_share_layer", str(int(layers[row]))],
+             [part, "max", "ep_rank_share_rank", str(rank)]]
+    return rows
 
 
 def per_layer_counts(choices: np.ndarray, experts: int) -> np.ndarray:
@@ -72,8 +113,8 @@ def request_rows(part: str, shares: list[float], distinct: list[float]) -> list[
     if not shares:
         return []
     stats = [("pairs", float(len(shares))), ("concentration_median", statistics.median(shares)),
-             ("concentration_p10", nearest_rank(shares, 0.10)),
-             ("concentration_p90", nearest_rank(shares, 0.90)),
+             ("concentration_p10", percentile(shares, 0.10)),
+             ("concentration_p90", percentile(shares, 0.90)),
              ("concentration_max", max(shares)), ("distinct_median", statistics.median(distinct)),
              ("distinct_min", min(distinct)), ("distinct_max", max(distinct))]
     return [[part, "requests", stat, fmt(value, 6)] for stat, value in stats]
@@ -91,6 +132,7 @@ def main() -> None:
     shares: dict[str, list[float]] = {p: [] for p in PARTS}
     distinct: dict[str, list[float]] = {p: [] for p in PARTS}
     positions = {p: 0 for p in PARTS}
+    zero_rows = {p: 0 for p in PARTS}
     k = 0
     for r in measured:
         path = run_dir / "metrics" / "routing" / f"{r['request_id']}.npy.gz"
@@ -101,6 +143,7 @@ def main() -> None:
             if not len(rows):
                 continue
             positions[part] += len(rows)
+            zero_rows[part] += int((rows == 0).all(axis=2).sum())
             counts = per_layer_counts(rows, experts)
             totals[part] = totals[part] + counts if part in totals else counts
             top = np.sort(counts, axis=1)[:, -k:].sum(axis=1) / (len(rows) * k)
@@ -110,13 +153,18 @@ def main() -> None:
         no_data(f"no measured request with routed experts in {table.name}")
         return
     rows = [["all", "", "requests", str(len(measured))], ["all", "", "num_experts", str(experts)]]
+    rank_of, placement = ep_ranks(run_dir, experts)
+    rows.append(["all", "", "ep_placement", placement])
     rows += [[part, "", "positions", str(positions[part])] for part in PARTS]
+    rows += [[part, "", "zero_rows", str(zero_rows[part])] for part in PARTS]
     for part in PARTS:
         if part in totals:
             rows += layer_rows(part, totals[part], k)
+            if rank_of is not None:
+                rows += rank_rows(part, totals[part], rank_of)
         rows += request_rows(part, shares[part], distinct[part])
     write_table(out, ["source: bench/analyze/routing.py; metrics/routing.csv (warmup 0), "
-                      "metrics/routing/*.npy.gz, config/model_config.json",
+                      "metrics/routing/*.npy.gz, config/model_config.json, logs/server.log",
                       "prompt = rows below prompt_tokens, gen = the rest; position order "
                       "checked in vLLM f31448d, unverified for the pod's f247de72"],
                 FIELDS, rows)

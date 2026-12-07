@@ -1,0 +1,33 @@
+# source: bench/analyze/server_config.py; server.log, metrics/metrics_at_start.txt, config/
+# a logged value: one row per value, with every process that logged it and the first line
+quantity,value,processes,source
+custom_fusions,"norm_quant, act_quant, allreduce_rms",MainProcess ApiServer_1 ApiServer_3 ApiServer_0 ApiServer_2 EngineCore,logs/server.log:21
+fuse_allreduce_rms,on,MainProcess ApiServer_1 ApiServer_3 ApiServer_0 ApiServer_2 EngineCore,logs/server.log:21
+allreduce:tp:0,"FLASHINFER, CUSTOM, SYMM_MEM, PYNCCL",Worker,logs/server.log:87
+allreduce:ep:0,PYNCCL,Worker,logs/server.log:88
+moe_kernel,"FlashInferExperts [w=float8_e4m3fn, a=float8_e4m3fn] x 40 layers",Worker_TP0_EP0,logs/server.log:163
+model_memory_gib,9.55,Worker_TP0_EP0 Worker_TP1_EP1 Worker_TP3_EP3 Worker_TP2_EP2,logs/server.log:164
+attention_block_tokens,1088,Worker_TP0_EP0 Worker_TP1_EP1 Worker_TP3_EP3 Worker_TP2_EP2,logs/server.log:167
+kv_group_sizes,"1088, 1088, 1088, 1088, 4, 1088",EngineCore Worker_TP0_EP0,logs/server.log:191
+kv_cache_tokens,"1,324,646",EngineCore,logs/server.log:388
+kv_blocks_local,9702 (53.48 GiB),Worker_TP1_EP1 Worker_TP2_EP2 Worker_TP3_EP3 Worker_TP0_EP0,logs/server.log:389
+moe_dispatch,not found,,logs/server.log
+eplb_rearrange,not found,,logs/server.log
+kv_blocks_metrics,9702,engine 0,metrics/metrics_at_start.txt
+env:VLLM_NO_USAGE_STATS,1,,config/server_env.txt
+env:VLLM_DO_NOT_TRACK,1,,config/server_env.txt
+env:DO_NOT_TRACK,1,,config/server_env.txt
+env:HF_HUB_DISABLE_TELEMETRY,1,,config/server_env.txt
+env:HF_HUB_OFFLINE,1,,config/server_env.txt
+env:HF_HOME,/workspace/hf-cache,,config/server_env.txt
+env:VLLM_USE_RUST_FRONTEND,0,,config/server_env.txt
+env:VLLM_ENGINE_READY_TIMEOUT_S,1800,,config/server_env.txt
+load:mode,routing,,config/routing-filler.toml
+load:prompt_set,filler,,config/routing-filler.toml
+load:levels,[50],,config/routing-filler.toml
+load:per_client,40,,config/routing-filler.toml
+load:warmup,2,,config/routing-filler.toml
+load:idle_s,10,,config/routing-filler.toml
+load:max_tokens,256,,config/routing-filler.toml
+load:target_prompt_tokens,512,,config/routing-filler.toml
+prompts_sha256,not found,,config/prompts.jsonl

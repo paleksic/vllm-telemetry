@@ -4,7 +4,7 @@ In a closed loop each worker holds one request; while it is between two, the ser
 fewer than C. Per level, over the measured requests (warmup 0) of metrics/requests.csv, per
 worker in seq order: turnaround = t_send of a request minus t_end of the worker's previous
 one, in milliseconds (both on the client's monotonic clock). Rows: pairs, min_ms,
-median_ms, p95_ms (nearest rank: the sorted value at index round(0.95 x (pairs - 1))),
+median_ms, p95_ms (nearest rank, summarize.percentile),
 max_ms, pairs_gt_1ms, pairs_gt_10ms.
 Per level also the tail of a request: t_end - t_last_content, in milliseconds, over the measured
 requests with http_status 200, no error and both times. Rows: tail_requests, tail_median_ms,
@@ -16,13 +16,9 @@ Usage: python3 bench/analyze/client_turnaround.py --run-dir DIR [--out FILE]
 import statistics
 
 from runfiles import arguments, find, fmt, no_data, read_rows, write_table
+from summarize import percentile
 
 FIELDS = ("level", "stat", "value", "n")
-
-
-def nearest_rank(values: list[float], q: float) -> float:
-    ordered = sorted(values)
-    return ordered[min(len(ordered) - 1, int(q * (len(ordered) - 1) + 0.5))]
 
 
 def turnarounds(requests: list[dict[str, str]]) -> dict[str, list[float]]:
@@ -54,7 +50,7 @@ def tails(requests: list[dict[str, str]]) -> dict[str, list[float]]:
 def gap_rows(level: str, gaps: list[float]) -> list[list[str]]:
     n = str(len(gaps))
     stats = [("pairs", float(len(gaps))), ("min_ms", min(gaps)),
-             ("median_ms", statistics.median(gaps)), ("p95_ms", nearest_rank(gaps, 0.95)),
+             ("median_ms", statistics.median(gaps)), ("p95_ms", percentile(gaps, 0.95)),
              ("max_ms", max(gaps)), ("pairs_gt_1ms", float(sum(1 for g in gaps if g > 1))),
              ("pairs_gt_10ms", float(sum(1 for g in gaps if g > 10)))]
     return [[level, stat, fmt(value, 6), n] for stat, value in stats]
@@ -63,7 +59,7 @@ def gap_rows(level: str, gaps: list[float]) -> list[list[str]]:
 def tail_rows(level: str, tail: list[float]) -> list[list[str]]:
     n = str(len(tail))
     stats = [("tail_requests", float(len(tail))), ("tail_median_ms", statistics.median(tail)),
-             ("tail_p99_ms", nearest_rank(tail, 0.99)), ("tail_max_ms", max(tail)),
+             ("tail_p99_ms", percentile(tail, 0.99)), ("tail_max_ms", max(tail)),
              ("tail_gt_10ms", float(sum(1 for t in tail if t > 10)))]
     return [[level, stat, fmt(value, 6), n] for stat, value in stats]
 

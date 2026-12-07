@@ -10,7 +10,7 @@ level,stat,value,n
 16,pairs_gt_10ms,0,240
 16,tail_requests,256,256
 16,tail_median_ms,0.120500,256
-16,tail_p99_ms,9.837000,256
+16,tail_p99_ms,12.261000,256
 16,tail_max_ms,12.940000,256
 16,tail_gt_10ms,3,256
 64,pairs,960,960
@@ -34,6 +34,6 @@ level,stat,value,n
 256,pairs_gt_10ms,0,3840
 256,tail_requests,4096,4096
 256,tail_median_ms,0.157000,4096
-256,tail_p99_ms,1.108000,4096
+256,tail_p99_ms,1.122000,4096
 256,tail_max_ms,123.960000,4096
 256,tail_gt_10ms,26,4096

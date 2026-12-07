@@ -2,9 +2,10 @@
 
 Every sampler writes a long table, `wall_ts, metric, labels, value`, under '# key: value'
 lines; any CSV of a run may be gzip-compressed after the run as `<name>.csv.gz`. Times are
-Unix wall seconds. The steady window of a level is summarize.py's: from the first send of its
-steady requests to its last dispatch. An analysis that finds nothing to compute writes no file
-and prints one line "nema podataka: <reason>" into its log.
+Unix wall seconds. A counter's change over a phase is taken over counter_windows, which use
+the samplers' edge ticks. The steady window of a level is summarize.py's: from the first send
+of its steady requests to its last dispatch. An analysis that finds nothing to compute writes
+no file and prints one line "nema podataka: <reason>" into its log.
 """
 
 import argparse
@@ -13,7 +14,7 @@ import csv
 import gzip
 import math
 import re
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
@@ -23,6 +24,7 @@ from summarize import last_dispatch, steady_requests
 Samples = list[tuple[float, float]]
 Series = dict[tuple[str, str], Samples]  # (metric, labels text) -> sorted (wall_ts, value)
 LABEL = re.compile(r'(\w+)="((?:[^"\\]|\\.)*)"')
+EDGE = "sampler.edge"
 
 
 @dataclass(frozen=True)
@@ -130,6 +132,37 @@ def change(samples: Samples, a: float, b: float) -> float | None:
 
 def inside(samples: Samples, a: float, b: float) -> Samples:
     return [(t, v) for t, v in samples if a <= t <= b]
+
+
+def phase_edges(series: Series) -> dict[str, float]:
+    """Per phase key, when the sampler saw it end: its sampler.edge row, written just after the
+    extra tick taken at that moment. Read `EDGE` into the series to have it."""
+    edges: dict[str, float] = {}
+    for (metric, text), samples in series.items():
+        found = labels(text)
+        if metric == EDGE and "level" in found:
+            edges.setdefault(f"{found['phase']}/{found['level']}", samples[0][0])
+    return edges
+
+
+def counter_windows(phases: Sequence[Phase], edges: Mapping[str, float]) -> list[Phase]:
+    """The phases with the bounds a counter's change is taken over. Each starts where the
+    previous one ended. A load or calibration phase ends at its edge tick, so the tail of its
+    work stays in it; an idle phase ends at the next phase's start, so the head of the next
+    load stays out of it. A phase without an edge row ends at its own end."""
+    windows: list[Phase] = []
+    for index, phase in enumerate(phases):
+        start = windows[-1].end if windows else phase.start
+        following = phases[index + 1] if index + 1 < len(phases) else None
+        if phase.name == "idle" and following is not None:
+            end = following.start
+        elif phase.key in edges:
+            end = edges[phase.key]
+        else:
+            print(f"no sampler.edge for {phase.key}; its window ends at the phase end")
+            end = phase.end
+        windows.append(Phase(phase.name, phase.level, start, max(start, end)))
+    return windows
 
 
 def read_phases(run_dir: Path) -> list[Phase]:

@@ -1,0 +1,32 @@
+# source: bench/analyze/server_config.py; server.log, metrics/metrics_at_start.txt, config/
+# a logged value: one row per value, with every process that logged it and the first line
+quantity,value,processes,source
+custom_fusions,"norm_quant, act_quant, allreduce_rms",MainProcess ApiServer_3 ApiServer_2 ApiServer_0 ApiServer_1 EngineCore,logs/server.log:21
+fuse_allreduce_rms,on,MainProcess ApiServer_3 ApiServer_2 ApiServer_0 ApiServer_1 EngineCore,logs/server.log:21
+allreduce:tp:0,"FLASHINFER, CUSTOM, SYMM_MEM, PYNCCL",Worker,logs/server.log:87
+allreduce:ep:0,PYNCCL,Worker,logs/server.log:88
+model_memory_gib,9.55,Worker_TP2 Worker_TP1 Worker_TP3 Worker_TP0,logs/server.log:147
+attention_block_tokens,1088,Worker_TP2 Worker_TP1 Worker_TP3 Worker_TP0,logs/server.log:151
+moe_kernel,"TritonExperts [w=float8_e4m3fn, a=float8_e4m3fn] x 40 layers",Worker_TP0,logs/server.log:177
+kv_group_sizes,"2048, 2048, 2048, 2048, 4, 1088",EngineCore,logs/server.log:190
+kv_cache_tokens,"2,825,947",EngineCore,logs/server.log:383
+kv_blocks_local,9659 (53.24 GiB),Worker_TP3 Worker_TP1 Worker_TP0 Worker_TP2,logs/server.log:384
+moe_dispatch,not found,,logs/server.log
+eplb_rearrange,not found,,logs/server.log
+kv_blocks_metrics,9659,engine 0,metrics/metrics_at_start.txt
+env:VLLM_NO_USAGE_STATS,1,,config/server_env.txt
+env:VLLM_DO_NOT_TRACK,1,,config/server_env.txt
+env:DO_NOT_TRACK,1,,config/server_env.txt
+env:HF_HUB_DISABLE_TELEMETRY,1,,config/server_env.txt
+env:HF_HUB_OFFLINE,1,,config/server_env.txt
+env:HF_HOME,/workspace/hf-cache,,config/server_env.txt
+env:VLLM_USE_RUST_FRONTEND,0,,config/server_env.txt
+env:VLLM_ENGINE_READY_TIMEOUT_S,1800,,config/server_env.txt
+load:prompt_set,ultrachat,,config/a-tp4-256-r2.toml
+load:levels,[256],,config/a-tp4-256-r2.toml
+load:per_client,16,,config/a-tp4-256-r2.toml
+load:warmup,2,,config/a-tp4-256-r2.toml
+load:idle_s,10,,config/a-tp4-256-r2.toml
+load:max_tokens,256,,config/a-tp4-256-r2.toml
+load:target_prompt_tokens,512,,config/a-tp4-256-r2.toml
+prompts_sha256,aa352e408cf55ecd8f5f582c3d3a7c67be326d51189bb5a12b6d1c6db8142605,,config/prompts.jsonl
