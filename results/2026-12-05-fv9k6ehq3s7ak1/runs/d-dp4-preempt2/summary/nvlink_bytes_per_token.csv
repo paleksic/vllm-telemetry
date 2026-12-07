@@ -1,6 +1,6 @@
 # source: bench/analyze/nvlink_bytes_per_token.py; system/nvlink.csv (link=all), metrics/metrics.csv, metrics/phases.csv
 # bytes_per_token = delta_kib x 1024 / tokens_delta; 1 KiB = 1024 bytes
-# numerator: one GPU; denominator: tokens of all engines (MTP: rejected drafts not counted)
+# numerator: one GPU, or the sum of the GPUs for gpu=all; denominator: tokens of all engines (MTP: rejected drafts not counted)
 # windows: runfiles.counter_windows over each file's sampler.edge ticks
 phase,level,gpu,counter,delta_kib,tokens_delta,tokens_delta_prompt_plus_generation,bytes_per_token
 calibration,,0,nvlink_throughput_data_rx,1509678,7297,7297,211855.594354
@@ -19,6 +19,10 @@ calibration,,3,nvlink_throughput_data_rx,1401138,7297,7297,196623.997807
 calibration,,3,nvlink_throughput_data_tx,1509663,7297,7297,211853.489379
 calibration,,3,nvlink_throughput_raw_rx,3071307,7297,7297,431001.557901
 calibration,,3,nvlink_throughput_raw_tx,2916541,7297,7297,409282.990818
+calibration,,all,nvlink_throughput_data_rx,5897724,7297,7297,827637.299712
+calibration,,all,nvlink_throughput_data_tx,5897729,7297,7297,827638.001370
+calibration,,all,nvlink_throughput_raw_rx,12474902,7297,7297,1750623.495683
+calibration,,all,nvlink_throughput_raw_tx,11721443,7297,7297,1644889.356174
 idle,,0,nvlink_throughput_data_rx,0,0,0,
 idle,,0,nvlink_throughput_data_tx,0,0,0,
 idle,,0,nvlink_throughput_raw_rx,1155,0,0,
@@ -35,3 +39,7 @@ idle,,3,nvlink_throughput_data_rx,0,0,0,
 idle,,3,nvlink_throughput_data_tx,0,0,0,
 idle,,3,nvlink_throughput_raw_rx,1158,0,0,
 idle,,3,nvlink_throughput_raw_tx,1157,0,0,
+idle,,all,nvlink_throughput_data_rx,0,0,0,
+idle,,all,nvlink_throughput_data_tx,0,0,0,
+idle,,all,nvlink_throughput_raw_rx,4623,0,0,
+idle,,all,nvlink_throughput_raw_tx,4624,0,0,

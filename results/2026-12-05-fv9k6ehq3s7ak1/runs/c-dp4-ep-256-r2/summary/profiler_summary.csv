@@ -1,21 +1,22 @@
-# source: bench/analyze/profiler_summary.py; profile/traces/*.pt.trace.json.gz
+# source: bench/analyze/profiler_summary.py; profile/traces/*.pt.trace.json.gz, config/server_argv.txt
 # classes (first match, else other): collective: ^ncclDevKernel_|allreduce|all_reduce|cross_device_reduce; moe_gemm: fused_moe_kernel|fp8_blockscale_gemm|moe_gemm|grouped_gemm; moe_other: moe|topkgating|cutlass_kernels::finalize|expandinputrows; attention: gated_delta|gdn|_qsa_|fmha|flash_?attn|attention|causal_conv
+# rank all: pairs annotated on every rank; a pair's tokens and gpu_dur_ms are the largest of its ranks
 rank,stat,value
 dp0_pp0_tp0_dcp0_ep0_rank0,cpu_steps,200
-dp0_pp0_tp0_dcp0_ep0_rank0,gpu_steps,199
+dp0_pp0_tp0_dcp0_ep0_rank0,gpu_steps,197
 dp0_pp0_tp0_dcp0_ep0_rank0,unannotated_steps,198
 dp0_pp0_tp0_dcp0_ep0_rank0,window_start_us,5639309870981.760
 dp0_pp0_tp0_dcp0_ep0_rank0,window_end_us,5639351683206.259
-dp0_pp0_tp0_dcp0_ep0_rank0,step_ms_sum,2692.664
-dp0_pp0_tp0_dcp0_ep0_rank0,step_ms_median,8.684
+dp0_pp0_tp0_dcp0_ep0_rank0,step_ms_sum,2692.677
+dp0_pp0_tp0_dcp0_ep0_rank0,step_ms_median,8.685
 dp0_pp0_tp0_dcp0_ep0_rank0,collective_ms,470.982
 dp0_pp0_tp0_dcp0_ep0_rank0,moe_gemm_ms,125.611
 dp0_pp0_tp0_dcp0_ep0_rank0,moe_other_ms,110.524
 dp0_pp0_tp0_dcp0_ep0_rank0,attention_ms,174.000
 dp0_pp0_tp0_dcp0_ep0_rank0,other_ms,1414.799
 dp0_pp0_tp0_dcp0_ep0_rank0,busy_ms,2068.587
-dp0_pp0_tp0_dcp0_ep0_rank0,idle_in_steps_ms,624.076
-dp0_pp0_tp0_dcp0_ep0_rank0,gap_between_steps_ms,25.300
+dp0_pp0_tp0_dcp0_ep0_rank0,idle_in_steps_ms,624.090
+dp0_pp0_tp0_dcp0_ep0_rank0,gap_between_steps_ms,25.287
 dp0_pp0_tp0_dcp0_ep0_rank0,unannotated_ms,39094.261
 dp0_pp0_tp0_dcp0_ep0_rank0,top_collective_1,282.900 ncclDevKernel_AllGather_RING(ncclDevKernelArgsStorage<4096ul>)
 dp0_pp0_tp0_dcp0_ep0_rank0,top_collective_2,131.462 ncclDevKernel_ReduceScatter_bf16_RING(ncclDevKernelArgsStorage<4096ul>)
@@ -38,20 +39,20 @@ dp0_pp0_tp0_dcp0_ep0_rank0,top_other_3,"88.302 void deep_gemm::fp8_gemm_kernel<1
 dp0_pp0_tp0_dcp0_ep0_rank0,top_other_4,71.595 nvjet_sm90_tst_64x8_64x16_4x1_v_bz_TNT
 dp0_pp0_tp0_dcp0_ep0_rank0,top_other_5,68.085 _hc_combine_norm_kernel
 dp1_pp0_tp0_dcp0_ep1_rank0,cpu_steps,200
-dp1_pp0_tp0_dcp0_ep1_rank0,gpu_steps,203
+dp1_pp0_tp0_dcp0_ep1_rank0,gpu_steps,200
 dp1_pp0_tp0_dcp0_ep1_rank0,unannotated_steps,200
 dp1_pp0_tp0_dcp0_ep1_rank0,window_start_us,5639309866498.893
 dp1_pp0_tp0_dcp0_ep1_rank0,window_end_us,5639312816813.452
-dp1_pp0_tp0_dcp0_ep1_rank0,step_ms_sum,2843.281
-dp1_pp0_tp0_dcp0_ep1_rank0,step_ms_median,8.678
+dp1_pp0_tp0_dcp0_ep1_rank0,step_ms_sum,2843.301
+dp1_pp0_tp0_dcp0_ep1_rank0,step_ms_median,8.679
 dp1_pp0_tp0_dcp0_ep1_rank0,collective_ms,898.126
 dp1_pp0_tp0_dcp0_ep1_rank0,moe_gemm_ms,126.035
 dp1_pp0_tp0_dcp0_ep1_rank0,moe_other_ms,111.646
 dp1_pp0_tp0_dcp0_ep1_rank0,attention_ms,180.187
 dp1_pp0_tp0_dcp0_ep1_rank0,other_ms,1431.484
 dp1_pp0_tp0_dcp0_ep1_rank0,busy_ms,2517.660
-dp1_pp0_tp0_dcp0_ep1_rank0,idle_in_steps_ms,325.621
-dp1_pp0_tp0_dcp0_ep1_rank0,gap_between_steps_ms,27.590
+dp1_pp0_tp0_dcp0_ep1_rank0,idle_in_steps_ms,325.641
+dp1_pp0_tp0_dcp0_ep1_rank0,gap_between_steps_ms,27.569
 dp1_pp0_tp0_dcp0_ep1_rank0,unannotated_ms,79.444
 dp1_pp0_tp0_dcp0_ep1_rank0,top_collective_1,425.964 ncclDevKernel_AllGather_RING(ncclDevKernelArgsStorage<4096ul>)
 dp1_pp0_tp0_dcp0_ep1_rank0,top_collective_2,284.281 ncclDevKernel_AllGatherV_RING(ncclDevKernelArgsStorage<4096ul>)
@@ -74,20 +75,20 @@ dp1_pp0_tp0_dcp0_ep1_rank0,top_other_3,"88.415 void deep_gemm::fp8_gemm_kernel<1
 dp1_pp0_tp0_dcp0_ep1_rank0,top_other_4,74.389 nvjet_sm90_tst_64x8_64x16_4x1_v_bz_TNT
 dp1_pp0_tp0_dcp0_ep1_rank0,top_other_5,68.270 _hc_combine_norm_kernel
 dp2_pp0_tp0_dcp0_ep2_rank0,cpu_steps,139
-dp2_pp0_tp0_dcp0_ep2_rank0,gpu_steps,137
+dp2_pp0_tp0_dcp0_ep2_rank0,gpu_steps,136
 dp2_pp0_tp0_dcp0_ep2_rank0,unannotated_steps,136
 dp2_pp0_tp0_dcp0_ep2_rank0,window_start_us,5639309866384.142
 dp2_pp0_tp0_dcp0_ep2_rank0,window_end_us,5639391477327.714
-dp2_pp0_tp0_dcp0_ep2_rank0,step_ms_sum,2422.010
-dp2_pp0_tp0_dcp0_ep2_rank0,step_ms_median,9.410
+dp2_pp0_tp0_dcp0_ep2_rank0,step_ms_sum,2422.017
+dp2_pp0_tp0_dcp0_ep2_rank0,step_ms_median,9.412
 dp2_pp0_tp0_dcp0_ep2_rank0,collective_ms,615.211
 dp2_pp0_tp0_dcp0_ep2_rank0,moe_gemm_ms,111.224
 dp2_pp0_tp0_dcp0_ep2_rank0,moe_other_ms,89.341
 dp2_pp0_tp0_dcp0_ep2_rank0,attention_ms,159.766
 dp2_pp0_tp0_dcp0_ep2_rank0,other_ms,1139.331
 dp2_pp0_tp0_dcp0_ep2_rank0,busy_ms,1958.210
-dp2_pp0_tp0_dcp0_ep2_rank0,idle_in_steps_ms,463.800
-dp2_pp0_tp0_dcp0_ep2_rank0,gap_between_steps_ms,18.100
+dp2_pp0_tp0_dcp0_ep2_rank0,idle_in_steps_ms,463.807
+dp2_pp0_tp0_dcp0_ep2_rank0,gap_between_steps_ms,18.093
 dp2_pp0_tp0_dcp0_ep2_rank0,unannotated_ms,79170.834
 dp2_pp0_tp0_dcp0_ep2_rank0,top_collective_1,275.609 ncclDevKernel_AllGather_RING(ncclDevKernelArgsStorage<4096ul>)
 dp2_pp0_tp0_dcp0_ep2_rank0,top_collective_2,200.878 ncclDevKernel_AllGatherV_RING(ncclDevKernelArgsStorage<4096ul>)
@@ -110,20 +111,20 @@ dp2_pp0_tp0_dcp0_ep2_rank0,top_other_3,"89.934 void deep_gemm::fp8_gemm_kernel<1
 dp2_pp0_tp0_dcp0_ep2_rank0,top_other_4,62.816 kernel_cutlass_kernel_vllmmodelsqwen4_expnvidiaopscute_dsl_hc_down_silu_mmaHcDownSiluMma_object_at__tensorptrbf16_gmem_align16_o_i64_div81_tensorptrbf16_gmem_align16_o_i64_div81_tensorptr_0
 dp2_pp0_tp0_dcp0_ep2_rank0,top_other_5,"55.389 void deep_gemm::fp8_gemm_kernel<2048u, 512u, 64u, 128u, 128u, 64u, 8u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<2048u, 64u, 128u, 64u, 1u, 16u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
 dp3_pp0_tp0_dcp0_ep3_rank0,cpu_steps,139
-dp3_pp0_tp0_dcp0_ep3_rank0,gpu_steps,138
+dp3_pp0_tp0_dcp0_ep3_rank0,gpu_steps,136
 dp3_pp0_tp0_dcp0_ep3_rank0,unannotated_steps,137
 dp3_pp0_tp0_dcp0_ep3_rank0,window_start_us,5639309870748.895
 dp3_pp0_tp0_dcp0_ep3_rank0,window_end_us,5639391477326.607
-dp3_pp0_tp0_dcp0_ep3_rank0,step_ms_sum,2337.800
-dp3_pp0_tp0_dcp0_ep3_rank0,step_ms_median,9.405
+dp3_pp0_tp0_dcp0_ep3_rank0,step_ms_sum,2337.814
+dp3_pp0_tp0_dcp0_ep3_rank0,step_ms_median,9.416
 dp3_pp0_tp0_dcp0_ep3_rank0,collective_ms,701.235
 dp3_pp0_tp0_dcp0_ep3_rank0,moe_gemm_ms,113.379
 dp3_pp0_tp0_dcp0_ep3_rank0,moe_other_ms,89.707
 dp3_pp0_tp0_dcp0_ep3_rank0,attention_ms,155.654
 dp3_pp0_tp0_dcp0_ep3_rank0,other_ms,1138.513
 dp3_pp0_tp0_dcp0_ep3_rank0,busy_ms,2042.062
-dp3_pp0_tp0_dcp0_ep3_rank0,idle_in_steps_ms,295.739
-dp3_pp0_tp0_dcp0_ep3_rank0,gap_between_steps_ms,23.542
+dp3_pp0_tp0_dcp0_ep3_rank0,idle_in_steps_ms,295.752
+dp3_pp0_tp0_dcp0_ep3_rank0,gap_between_steps_ms,23.529
 dp3_pp0_tp0_dcp0_ep3_rank0,unannotated_ms,79245.235
 dp3_pp0_tp0_dcp0_ep3_rank0,top_collective_1,326.295 ncclDevKernel_AllGather_RING(ncclDevKernelArgsStorage<4096ul>)
 dp3_pp0_tp0_dcp0_ep3_rank0,top_collective_2,227.356 ncclDevKernel_AllGatherV_RING(ncclDevKernelArgsStorage<4096ul>)
@@ -145,3 +146,26 @@ dp3_pp0_tp0_dcp0_ep3_rank0,top_other_2,"92.501 void deep_gemm::fp8_gemm_kernel<2
 dp3_pp0_tp0_dcp0_ep3_rank0,top_other_3,"89.615 void deep_gemm::fp8_gemm_kernel<1024u, 2048u, 64u, 128u, 128u, 64u, 8u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<1024u, 64u, 128u, 64u, 1u, 8u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
 dp3_pp0_tp0_dcp0_ep3_rank0,top_other_4,62.528 kernel_cutlass_kernel_vllmmodelsqwen4_expnvidiaopscute_dsl_hc_down_silu_mmaHcDownSiluMma_object_at__tensorptrbf16_gmem_align16_o_i64_div81_tensorptrbf16_gmem_align16_o_i64_div81_tensorptr_0
 dp3_pp0_tp0_dcp0_ep3_rank0,top_other_5,"54.847 void deep_gemm::fp8_gemm_kernel<2048u, 512u, 64u, 128u, 128u, 64u, 8u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<2048u, 64u, 128u, 64u, 1u, 16u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
+all,pairs_complete,128
+all,max_cudagraph_capture_size,512
+all,pairs_tokens_le_512_n,125
+all,pairs_tokens_le_512_gpu_dur_ms_min,7.271
+all,pairs_tokens_le_512_gpu_dur_ms_max,54.317
+all,pairs_tokens_gt_512_n,3
+all,pairs_tokens_gt_512_gpu_dur_ms_min,115.027
+all,pairs_tokens_gt_512_gpu_dur_ms_max,127.200
+all,pairs_prefill_ranks_0_n,123
+all,pairs_prefill_ranks_0_gpu_dur_ms_min,7.271
+all,pairs_prefill_ranks_0_gpu_dur_ms_max,11.570
+all,pairs_prefill_ranks_1_n,2
+all,pairs_prefill_ranks_1_gpu_dur_ms_min,44.411
+all,pairs_prefill_ranks_1_gpu_dur_ms_max,127.200
+all,pairs_prefill_ranks_2_n,1
+all,pairs_prefill_ranks_2_gpu_dur_ms_min,54.317
+all,pairs_prefill_ranks_2_gpu_dur_ms_max,54.317
+all,pairs_prefill_ranks_3_n,0
+all,pairs_prefill_ranks_3_gpu_dur_ms_min,
+all,pairs_prefill_ranks_3_gpu_dur_ms_max,
+all,pairs_prefill_ranks_4_n,2
+all,pairs_prefill_ranks_4_gpu_dur_ms_min,115.027
+all,pairs_prefill_ranks_4_gpu_dur_ms_max,117.811

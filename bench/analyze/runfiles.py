@@ -47,10 +47,11 @@ def find(run_dir: Path, name: str) -> Path | None:
     return None
 
 
-def open_text(path: Path) -> TextIO:
+def open_text(path: Path, newline: str = "") -> TextIO:
+    """Lines end at any of \r, \n, \r\n by default; newline="\n" ends them at \n only."""
     if path.suffix == ".gz":
-        return gzip.open(path, "rt", newline="")
-    return path.open(newline="")
+        return gzip.open(path, "rt", newline=newline)
+    return path.open(newline=newline)
 
 
 def data_lines(handle: TextIO) -> Iterator[str]:

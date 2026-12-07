@@ -2,7 +2,8 @@
 
 From logs/server.log, by message text (a line without the "(<process> pid=<pid>)" prefix,
 such as a profiler table, is skipped), one row per quantity and value, with the processes
-that logged it and the first line that did:
+that logged it and the first line that did. Lines are counted at \n, as grep -n counts them;
+a \r inside one (a progress bar) starts a new message but not a new line number.
   moe_kernel             the MoE layer's kernel and layer count ("moe | <n> | <kernel>")
   moe_dispatch           "Using <manager> all2all manager", or the "Falling back to ..."
                          dispatch/combine of data parallel without expert parallel
@@ -14,6 +15,18 @@ that logged it and the first line that did:
   kv_blocks_local        "Extended KV cache to <n> blocks (<GiB>)", per worker
   kv_cache_tokens        "GPU KV cache size: <n> tokens", per engine
   model_memory_gib       "Model loading took <GiB> GiB", per worker
+  actual_usage_gib       "Actual usage is <GiB> GiB for consumed memory (weights +
+                         non-torch)", per worker
+  max_concurrency        "Maximum concurrency for <N> tokens per request: <X>x", per engine
+  compilation_mode, cudagraph_mode, use_breakable_cudagraph, max_cudagraph_capture_size,
+  max_decode_cudagraph_capture_requests
+                         from "Initializing a V1 LLM engine (...) with config: ...", as
+                         written there (an enum as <Name.MEMBER: value>)
+  auto_enable_breakable_cudagraph
+                         "Auto-enabling VLLM_USE_BREAKABLE_CUDAGRAPH=<n>"
+  capture_size_deprecated
+                         the warning "cudagraph_capture_sizes and max_cudagraph_capture_size
+                         are deprecated"
   eplb_rearranging[_profile], eplb_rearranged[_profile]  how many lines "Rearranging
                          experts" / "Rearranged experts" there are, with or without (profile)
 A quantity no line gives has one row "not found". Also:
@@ -40,6 +53,8 @@ from runfiles import arguments, find, no_data, open_text, write_table
 from server_phases import metrics_blocks
 
 PREFIX = re.compile(r"^\((\w+) pid=\d+\) ")
+MESSAGE_END = re.compile(r"(?<=\r)(?!\n)")  # a lone \r ends a message inside a line
+ENGINE = "with config:.*"
 FIELDS = ("quantity", "value", "processes", "source")
 LOGGED = {
     "moe_kernel": re.compile(r"\]\s+moe\s+\|\s*(\d+)\s*\|\s*(.+?)\s*\|"),
@@ -53,6 +68,19 @@ LOGGED = {
     "kv_blocks_local": re.compile(r"Extended KV cache to (\d+) blocks \(([\d.]+) GiB\)"),
     "kv_cache_tokens": re.compile(r"GPU KV cache size: ([\d,]+) tokens"),
     "model_memory_gib": re.compile(r"Model loading took ([\d.]+) GiB"),
+    "actual_usage_gib": re.compile(r"Actual usage is ([\d.]+) GiB for consumed memory"),
+    "max_concurrency": re.compile(r"Maximum concurrency for ([\d,]+ tokens per request: "
+                                  r"[\d.]+x)"),
+    "compilation_mode": re.compile(ENGINE + r"'mode': <(CompilationMode\.[^>]+)>"),
+    "cudagraph_mode": re.compile(ENGINE + r"'cudagraph_mode': <(CUDAGraphMode\.[^>]+)>"),
+    "use_breakable_cudagraph": re.compile(ENGINE + r"'use_breakable_cudagraph': (\w+)"),
+    "max_cudagraph_capture_size": re.compile(ENGINE + r"'max_cudagraph_capture_size': (\w+)"),
+    "max_decode_cudagraph_capture_requests": re.compile(
+        ENGINE + r"'max_decode_cudagraph_capture_requests': (\w+)"),
+    "auto_enable_breakable_cudagraph": re.compile(
+        r"Auto-enabling (VLLM_USE_BREAKABLE_CUDAGRAPH=\d+)"),
+    "capture_size_deprecated": re.compile(
+        r"(cudagraph_capture_sizes and max_cudagraph_capture_size are deprecated)"),
     "eplb_rearrange": re.compile(r"(Rearranging|Rearranged) experts"),
 }
 Found = dict[tuple[str, str], tuple[list[str], int]]  # (quantity, value) -> processes, line
@@ -81,20 +109,21 @@ def values(quantity: str, match: re.Match[str], line: str) -> list[tuple[str, st
 def log_rows(path: Path) -> list[list[str]]:
     found: Found = {}
     lines: dict[str, int] = {}
-    with open_text(path) as handle:
+    with open_text(path, newline="\n") as handle:
         for number, line in enumerate(handle, start=1):
-            prefix = PREFIX.match(line)
-            if prefix is None:
-                continue
-            for quantity, pattern in LOGGED.items():
-                match = pattern.search(line)
-                for key in values(quantity, match, line) if match else []:
-                    if key[0].startswith("eplb_"):
-                        lines[key[0]] = lines.get(key[0], 0) + 1
-                        continue
-                    processes, _ = found.setdefault(key, ([], number))
-                    if prefix[1] not in processes:
-                        processes.append(prefix[1])
+            for message in MESSAGE_END.split(line):
+                prefix = PREFIX.match(message)
+                if prefix is None:
+                    continue
+                for quantity, pattern in LOGGED.items():
+                    match = pattern.search(message)
+                    for key in values(quantity, match, message) if match else []:
+                        if key[0].startswith("eplb_"):
+                            lines[key[0]] = lines.get(key[0], 0) + 1
+                            continue
+                        processes, _ = found.setdefault(key, ([], number))
+                        if prefix[1] not in processes:
+                            processes.append(prefix[1])
     rows = [[q, v, " ".join(p), f"logs/server.log:{n}"] for (q, v), (p, n) in found.items()]
     rows += [[q, str(n), "", "logs/server.log"] for q, n in sorted(lines.items())]
     seen = {q for q, _ in found} | lines.keys()

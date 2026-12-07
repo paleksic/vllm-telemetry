@@ -1,17 +1,26 @@
 # source: bench/analyze/server_config.py; server.log, metrics/metrics_at_start.txt, config/
 # a logged value: one row per value, with every process that logged it and the first line
 quantity,value,processes,source
+auto_enable_breakable_cudagraph,VLLM_USE_BREAKABLE_CUDAGRAPH=1,MainProcess ApiServer_0 ApiServer_1 ApiServer_2 ApiServer_3 Worker_TP0 EngineCore,logs/server.log:21
+capture_size_deprecated,cudagraph_capture_sizes and max_cudagraph_capture_size are deprecated,MainProcess ApiServer_0 ApiServer_1 ApiServer_2 ApiServer_3,logs/server.log:23
 custom_fusions,"norm_quant, act_quant, allreduce_rms",MainProcess ApiServer_0 ApiServer_1 ApiServer_2 ApiServer_3 Worker_TP0 EngineCore,logs/server.log:24
 fuse_allreduce_rms,on,MainProcess ApiServer_0 ApiServer_1 ApiServer_2 ApiServer_3 Worker_TP0 EngineCore,logs/server.log:24
+compilation_mode,CompilationMode.NONE: 0,EngineCore,logs/server.log:27
+cudagraph_mode,"CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)",EngineCore,logs/server.log:27
+use_breakable_cudagraph,True,EngineCore,logs/server.log:27
+max_cudagraph_capture_size,512,EngineCore,logs/server.log:27
+max_decode_cudagraph_capture_requests,256,EngineCore,logs/server.log:27
 allreduce:tp:0,"FLASHINFER, CUSTOM, SYMM_MEM, PYNCCL",Worker,logs/server.log:102
 allreduce:ep:0,PYNCCL,Worker,logs/server.log:103
-moe_kernel,"TritonExperts [w=float8_e4m3fn, a=float8_e4m3fn] x 40 layers",Worker_TP0,logs/server.log:184
-moe_kernel,"TritonExperts [w=float8_e4m3fn, a=float8_e4m3fn] x 1 layers",Worker_TP0,logs/server.log:211
-model_memory_gib,9.91,Worker_TP0 Worker_TP2 Worker_TP3 Worker_TP1,logs/server.log:212
-attention_block_tokens,1088,Worker_TP0 Worker_TP2 Worker_TP3 Worker_TP1,logs/server.log:215
-kv_group_sizes,"2048, 2048, 2048, 2048, 8, 1088",EngineCore,logs/server.log:233
-kv_cache_tokens,"1,603,956",EngineCore,logs/server.log:446
-kv_blocks_local,8615 (52.24 GiB),Worker_TP1 Worker_TP2 Worker_TP3 Worker_TP0,logs/server.log:447
+moe_kernel,"TritonExperts [w=float8_e4m3fn, a=float8_e4m3fn] x 40 layers",Worker_TP0,logs/server.log:158
+moe_kernel,"TritonExperts [w=float8_e4m3fn, a=float8_e4m3fn] x 1 layers",Worker_TP0,logs/server.log:180
+model_memory_gib,9.91,Worker_TP0 Worker_TP2 Worker_TP3 Worker_TP1,logs/server.log:181
+attention_block_tokens,1088,Worker_TP0 Worker_TP2 Worker_TP3 Worker_TP1,logs/server.log:184
+kv_group_sizes,"2048, 2048, 2048, 2048, 8, 1088",EngineCore,logs/server.log:202
+actual_usage_gib,11.39,Worker_TP1 Worker_TP0 Worker_TP2 Worker_TP3,logs/server.log:268
+kv_cache_tokens,"1,603,956",EngineCore,logs/server.log:284
+max_concurrency,"2,048 tokens per request: 783.18x",EngineCore,logs/server.log:284
+kv_blocks_local,8615 (52.24 GiB),Worker_TP1 Worker_TP2 Worker_TP3 Worker_TP0,logs/server.log:285
 moe_dispatch,not found,,logs/server.log
 eplb_rearrange,not found,,logs/server.log
 kv_blocks_metrics,8615,engine 0,metrics/metrics_at_start.txt

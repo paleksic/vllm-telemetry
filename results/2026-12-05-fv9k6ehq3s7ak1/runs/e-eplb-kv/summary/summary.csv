@@ -1,2 +1,2 @@
-level,t_last_dispatch,ttft_p50_ms,ttft_p95_ms,tpot_p50_ms,tpot_p95_ms,tpot_p95_ms_all,agg_tok_s,load_phase_s,kv_cache_usage_perc_peak,num_requests_waiting_peak,num_requests_running_peak,num_preemptions_delta,n_steady,n_sent,ttft_p50_ms_sent,ttft_p95_ms_sent,tpot_p50_ms_sent,tpot_p95_ms_sent
-1024,1606520.220863,532.922,1136.760,39.592,39.854,39.821,25523.965,171.873,0.6381,938,1024,0,2050,3074,462.297,1108.376,39.548,39.851
+level,t_last_dispatch,ttft_p50_ms,ttft_p95_ms,tpot_p50_ms,tpot_p95_ms,tpot_p95_ms_all,agg_tok_s,load_phase_s,kv_cache_usage_perc_peak,num_requests_waiting_peak,num_requests_running_peak,num_preemptions_delta,n_steady,n_sent,ttft_p50_ms_sent,ttft_p95_ms_sent,tpot_p50_ms_sent,tpot_p95_ms_sent,max_gap_ms_p50,max_gap_ms_p95
+1024,1606520.220863,532.922,1136.760,39.592,39.854,39.821,25523.965,171.873,0.6381,938,1024,0,2050,3074,462.297,1108.376,39.548,39.851,128.330,178.920

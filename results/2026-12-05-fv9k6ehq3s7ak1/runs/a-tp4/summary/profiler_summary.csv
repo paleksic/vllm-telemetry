@@ -1,5 +1,6 @@
-# source: bench/analyze/profiler_summary.py; profile/traces/*.pt.trace.json.gz
+# source: bench/analyze/profiler_summary.py; profile/traces/*.pt.trace.json.gz, config/server_argv.txt
 # classes (first match, else other): collective: ^ncclDevKernel_|allreduce|all_reduce|cross_device_reduce; moe_gemm: fused_moe_kernel|fp8_blockscale_gemm|moe_gemm|grouped_gemm; moe_other: moe|topkgating|cutlass_kernels::finalize|expandinputrows; attention: gated_delta|gdn|_qsa_|fmha|flash_?attn|attention|causal_conv
+# rank all: pairs annotated on every rank; a pair's tokens and gpu_dur_ms are the largest of its ranks
 rank,stat,value
 dp0_pp0_tp0_dcp0_ep0_rank0,cpu_steps,200
 dp0_pp0_tp0_dcp0_ep0_rank0,gpu_steps,200
@@ -149,3 +150,26 @@ dp0_pp0_tp3_dcp0_ep3_rank3,top_other_2,"95.232 void at::native::elementwise_kern
 dp0_pp0_tp3_dcp0_ep3_rank3,top_other_3,90.451 _hc_up_gate_mix_triton_kernel
 dp0_pp0_tp3_dcp0_ep3_rank3,top_other_4,"60.435 void per_token_group_quant_8bit_register_kernel<c10::BFloat16, c10::Float8_e4m3fn, false, true, 128>(c10::BFloat16 const*, void*, float*, long, float, float, float, int, int)"
 dp0_pp0_tp3_dcp0_ep3_rank3,top_other_5,57.364 nvjet_sm90_tst_64x8_64x16_2x4_h_bz_TNT
+all,pairs_complete,194
+all,max_cudagraph_capture_size,512
+all,pairs_tokens_le_512_n,185
+all,pairs_tokens_le_512_gpu_dur_ms_min,3.512
+all,pairs_tokens_le_512_gpu_dur_ms_max,47.563
+all,pairs_tokens_gt_512_n,9
+all,pairs_tokens_gt_512_gpu_dur_ms_min,114.472
+all,pairs_tokens_gt_512_gpu_dur_ms_max,130.081
+all,pairs_prefill_ranks_0_n,184
+all,pairs_prefill_ranks_0_gpu_dur_ms_min,3.512
+all,pairs_prefill_ranks_0_gpu_dur_ms_max,12.682
+all,pairs_prefill_ranks_1_n,0
+all,pairs_prefill_ranks_1_gpu_dur_ms_min,
+all,pairs_prefill_ranks_1_gpu_dur_ms_max,
+all,pairs_prefill_ranks_2_n,0
+all,pairs_prefill_ranks_2_gpu_dur_ms_min,
+all,pairs_prefill_ranks_2_gpu_dur_ms_max,
+all,pairs_prefill_ranks_3_n,0
+all,pairs_prefill_ranks_3_gpu_dur_ms_min,
+all,pairs_prefill_ranks_3_gpu_dur_ms_max,
+all,pairs_prefill_ranks_4_n,10
+all,pairs_prefill_ranks_4_gpu_dur_ms_min,47.563
+all,pairs_prefill_ranks_4_gpu_dur_ms_max,130.081

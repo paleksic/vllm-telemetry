@@ -1,6 +1,6 @@
 # source: bench/analyze/nvlink_bytes_per_token.py; system/nvlink.csv (link=all), metrics/metrics.csv, metrics/phases.csv
 # bytes_per_token = delta_kib x 1024 / tokens_delta; 1 KiB = 1024 bytes
-# numerator: one GPU; denominator: tokens of all engines (MTP: rejected drafts not counted)
+# numerator: one GPU, or the sum of the GPUs for gpu=all; denominator: tokens of all engines (MTP: rejected drafts not counted)
 # windows: runfiles.counter_windows over each file's sampler.edge ticks
 phase,level,gpu,counter,delta_kib,tokens_delta,tokens_delta_prompt_plus_generation,bytes_per_token
 calibration,,0,nvlink_throughput_data_rx,882322,1539,1539,587068.049383
@@ -19,6 +19,10 @@ calibration,,3,nvlink_throughput_data_rx,882321,1539,1539,587067.384016
 calibration,,3,nvlink_throughput_data_tx,509072,1539,1539,338719.771280
 calibration,,3,nvlink_throughput_raw_rx,1314281,1539,1539,874479.365822
 calibration,,3,nvlink_throughput_raw_tx,1133338,1539,1539,754085.842755
+calibration,,all,nvlink_throughput_data_rx,3529284,1539,1539,2348269.536062
+calibration,,all,nvlink_throughput_data_tx,2036285,1539,1539,1354877.089019
+calibration,,all,nvlink_throughput_raw_rx,5261364,1539,1539,3500738.619883
+calibration,,all,nvlink_throughput_raw_tx,4543593,1539,1539,3023157.395712
 idle,,0,nvlink_throughput_data_rx,0,0,0,
 idle,,0,nvlink_throughput_data_tx,0,0,0,
 idle,,0,nvlink_throughput_raw_rx,1156,0,0,
@@ -35,6 +39,10 @@ idle,,3,nvlink_throughput_data_rx,0,0,0,
 idle,,3,nvlink_throughput_data_tx,0,0,0,
 idle,,3,nvlink_throughput_raw_rx,1155,0,0,
 idle,,3,nvlink_throughput_raw_tx,1157,0,0,
+idle,,all,nvlink_throughput_data_rx,0,0,0,
+idle,,all,nvlink_throughput_data_tx,0,0,0,
+idle,,all,nvlink_throughput_raw_rx,4627,0,0,
+idle,,all,nvlink_throughput_raw_tx,4630,0,0,
 load,16,0,nvlink_throughput_data_rx,166125868,198144,198144,858531.617571
 load,16,0,nvlink_throughput_data_tx,100292312,198144,198144,518306.521964
 load,16,0,nvlink_throughput_raw_rx,247887188,198144,198144,1281070.739018
@@ -51,6 +59,10 @@ load,16,3,nvlink_throughput_data_rx,166125868,198144,198144,858531.617571
 load,16,3,nvlink_throughput_data_tx,100292311,198144,198144,518306.516796
 load,16,3,nvlink_throughput_raw_rx,247850506,198144,198144,1280881.167959
 load,16,3,nvlink_throughput_raw_tx,205797567,198144,198144,1063553.317829
+load,16,all,nvlink_throughput_data_rx,664503473,198144,198144,3434126.475452
+load,16,all,nvlink_throughput_data_tx,401169244,198144,198144,2073226.067183
+load,16,all,nvlink_throughput_raw_rx,992178224,198144,198144,5127536.041344
+load,16,all,nvlink_throughput_raw_tx,825449871,198144,198144,4265890.806202
 idle,16,0,nvlink_throughput_data_rx,0,0,0,
 idle,16,0,nvlink_throughput_data_tx,0,0,0,
 idle,16,0,nvlink_throughput_raw_rx,1163,0,0,
@@ -67,6 +79,10 @@ idle,16,3,nvlink_throughput_data_rx,0,0,0,
 idle,16,3,nvlink_throughput_data_tx,0,0,0,
 idle,16,3,nvlink_throughput_raw_rx,1162,0,0,
 idle,16,3,nvlink_throughput_raw_tx,1162,0,0,
+idle,16,all,nvlink_throughput_data_rx,0,0,0,
+idle,16,all,nvlink_throughput_data_tx,0,0,0,
+idle,16,all,nvlink_throughput_raw_rx,4653,0,0,
+idle,16,all,nvlink_throughput_raw_tx,4658,0,0,
 load,64,0,nvlink_throughput_data_rx,649459669,787968,787968,844002.168941
 load,64,0,nvlink_throughput_data_tx,397306339,787968,787968,516317.529565
 load,64,0,nvlink_throughput_raw_rx,866643505,787968,787968,1126242.371670
@@ -83,6 +99,10 @@ load,64,3,nvlink_throughput_data_rx,649459666,787968,787968,844002.165042
 load,64,3,nvlink_throughput_data_tx,397306338,787968,787968,516317.528265
 load,64,3,nvlink_throughput_raw_rx,866054848,787968,787968,1125477.385315
 load,64,3,nvlink_throughput_raw_tx,745876851,787968,787968,969300.651072
+load,64,all,nvlink_throughput_data_rx,2597838669,787968,787968,3376008.666667
+load,64,all,nvlink_throughput_data_tx,1589225362,787968,787968,2065270.126056
+load,64,all,nvlink_throughput_raw_rx,3466201265,787968,787968,4504485.074724
+load,64,all,nvlink_throughput_raw_tx,2990093057,787968,787968,3885760.957765
 idle,64,0,nvlink_throughput_data_rx,0,0,0,
 idle,64,0,nvlink_throughput_data_tx,0,0,0,
 idle,64,0,nvlink_throughput_raw_rx,1205,0,0,
@@ -99,6 +119,10 @@ idle,64,3,nvlink_throughput_data_rx,0,0,0,
 idle,64,3,nvlink_throughput_data_tx,0,0,0,
 idle,64,3,nvlink_throughput_raw_rx,1195,0,0,
 idle,64,3,nvlink_throughput_raw_tx,1201,0,0,
+idle,64,all,nvlink_throughput_data_rx,0,0,0,
+idle,64,all,nvlink_throughput_data_tx,0,0,0,
+idle,64,all,nvlink_throughput_raw_rx,4805,0,0,
+idle,64,all,nvlink_throughput_raw_tx,4808,0,0,
 load,256,0,nvlink_throughput_data_rx,1829256744,3147264,3147264,595170.569058
 load,256,0,nvlink_throughput_data_tx,1588479711,3147264,3147264,516830.880429
 load,256,0,nvlink_throughput_raw_rx,2461512136,3147264,3147264,800882.425899
@@ -115,6 +139,10 @@ load,256,3,nvlink_throughput_data_rx,1829256749,3147264,3147264,595170.570685
 load,256,3,nvlink_throughput_data_tx,1588479713,3147264,3147264,516830.881080
 load,256,3,nvlink_throughput_raw_rx,2453943524,3147264,3147264,798419.887425
 load,256,3,nvlink_throughput_raw_tx,2338935649,3147264,3147264,761000.699203
+load,256,all,nvlink_throughput_data_rx,7317026988,3147264,3147264,2380682.280137
+load,256,all,nvlink_throughput_data_tx,6353918848,3147264,3147264,2067323.523019
+load,256,all,nvlink_throughput_raw_rx,9832654459,3147264,3147264,3199171.777778
+load,256,all,nvlink_throughput_raw_tx,9374788873,3147264,3147264,3050199.730926
 idle,256,0,nvlink_throughput_data_rx,0,0,0,
 idle,256,0,nvlink_throughput_data_tx,0,0,0,
 idle,256,0,nvlink_throughput_raw_rx,1315,0,0,
@@ -131,6 +159,10 @@ idle,256,3,nvlink_throughput_data_rx,0,0,0,
 idle,256,3,nvlink_throughput_data_tx,0,0,0,
 idle,256,3,nvlink_throughput_raw_rx,1317,0,0,
 idle,256,3,nvlink_throughput_raw_tx,1318,0,0,
+idle,256,all,nvlink_throughput_data_rx,0,0,0,
+idle,256,all,nvlink_throughput_data_tx,0,0,0,
+idle,256,all,nvlink_throughput_raw_rx,5266,0,0,
+idle,256,all,nvlink_throughput_raw_tx,5271,0,0,
 load,512,0,nvlink_throughput_data_rx,3633656163,6292992,6292992,591271.037833
 load,512,0,nvlink_throughput_data_tx,3186563382,6292992,6292992,518519.792043
 load,512,0,nvlink_throughput_raw_rx,4806532087,6292992,6292992,782122.217395
@@ -147,6 +179,10 @@ load,512,3,nvlink_throughput_data_rx,3633656164,6292992,6292992,591271.037995
 load,512,3,nvlink_throughput_data_tx,3186563382,6292992,6292992,518519.792043
 load,512,3,nvlink_throughput_raw_rx,4789400758,6292992,6292992,779334.595720
 load,512,3,nvlink_throughput_raw_tx,4590183620,6292992,6292992,746917.845578
+load,512,all,nvlink_throughput_data_rx,14534624657,6292992,6292992,2365084.152144
+load,512,all,nvlink_throughput_data_tx,12746253521,6292992,6292992,2074079.167033
+load,512,all,nvlink_throughput_raw_rx,19196280237,6292992,6292992,3123631.964364
+load,512,all,nvlink_throughput_raw_tx,18405055154,6292992,6292992,2994883.272964
 idle,512,0,nvlink_throughput_data_rx,0,0,0,
 idle,512,0,nvlink_throughput_data_tx,0,0,0,
 idle,512,0,nvlink_throughput_raw_rx,1156,0,0,
@@ -163,3 +199,7 @@ idle,512,3,nvlink_throughput_data_rx,0,0,0,
 idle,512,3,nvlink_throughput_data_tx,0,0,0,
 idle,512,3,nvlink_throughput_raw_rx,1156,0,0,
 idle,512,3,nvlink_throughput_raw_tx,1155,0,0,
+idle,512,all,nvlink_throughput_data_rx,0,0,0,
+idle,512,all,nvlink_throughput_data_tx,0,0,0,
+idle,512,all,nvlink_throughput_raw_rx,4633,0,0,
+idle,512,all,nvlink_throughput_raw_tx,4631,0,0,

@@ -1,4 +1,4 @@
-level,t_last_dispatch,ttft_p50_ms,ttft_p95_ms,tpot_p50_ms,tpot_p95_ms,tpot_p95_ms_all,agg_tok_s,load_phase_s,kv_cache_usage_perc_peak,num_requests_waiting_peak,num_requests_running_peak,num_preemptions_delta,n_steady,n_sent,ttft_p50_ms_sent,ttft_p95_ms_sent,tpot_p50_ms_sent,tpot_p95_ms_sent
-16,1604412.210122,175.860,556.770,7.907,9.543,9.307,1804.470,37.675,0.0150,1,16,0,226,242,177.117,556.065,7.901,9.307
-64,1604474.422096,291.797,466.988,11.277,11.860,11.801,5209.010,52.073,0.0474,28,64,0,898,962,292.742,466.354,11.275,11.818
-256,1604572.324241,357.694,453.069,19.634,20.156,20.148,12198.156,87.085,0.1670,193,256,0,3587,3842,358.818,454.131,19.615,20.151
+level,t_last_dispatch,ttft_p50_ms,ttft_p95_ms,tpot_p50_ms,tpot_p95_ms,tpot_p95_ms_all,agg_tok_s,load_phase_s,kv_cache_usage_perc_peak,num_requests_waiting_peak,num_requests_running_peak,num_preemptions_delta,n_steady,n_sent,ttft_p50_ms_sent,ttft_p95_ms_sent,tpot_p50_ms_sent,tpot_p95_ms_sent,max_gap_ms_p50,max_gap_ms_p95
+16,1604412.210122,175.860,556.770,7.907,9.543,9.307,1804.470,37.675,0.0150,1,16,0,226,242,177.117,556.065,7.901,9.307,92.712,405.509
+64,1604474.422096,291.797,466.988,11.277,11.860,11.801,5209.010,52.073,0.0474,28,64,0,898,962,292.742,466.354,11.275,11.818,99.651,108.692
+256,1604572.324241,357.694,453.069,19.634,20.156,20.148,12198.156,87.085,0.1670,193,256,0,3587,3842,358.818,454.131,19.615,20.151,105.541,121.075

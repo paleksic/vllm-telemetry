@@ -16,6 +16,8 @@ counters over nvlink.csv's edge ticks, the token counters over metrics.csv's:
   bytes_per_token delta_kib x 1024 / tokens_delta; empty when tokens_delta is 0 or missing.
                   The numerator is one GPU, the denominator all engines: on DP4 one GPU's
                   bytes are divided by the tokens of all four
+After the GPUs of a phase, one row per counter with gpu "all": delta_kib summed over the GPUs
+(empty if one has none) and its bytes_per_token, so TX and RX of the pod can be compared.
 A counter row the driver refused (an nvml_return label, no value) is not a sample. No verdict.
 
 Usage: python3 bench/analyze/nvlink_bytes_per_token.py --run-dir DIR [--out FILE]
@@ -45,12 +47,22 @@ def phase_rows(link: Phase, served: Phase, counters: dict[tuple[str, str], Sampl
     both = None if prompt_delta is None or generated_delta is None else (
         prompt_delta + generated_delta)
     rows: list[list[str]] = []
+    totals: dict[str, list[float | None]] = {}
     for (gpu, counter), samples in sorted(counters.items(), key=lambda k: (int(k[0][0]), k[0][1])):
         kib = change(samples, link.start, link.end)
-        per_token = kib * 1024 / tokens if kib is not None and tokens else None
+        totals.setdefault(counter, []).append(kib)
         rows.append([link.name, link.level, gpu, counter, fmt(kib), fmt(tokens), fmt(both),
-                     fmt(per_token, 6)])
+                     fmt(per_token(kib, tokens), 6)])
+    for counter, kibs in totals.items():
+        known = [kib for kib in kibs if kib is not None]
+        kib = sum(known) if len(known) == len(kibs) else None
+        rows.append([link.name, link.level, "all", counter, fmt(kib), fmt(tokens), fmt(both),
+                     fmt(per_token(kib, tokens), 6)])
     return rows
+
+
+def per_token(kib: float | None, tokens: float | None) -> float | None:
+    return kib * 1024 / tokens if kib is not None and tokens else None
 
 
 def main() -> None:
@@ -74,8 +86,8 @@ def main() -> None:
     write_table(out, ["source: bench/analyze/nvlink_bytes_per_token.py; system/nvlink.csv "
                       "(link=all), metrics/metrics.csv, metrics/phases.csv",
                       "bytes_per_token = delta_kib x 1024 / tokens_delta; 1 KiB = 1024 bytes",
-                      "numerator: one GPU; denominator: tokens of all engines (MTP: rejected "
-                      "drafts not counted)",
+                      "numerator: one GPU, or the sum of the GPUs for gpu=all; denominator: "
+                      "tokens of all engines (MTP: rejected drafts not counted)",
                       "windows: runfiles.counter_windows over each file's sampler.edge ticks"],
                 FIELDS, rows)
 

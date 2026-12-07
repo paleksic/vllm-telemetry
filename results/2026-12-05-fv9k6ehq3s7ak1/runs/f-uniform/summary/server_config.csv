@@ -1,17 +1,26 @@
 # source: bench/analyze/server_config.py; server.log, metrics/metrics_at_start.txt, config/
 # a logged value: one row per value, with every process that logged it and the first line
 quantity,value,processes,source
+auto_enable_breakable_cudagraph,VLLM_USE_BREAKABLE_CUDAGRAPH=1,MainProcess ApiServer_2 ApiServer_3 ApiServer_1 ApiServer_0 EngineCore_DP2 EngineCore_DP1 EngineCore_DP0 EngineCore_DP3,logs/server.log:18
+capture_size_deprecated,cudagraph_capture_sizes and max_cudagraph_capture_size are deprecated,MainProcess ApiServer_2 ApiServer_3 ApiServer_1 ApiServer_0,logs/server.log:20
 custom_fusions,"norm_quant, act_quant",MainProcess ApiServer_2 ApiServer_3 ApiServer_1 ApiServer_0 EngineCore_DP2 EngineCore_DP1 EngineCore_DP0 EngineCore_DP3,logs/server.log:21
 fuse_allreduce_rms,off,MainProcess ApiServer_2 ApiServer_3 ApiServer_1 ApiServer_0 EngineCore_DP2 EngineCore_DP1 EngineCore_DP0 EngineCore_DP3,logs/server.log:21
+compilation_mode,CompilationMode.NONE: 0,EngineCore_DP0,logs/server.log:32
+cudagraph_mode,"CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)",EngineCore_DP0,logs/server.log:32
+use_breakable_cudagraph,True,EngineCore_DP0,logs/server.log:32
+max_cudagraph_capture_size,512,EngineCore_DP0,logs/server.log:32
+max_decode_cudagraph_capture_requests,256,EngineCore_DP0,logs/server.log:32
 allreduce:dp:0,PYNCCL,Worker,logs/server.log:99
 allreduce:ep:0,PYNCCL,Worker,logs/server.log:100
 moe_dispatch,AgRsAll2AllManager,Worker,logs/server.log:101
-model_memory_gib,12.92,Worker_DP1_EP1 Worker_DP2_EP2 Worker_DP3_EP3 Worker_DP0_EP0,logs/server.log:173
-attention_block_tokens,2112,Worker_DP1_EP1 Worker_DP2_EP2 Worker_DP3_EP3 Worker_DP0_EP0,logs/server.log:174
-moe_kernel,"FlashInferExperts [w=float8_e4m3fn, a=float8_e4m3fn] x 40 layers",Worker_DP0_EP0,logs/server.log:200
-kv_group_sizes,"2048, 2048, 2048, 2048, 4, 2112",EngineCore_DP0 EngineCore_DP1 EngineCore_DP2 EngineCore_DP3,logs/server.log:212
-kv_cache_tokens,"842,069",EngineCore_DP0 EngineCore_DP1 EngineCore_DP2 EngineCore_DP3,logs/server.log:372
-kv_blocks_local,2467 (51.24 GiB),Worker_DP0_EP0 Worker_DP1_EP1 Worker_DP3_EP3 Worker_DP2_EP2,logs/server.log:376
+model_memory_gib,12.92,Worker_DP1_EP1 Worker_DP2_EP2 Worker_DP3_EP3 Worker_DP0_EP0,logs/server.log:147
+attention_block_tokens,2112,Worker_DP1_EP1 Worker_DP2_EP2 Worker_DP3_EP3 Worker_DP0_EP0,logs/server.log:148
+moe_kernel,"FlashInferExperts [w=float8_e4m3fn, a=float8_e4m3fn] x 40 layers",Worker_DP0_EP0,logs/server.log:172
+kv_group_sizes,"2048, 2048, 2048, 2048, 4, 2112",EngineCore_DP0 EngineCore_DP1 EngineCore_DP2 EngineCore_DP3,logs/server.log:184
+actual_usage_gib,13.36,Worker_DP3_EP3 Worker_DP1_EP1 Worker_DP0_EP0 Worker_DP2_EP2,logs/server.log:227
+kv_cache_tokens,"842,069",EngineCore_DP0 EngineCore_DP1 EngineCore_DP2 EngineCore_DP3,logs/server.log:243
+max_concurrency,"2,048 tokens per request: 411.17x",EngineCore_DP0 EngineCore_DP1 EngineCore_DP2 EngineCore_DP3,logs/server.log:243
+kv_blocks_local,2467 (51.24 GiB),Worker_DP0_EP0 Worker_DP1_EP1 Worker_DP3_EP3 Worker_DP2_EP2,logs/server.log:247
 eplb_rearrange,not found,,logs/server.log
 kv_blocks_metrics,9868,engine 0,metrics/metrics_at_start.txt
 kv_blocks_metrics,9868,engine 1,metrics/metrics_at_start.txt

@@ -46,7 +46,7 @@ Any CSV of a run may be gzip-compressed as `<name>.csv.gz`; the analyses read bo
 | `eplb.py` | `logs/server.log`, `metrics/phases.csv` | `summary/eplb.csv` (EPLB runs) |
 | `routing.py` | `metrics/routing.csv`, `metrics/routing/*.npy.gz`, `config/model_config.json`, `logs/server.log` | `summary/routing.csv` (routing runs) |
 | `server_config.py` | `logs/server.log`, `metrics/metrics_at_start.txt`, `config/` | `summary/server_config.csv` |
-| `profiler_summary.py` | `profile/traces/*.pt.trace.json.gz` | `summary/profiler_summary.csv`, `summary/profiler_steps.csv` (profiled runs) |
+| `profiler_summary.py` | `profile/traces/*.pt.trace.json.gz`, `config/server_argv.txt` | `summary/profiler_summary.csv`, `summary/profiler_steps.csv` (profiled runs) |
 
 ## Questions and answers
 
@@ -75,6 +75,7 @@ Which question each script answers, and where to read the answer.
 | How many tokens per second did the server generate? | `agg_tok_s`, from `vllm:generation_tokens_total` in the steady window. |
 | How full did the KV cache get, and how long was the queue? | KV usage, running and waiting peaks over the load phase. |
 | Did the server preempt requests? | `num_preemptions_delta` per level. |
+| How long did a request's longest pause between two content chunks last? | `max_gap_ms_p50`, `max_gap_ms_p95` over the steady requests' `max_gap_ms`. |
 
 ### validate.py
 
@@ -113,6 +114,7 @@ Which question each script answers, and where to read the answer.
 | How much NVLink traffic did each GPU send and receive in a phase? | `delta_kib` per counter (data and raw, TX and RX). |
 | How many bytes cross NVLink per processed token? | `bytes_per_token` = `delta_kib` x 1024 / `tokens_delta`: the numerator is one GPU, the denominator the tokens of all engines; with MTP the rejected draft tokens are not in it. |
 | Do the token counts agree? | `tokens_delta` beside `tokens_delta_prompt_plus_generation`. |
+| Does what the GPUs send add up to what they receive? | Rows with gpu `all`: each counter summed over the GPUs. |
 
 ### server_phases.py
 
@@ -171,7 +173,10 @@ Which question each script answers, and where to read the answer.
 | Which MoE kernel and dispatch did the server use? | `moe_kernel`, `moe_dispatch`. |
 | Which all-reduce backends, per process group, and is all-reduce fused with RMSNorm? | `allreduce:<group>`, `custom_fusions`, `fuse_allreduce_rms`. |
 | How is the KV cache laid out? | `kv_group_sizes`, `attention_block_tokens`, `kv_blocks_local`, `kv_blocks_metrics`, `kv_cache_tokens`. |
-| How much memory does the model take per GPU? | `model_memory_gib`. |
+| How much memory does the model take per GPU? | `model_memory_gib` ("Model loading took"), `actual_usage_gib` ("Actual usage is ... for consumed memory"). |
+| How many requests of full length fit in the KV cache, by vLLM's count? | `max_concurrency`. |
+| How are CUDA graphs set up? | `compilation_mode`, `cudagraph_mode`, `use_breakable_cudagraph`, `max_cudagraph_capture_size`, `max_decode_cudagraph_capture_requests`, `auto_enable_breakable_cudagraph`, `capture_size_deprecated`. |
+| On which line of the log is it? | `source`: the line as `grep -n` counts it. |
 | Did EPLB rearrange? | `eplb_rearranging*`, `eplb_rearranged*` line counts. |
 | What did the harness set? | `env:<KEY>`, `load:<key>`, `prompts_sha256`. |
 
@@ -182,6 +187,9 @@ Which question each script answers, and where to read the answer.
 | Where does a step's GPU time go? | `<class>_ms` per rank: collective, moe_gemm, moe_other, attention, other; `busy_ms`, `idle_in_steps_ms`, `gap_between_steps_ms`. |
 | Which kernels are in a class? | `top_<class>_<i>`. |
 | Does a rank without prefill wait in a collective for one with prefill? | `profiler_steps.csv`: the steps of all ranks matched by start (`pair`), with tokens and each collective's start, end and time. |
+| Did a step run as a CUDA graph, and how long did its CPU side take? | `profiler_steps.csv`: `graph_launches`, `kernel_launches`, `cpu_dur_ms`, and `kernel_sum_ms` beside `gpu_dur_ms`. |
+| How long are the steps where one rank has more tokens than the largest captured graph? | Rank `all`: `pairs_tokens_le_<S>` and `pairs_tokens_gt_<S>`, n and `gpu_dur_ms` range. |
+| How many steps have prefill on 0, 1, ... ranks? | Rank `all`: `pairs_prefill_ranks_<k>`. |
 
 ## What is not verified
 

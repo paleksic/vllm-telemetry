@@ -193,3 +193,26 @@ ctx-950k was not run.
 ## d-dp4-preempt2 (stopped on purpose, not VALID, no summary)
 
 DP4, --max-model-len 4096, filler 1024 in / 2048 out, 2048 clients, 512 seqs per rank. Stopped by SIGTERM at 20:16:40 UTC because of pod credit. From `runs/d-dp4-preempt2/metrics/metrics.csv`: vllm:num_preemptions_total reached 232 (sum of 4 engines) at the last sample 20:16:39 UTC, first above zero at 20:16:00 UTC; kv_cache_usage_perc peak 1.0000. So DP4 does preempt when requests can grow past one attention block, which fits the reading above; it is not a controlled one-variable comparison (prompt set, output length and max-model-len all changed).
+
+## Corrections (2026-12-07)
+
+The tables above stay as they were written; these notes correct them.
+
+- **num_gpu_blocks with data parallel.** The KV blocks table gives `num_gpu_blocks` of
+  `/metrics` "per engine". With data parallel, `/metrics` reports the sum over the four engines
+  (vLLM f31448d,
+  [`vllm/v1/engine/core_client.py:914-917`](https://github.com/vllm-project/vllm/blob/f31448d/vllm/v1/engine/core_client.py#L914-L917)).
+  Per engine it is 2469 in `c-dp4-ep` (9876 / 4), 2466 in `d-dp4` (9864 / 4) and 2415 in
+  `d-dp4-kv2048` and `d-dp4-preempt` (9660 / 4): `kv_blocks_local` in each run's
+  `summary/server_config.csv`, from "Extended KV cache to <n> blocks" in `logs/server.log`.
+- **"24.01 blocks per running request".** That table multiplies one engine's
+  `kv_cache_usage_perc` by the blocks of all four engines. A running request holds 6 pages,
+  summed over the 6 KV cache groups (`kv_group_sizes` 2048, 2048, 2048, 2048, 4, 2112 in
+  `summary/server_config.csv`): the median of `kv_pages_per_running_all_groups` is 6 on every
+  engine and level of `d-dp4`, `d-dp4-kv2048` and `d-dp4-preempt`
+  (`summary/server_phases.csv`).
+- **Source references.** The pod ran vLLM `0.1.dev26393+gf247de72b` (`config/vllm_version.py`
+  of every run). Commit f247de72 is not in the public vLLM repository, so every reference to
+  vLLM source in this report and in `bench/analyze/` points to f31448d, the nearest public
+  commit; for this pod a reference holds only where a log line or metric of the run shows the
+  same.

@@ -198,8 +198,19 @@ bench/
     sample.py      sample /metrics, host, nvidia-smi, DCGM and NVLink
   clock.py         the one clock anchor of a run
   analyze/
-    summarize.py   per-level summary.csv
-    validate.py    VALID or INVALID report
+    runfiles.py                 read a run's files: CSV or .gz, long tables, phases
+    summarize.py                per-level summary.csv
+    validate.py                 VALID or INVALID report
+    starved_steps.py            engine steps that scheduled few tokens
+    gpu_symmetry.py             every GPU's quantities side by side, per phase
+    nvlink_bytes_per_token.py   NVLink traffic per processed token
+    server_phases.py            /metrics per phase: request times, KV pages, preemptions
+    client_turnaround.py        a load worker's pause between two requests
+    cpu.py                      CPU cores per process and thread
+    eplb.py                     EPLB balancedness and rearrangements
+    routing.py                  expert choices per layer (routing runs)
+    server_config.py            how the server was set up, from its log and config
+    profiler_summary.py         profiled steps by kernel class, collective and launch
 ```
 
 ## Results layout
@@ -262,5 +273,5 @@ image; a run's `config/env.json` records which. The model revision is pinned the
 The harness is intended for experiments on GPU pods. Analysis changes are
 checked against saved runs.
 
-**Pod verification:** TODO — add the pod, GPU configuration and run used to
-verify this version.
+**Pod verification:** [`results/2026-12-05-fv9k6ehq3s7ak1/`](results/2026-12-05-fv9k6ehq3s7ak1/):
+21 runs, described in its [`REPORT.md`](results/2026-12-05-fv9k6ehq3s7ak1/REPORT.md).

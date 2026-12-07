@@ -7,9 +7,11 @@ really stayed in flight is checked by validate.py, not here. TTFT and TPOT are
 nearest-rank percentiles over steady requests (TPOT also over all, suffix _all). TPOT is
 (t_last_content - t_first_content) / (completion_tokens - 1), tokens from server usage.
 The steady set leaves out requests sent late that ended after the last dispatch, the slowest
-ones; so the last columns give TTFT and TPOT also over a second set, "sent" (suffix _sent):
+ones; so the next columns give TTFT and TPOT also over a second set, "sent" (suffix _sent):
 the successful measured requests sent inside the window from the first send with seq >= C to
-the last dispatch, whenever they ended. n_steady and n_sent count the two sets.
+the last dispatch, whenever they ended. n_steady and n_sent count the two sets. The last two,
+max_gap_ms_p50 and max_gap_ms_p95, are over the steady requests' max_gap_ms: the longest
+pause between two content chunks of one request (the time to the first one not counted).
 
 Server side: agg_tok_s sums, over the series (label sets) of vllm:generation_tokens_total,
 the delta between the first and last poll inside the steady window, over the time between
@@ -220,6 +222,7 @@ def summarize_level(level: str, requests: Sequence[Row], phases: Sequence[Row],
     tpot = tpot_ms(steady)
     sent = sent_requests(rows, level)
     ttft_sent, tpot_sent = [float(r["ttft_ms"]) for r in sent], tpot_ms(sent)
+    gaps = [float(r["max_gap_ms"]) for r in steady if r.get("max_gap_ms")]
     return {
         "level": level,
         "t_last_dispatch": f"{t_last:.6f}",
@@ -240,6 +243,8 @@ def summarize_level(level: str, requests: Sequence[Row], phases: Sequence[Row],
         "ttft_p95_ms_sent": nearest_rank(ttft_sent, 0.95),
         "tpot_p50_ms_sent": nearest_rank(tpot_sent, 0.50),
         "tpot_p95_ms_sent": nearest_rank(tpot_sent, 0.95),
+        "max_gap_ms_p50": nearest_rank(gaps, 0.50),
+        "max_gap_ms_p95": nearest_rank(gaps, 0.95),
     }, warning
 
 

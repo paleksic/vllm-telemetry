@@ -1,5 +1,6 @@
-# source: bench/analyze/profiler_summary.py; profile/traces/*.pt.trace.json.gz
+# source: bench/analyze/profiler_summary.py; profile/traces/*.pt.trace.json.gz, config/server_argv.txt
 # classes (first match, else other): collective: ^ncclDevKernel_|allreduce|all_reduce|cross_device_reduce; moe_gemm: fused_moe_kernel|fp8_blockscale_gemm|moe_gemm|grouped_gemm; moe_other: moe|topkgating|cutlass_kernels::finalize|expandinputrows; attention: gated_delta|gdn|_qsa_|fmha|flash_?attn|attention|causal_conv
+# rank all: pairs annotated on every rank; a pair's tokens and gpu_dur_ms are the largest of its ranks
 rank,stat,value
 dp0_pp0_tp0_dcp0_ep0_rank0,cpu_steps,138
 dp0_pp0_tp0_dcp0_ep0_rank0,gpu_steps,136
@@ -74,20 +75,20 @@ dp1_pp0_tp0_dcp0_ep1_rank0,top_other_3,"86.546 void deep_gemm::fp8_gemm_kernel<1
 dp1_pp0_tp0_dcp0_ep1_rank0,top_other_4,61.735 kernel_cutlass_kernel_vllmmodelsqwen4_expnvidiaopscute_dsl_hc_down_silu_mmaHcDownSiluMma_object_at__tensorptrbf16_gmem_align16_o_i64_div81_tensorptrbf16_gmem_align16_o_i64_div81_tensorptr_0
 dp1_pp0_tp0_dcp0_ep1_rank0,top_other_5,"52.863 void deep_gemm::fp8_gemm_kernel<2048u, 512u, 64u, 128u, 128u, 64u, 8u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<2048u, 64u, 128u, 64u, 1u, 16u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
 dp2_pp0_tp0_dcp0_ep2_rank0,cpu_steps,139
-dp2_pp0_tp0_dcp0_ep2_rank0,gpu_steps,137
+dp2_pp0_tp0_dcp0_ep2_rank0,gpu_steps,136
 dp2_pp0_tp0_dcp0_ep2_rank0,unannotated_steps,136
 dp2_pp0_tp0_dcp0_ep2_rank0,window_start_us,5633721488012.989
 dp2_pp0_tp0_dcp0_ep2_rank0,window_end_us,5633724725368.557
-dp2_pp0_tp0_dcp0_ep2_rank0,step_ms_sum,2714.085
-dp2_pp0_tp0_dcp0_ep2_rank0,step_ms_median,9.447
+dp2_pp0_tp0_dcp0_ep2_rank0,step_ms_sum,2714.092
+dp2_pp0_tp0_dcp0_ep2_rank0,step_ms_median,9.450
 dp2_pp0_tp0_dcp0_ep2_rank0,collective_ms,742.446
 dp2_pp0_tp0_dcp0_ep2_rank0,moe_gemm_ms,112.562
 dp2_pp0_tp0_dcp0_ep2_rank0,moe_other_ms,89.798
 dp2_pp0_tp0_dcp0_ep2_rank0,attention_ms,159.674
 dp2_pp0_tp0_dcp0_ep2_rank0,other_ms,1146.002
 dp2_pp0_tp0_dcp0_ep2_rank0,busy_ms,2094.841
-dp2_pp0_tp0_dcp0_ep2_rank0,idle_in_steps_ms,619.244
-dp2_pp0_tp0_dcp0_ep2_rank0,gap_between_steps_ms,21.544
+dp2_pp0_tp0_dcp0_ep2_rank0,idle_in_steps_ms,619.251
+dp2_pp0_tp0_dcp0_ep2_rank0,gap_between_steps_ms,21.536
 dp2_pp0_tp0_dcp0_ep2_rank0,unannotated_ms,501.727
 dp2_pp0_tp0_dcp0_ep2_rank0,top_collective_1,357.332 ncclDevKernel_AllGatherV_RING(ncclDevKernelArgsStorage<4096ul>)
 dp2_pp0_tp0_dcp0_ep2_rank0,top_collective_2,235.049 ncclDevKernel_AllGather_RING(ncclDevKernelArgsStorage<4096ul>)
@@ -145,3 +146,26 @@ dp3_pp0_tp0_dcp0_ep3_rank0,top_other_2,"95.932 void deep_gemm::fp8_gemm_kernel<2
 dp3_pp0_tp0_dcp0_ep3_rank0,top_other_3,"88.034 void deep_gemm::fp8_gemm_kernel<1024u, 2048u, 64u, 128u, 128u, 64u, 8u, 128u, 128u, 1u, deep_gemm::GroupedWithOffsetScheduler<1024u, 64u, 128u, 64u, 1u, 8u, 16u>, deep_gemm::GroupedWithOffsetSchedulerInput>(__nv_bfloat16*, float*, deep_gemm::GroupedWithOffsetSchedulerInput, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)"
 dp3_pp0_tp0_dcp0_ep3_rank0,top_other_4,74.484 nvjet_sm90_tst_64x8_64x16_4x1_v_bz_TNT
 dp3_pp0_tp0_dcp0_ep3_rank0,top_other_5,65.155 _hc_combine_norm_kernel
+all,pairs_complete,132
+all,max_cudagraph_capture_size,512
+all,pairs_tokens_le_512_n,122
+all,pairs_tokens_le_512_gpu_dur_ms_min,8.200
+all,pairs_tokens_le_512_gpu_dur_ms_max,50.627
+all,pairs_tokens_gt_512_n,10
+all,pairs_tokens_gt_512_gpu_dur_ms_min,120.153
+all,pairs_tokens_gt_512_gpu_dur_ms_max,132.179
+all,pairs_prefill_ranks_0_n,121
+all,pairs_prefill_ranks_0_gpu_dur_ms_min,8.200
+all,pairs_prefill_ranks_0_gpu_dur_ms_max,14.060
+all,pairs_prefill_ranks_1_n,3
+all,pairs_prefill_ranks_1_gpu_dur_ms_min,121.510
+all,pairs_prefill_ranks_1_gpu_dur_ms_max,129.070
+all,pairs_prefill_ranks_2_n,1
+all,pairs_prefill_ranks_2_gpu_dur_ms_min,130.049
+all,pairs_prefill_ranks_2_gpu_dur_ms_max,130.049
+all,pairs_prefill_ranks_3_n,1
+all,pairs_prefill_ranks_3_gpu_dur_ms_min,50.627
+all,pairs_prefill_ranks_3_gpu_dur_ms_max,50.627
+all,pairs_prefill_ranks_4_n,6
+all,pairs_prefill_ranks_4_gpu_dur_ms_min,120.153
+all,pairs_prefill_ranks_4_gpu_dur_ms_max,132.179
