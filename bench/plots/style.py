@@ -122,9 +122,10 @@ class LineChart:
     """A line chart. x_ticks given: x is log2 (x_log) or categories, evenly spaced, a tick
     each; else linear from 0 to just past the largest x. A series without labels has none at
     its points; connect False draws the rings only, rings False the lines only. x_end ends a
-    linear x axis there instead of just past the largest x, so panels can share it. x_refs are
-    dashed vertical lines with a label (none when ""), ending at the line, or starting there
-    when that would leave the plot or cover another label, a line lower when neither fits; key
+    linear x axis there instead of just past the largest x, so panels can share it; y_end makes
+    the y axis reach at least that value. x_refs are dashed vertical lines with a label (none
+    when ""), ending at the line, or starting there when that would leave the plot or cover
+    another label, a line lower when neither fits; key
     adds legend entries for line styles (name, dashed). end_format writes the value
     at a line's last point, start_format above its first; joint names lines that coincide as
     drawn, beside them, or after the value at the end with named_end. legend_note is added to
@@ -153,6 +154,7 @@ class LineChart:
     legend: bool = True
     rings: bool = True
     x_end: float | None = None
+    y_end: float | None = None
     method: Sequence[str] = ()
 
 
@@ -661,7 +663,7 @@ def colour_of(index: int) -> Colour:
 def plot(canvas: Canvas, chart: LineChart, top: float, bottom: float, direct: bool) -> None:
     """Grid, ticks, reference lines, each series' line and rings, each point's label where it
     fits and, if direct, the words beside each line (label_lines)."""
-    y_ticks = nice_ticks(max(y for series in chart.series for _, y in series.points), 4)
+    y_ticks = nice_ticks(y_high(chart), 4)
     height = bottom - top
     grid = [bottom - value / y_ticks[-1] * height for value in y_ticks]
     for k, (value, y) in enumerate(zip(y_ticks, grid)):
@@ -947,7 +949,7 @@ def grown(box: Box, by: float) -> Box:
 def coinciding(chart: LineChart, height: float = PLOT_H) -> list[tuple[int, int]]:
     """Pairs (i, j), i < j, of series at the same x whose every point is closer in y than
     the line width when the chart is drawn at this height: series j hides series i."""
-    hi = nice_ticks(max(y for series in chart.series for _, y in series.points), 4)[-1]
+    hi = nice_ticks(y_high(chart), 4)[-1]
     found: list[tuple[int, int]] = []
     for i, a in enumerate(chart.series):
         for j in range(i + 1, len(chart.series)):
@@ -956,6 +958,11 @@ def coinciding(chart: LineChart, height: float = PLOT_H) -> list[tuple[int, int]
                     and all(abs(y - b[x]) / hi * height < LINE_W for x, y in a.points)):
                 found.append((i, j))
     return found
+
+
+def y_high(chart: LineChart) -> float:
+    """The value the y axis reaches at least: the largest y, or y_end if that is larger."""
+    return max(chart.y_end or 0.0, *(y for series in chart.series for _, y in series.points))
 
 
 def x_axis(chart: LineChart) -> tuple[Callable[[float], float], list[float]]:

@@ -13,7 +13,8 @@ Kinds, each from one CSV of the runs' summary/:
   step-gap     the typical late gap of one profiled step on the GPU with the most,
                profiler_steps.csv (--pair; one run)
   kv-phase     KV pages per running request and preemptions per tenth of one load phase,
-               server_phases.csv (--level)
+               server_phases.csv (--level); with --over time, KV cache usage and preemptions
+               since the first send over time, first_wave.csv
   first-wave   one level's first wave over time: first requests with a first token and the
                requests waiting on the server, first_wave.csv (--level; one run)
   ep-share     share of expert choices per expert-parallel rank and layer, routing.csv
@@ -34,7 +35,7 @@ says why.
 
 Usage: python3 bench/plots/make_charts.py --kind KIND --runs DIR[=LABEL] ... --out FILE.svg
        [--column NAME | --gpu GPU [--direction tx|rx|both] | --pair N | --level C |
-        --part PART]
+        --part PART] [--over tenth|time]
 """
 
 import argparse
@@ -67,6 +68,7 @@ FILES = {"by-level": "summary.csv", "tradeoff": "summary.csv",
 OPTIONS = {"by-level": "column", "nvlink": "gpu", "step-ranks": "pair", "step-timeline": "pair",
            "step-gap": "pair", "kv-phase": "level", "first-wave": "level",
            "ep-share": "part"}  # the option each kind needs; no other
+TIME_FILE = "first_wave.csv"  # kv-phase --over time
 STEPS = "summary/profiler_steps.csv"  # step-timeline's tokens and time with no kernel
 CONFIG = "summary/server_config.csv"
 ARGV, ENV = "config/server_argv.txt", "config/server_env.txt"
@@ -97,6 +99,8 @@ def parse() -> argparse.Namespace:
     parser.add_argument("--pair", help="step-ranks, step-timeline, step-gap: the pair")
     parser.add_argument("--level", help="kv-phase, first-wave: the level of the load phase")
     parser.add_argument("--part", choices=sorted(ep_share.PARTS), help="ep-share: the part")
+    parser.add_argument("--over", choices=("tenth", "time"),
+                        help="kv-phase: per tenth of the load phase (default) or over time")
     return parser.parse_args()
 
 
@@ -311,6 +315,8 @@ def draw(kind: str, args: argparse.Namespace, given: Sequence[tuple[Path, str]],
                                                args.pair, context) if kind == "step-timeline"
                            else step_timeline.gap_chart(runs[names[0]], args.pair, context))
             return chart, [{"series": names[0], **row} for row in rows]
+        case "kv-phase" if args.over == "time":
+            return kv_phase.time_chart(runs, colours(names, flags), args.level, context)
         case "kv-phase":
             return kv_phase.chart(runs, colours(names, flags), args.level, context)
         case "first-wave":
@@ -334,6 +340,8 @@ def main() -> None:
                      else f"--{option} is not an option of {kind}")
     if args.direction is not None and kind != "nvlink":
         sys.exit(f"--direction is not an option of {kind}")
+    if args.over is not None and kind != "kv-phase":
+        sys.exit(f"--over is not an option of {kind}")
     given = [(Path(path), label) for path, _, label in (a.partition("=") for a in args.runs)]
     argv = [server_argv(path) for path, _ in given]
     flags = [{**f, **harness_settings(path)} for (path, _), (_, f) in zip(given, argv)]
@@ -341,7 +349,8 @@ def main() -> None:
     names = [label or layout_name(f) + worded(f, keys) for (_, label), f in zip(given, flags)]
     if len(set(names)) != len(names):
         sys.exit(f"two runs have one name: {'; '.join(names)}; give DIR=LABEL")
-    runs = {name: read_rows(path / "summary" / FILES[kind])
+    file = TIME_FILE if args.over == "time" else FILES[kind]
+    runs = {name: read_rows(path / "summary" / file)
             for name, (path, _) in zip(names, given)}
     models = {model for model, _ in argv}
     context = f"model {models.pop()}" if len(models) == 1 else "models differ between the runs"
