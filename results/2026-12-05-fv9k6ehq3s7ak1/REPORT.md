@@ -213,6 +213,6 @@ The tables above stay as they were written; these notes correct them.
   (`summary/server_phases.csv`).
 - **Source references.** The pod ran vLLM `0.1.dev26393+gf247de72b` (`config/vllm_version.py`
   of every run). Commit f247de72 is not in the public vLLM repository, so the links to vLLM
-  source in this report and in `bench/analyze/` point to f31448d, the nearest public commit;
+  source in this report and in `bench/analyze/` point to f31448d, a public commit;
   for this pod a link holds only where a log line or metric of the run shows the same. The
   `[file.py:line]` tags inside quoted `server.log` lines are lines of f247de72.
