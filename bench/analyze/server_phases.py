@@ -64,7 +64,8 @@ of every worker (warmup included) from metrics/requests.csv against the /metrics
 times in seconds from the level's first send. Rows with t_s are the samples from the first send
 to the end of the load phase: first_tokens count (first requests with a first token by then,
 engine all), running and waiting value (per engine and summed, all), kv_cache_usage value (per
-engine) and preemptions delta (the counter summed over engines, change from the first send).
+engine) and mean (all: over the engines, at a sample every engine has) and preemptions delta
+(the counter summed over engines, change from the first send).
 Rows without t_s sum up the level:
   first_wave         requests, with_first_token, send_span_s (first to last send);
                      ttft_jump_rank k, ttft_before_jump_s, ttft_after_jump_s: the largest step
@@ -483,8 +484,8 @@ def plateau_rows(times: Sequence[float], gauges: Gauges, zero: float) -> list[Ro
 
 def sample_rows(wave: Wave, complete: bool, times: Sequence[float], gauges: Gauges,
                 zero: float) -> list[Row]:
-    """Per sample: first requests with a first token by then, running, waiting, KV usage and
-    preemptions since the first send."""
+    """Per sample: first requests with a first token by then, running, waiting, KV usage (and
+    its mean over the engines when every engine has it) and preemptions since the first send."""
     engines = sorted(gauges.running)
     tokens = sorted(t for _, t in wave.firsts)
     rows: list[Row] = []
@@ -496,8 +497,11 @@ def sample_rows(wave: Wave, complete: bool, times: Sequence[float], gauges: Gaug
         for name, values in (("running", gauges.running), ("waiting", gauges.waiting)):
             rows += [[at, e, name, "value", fmt(values[e][t])] for e in engines]
             rows.append([at, "all", name, "value", fmt(sum(values[e][t] for e in engines))])
-        rows += [[at, e, "kv_cache_usage", "value", fmt(gauges.kv[e][t], 6)]
-                 for e in engines if t in gauges.kv.get(e, {})]
+        usage = {e: gauges.kv[e][t] for e in engines if t in gauges.kv.get(e, {})}
+        rows += [[at, e, "kv_cache_usage", "value", fmt(v, 6)] for e, v in usage.items()]
+        if usage and len(usage) == len(engines):
+            rows.append([at, "all", "kv_cache_usage", "mean",
+                         fmt(statistics.fmean(usage.values()), 6)])
         if gauges.preempt:
             rows.append([at, "all", "preemptions", "delta",
                          fmt(change(gauges.preempt, zero, t))])
