@@ -18,6 +18,8 @@ a \r inside one (a progress bar) starts a new message but not a new line number.
   actual_usage_gib       "Actual usage is <GiB> GiB for consumed memory (weights +
                          non-torch)", per worker
   max_concurrency        "Maximum concurrency for <N> tokens per request: <X>x", per engine
+  mamba_page_padding_percent  "Padding mamba page size by <X>% to ensure that mamba page
+                         size and attention page size are exactly equal", per worker
   compilation_mode, cudagraph_mode, use_breakable_cudagraph, max_cudagraph_capture_size,
   max_decode_cudagraph_capture_requests
                          from "Initializing a V1 LLM engine (...) with config: ...", as
@@ -71,6 +73,7 @@ LOGGED = {
     "actual_usage_gib": re.compile(r"Actual usage is ([\d.]+) GiB for consumed memory"),
     "max_concurrency": re.compile(r"Maximum concurrency for ([\d,]+ tokens per request: "
                                   r"[\d.]+x)"),
+    "mamba_page_padding_percent": re.compile(r"Padding mamba page size by ([\d.]+)%"),
     "compilation_mode": re.compile(ENGINE + r"'mode': <(CompilationMode\.[^>]+)>"),
     "cudagraph_mode": re.compile(ENGINE + r"'cudagraph_mode': <(CUDAGraphMode\.[^>]+)>"),
     "use_breakable_cudagraph": re.compile(ENGINE + r"'use_breakable_cudagraph': (\w+)"),
