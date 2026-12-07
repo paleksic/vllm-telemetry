@@ -46,7 +46,7 @@ Any CSV of a run may be gzip-compressed as `<name>.csv.gz`; the analyses read bo
 | `eplb.py` | `logs/server.log`, `metrics/phases.csv` | `summary/eplb.csv` (EPLB runs) |
 | `routing.py` | `metrics/routing.csv`, `metrics/routing/*.npy.gz`, `config/model_config.json`, `logs/server.log` | `summary/routing.csv` (routing runs) |
 | `server_config.py` | `logs/server.log`, `metrics/metrics_at_start.txt`, `config/` | `summary/server_config.csv` |
-| `profiler_summary.py` | `profile/traces/*.pt.trace.json.gz`, `config/server_argv.txt` | `summary/profiler_summary.csv`, `summary/profiler_steps.csv`, `summary/profiler_pairs.csv` (profiled runs) |
+| `profiler_summary.py` | `profile/traces/*.pt.trace.json.gz`, `config/server_argv.txt`, `profile/metrics/requests.csv`, `metrics/requests.csv` | `summary/profiler_summary.csv`, `summary/profiler_steps.csv`, `summary/profiler_pairs.csv`, `summary/profiler_timeline.csv` (profiled runs) |
 
 ## Questions and answers
 
@@ -187,11 +187,14 @@ Which question each script answers, and where to read the answer.
 | --- | --- |
 | Where does a step's GPU time go? | `<class>_ms` per rank: collective, moe_gemm, moe_other, attention, other; `busy_ms`, `idle_in_steps_ms`, `gap_between_steps_ms`. |
 | Which kernels are in a class? | `top_<class>_<i>`. |
-| Does a rank without prefill wait in a collective for one with prefill? | `profiler_steps.csv`: the steps of all ranks matched by start (`pair`), with tokens and each collective's start, end and time. |
-| Did a step run as a CUDA graph, and how long did its CPU side take? | `profiler_steps.csv`: `graph_launches`, `kernel_launches`, `cpu_dur_ms`, and `kernel_sum_ms` beside `gpu_dur_ms`. |
+| Does a rank without prefill wait in a collective for one with prefill? | `profiler_steps.csv`: the steps of all ranks matched by start (`pair`), with tokens and each collective's start, end, time, `<name>_lead_ms` (how much earlier this rank's kernels started than the last rank's) and `<name>_last_n` (how often it started last). |
+| Was the GPU without a kernel because the CPU launched the next one late? | `profiler_steps.csv`: `busy_ms`, `idle_ms`, `gaps`, `longest_gap_us`, and `gaps_launched_late`, `gaps_launched_late_ms` (holes whose next kernel's launch call began after the hole did). |
+| Did a step run as a CUDA graph, and how long did its CPU side take? | `profiler_steps.csv`: `graph_launches`, `graph_kernels`, `kernel_launches` (all four launch calls), `cpu_dur_ms`, `cpu_start_rel_ms`, `cpu_end_rel_ms`, and `kernel_sum_ms` beside `gpu_dur_ms`. |
 | How long are the steps where one rank has more tokens than the largest captured graph? | Rank `all`: `pairs_tokens_le_<S>` and `pairs_tokens_gt_<S>`, n and `gpu_dur_ms` range. |
 | How many steps have prefill on 0, 1, ... ranks? | Rank `all`: `pairs_prefill_ranks_<k>`. |
 | How long was each step against the most tokens on one rank? | `profiler_pairs.csv`: per complete pair `tokens_max`, `prefill_ranks`, `gpu_dur_ms_max`. |
+| What did each rank do, interval by interval, in the steps over the capture limit? | `profiler_timeline.csv`: those pairs and the pair before each, per rank a `gpu` row (collective, compute, launched late, no kernel) and a `cpu` row (the step, each launch call). |
+| Are a request's pauses longer with the profiler on? | Rank `requests`: `max_gap_ms` and `median_gap_ms` of the profile load against the sweep at the same level, with the requests' output lengths. |
 
 ## What is not verified
 

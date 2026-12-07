@@ -230,9 +230,9 @@ results/<date>-<pod>/
                          starved_steps.csv, gpu_symmetry.csv, nvlink_bytes_per_token.csv,
                          server_phases.csv, client_turnaround.csv, cpu.csv,
                          server_config.csv, eplb.csv (EPLB runs), routing.csv (routing
-                         runs), profiler_summary.csv, profiler_steps.csv and
-                         profiler_pairs.csv (profiled runs); a routing run has no
-                         summary.csv or VALIDATION.txt
+                         runs), profiler_summary.csv, profiler_steps.csv,
+                         profiler_pairs.csv and profiler_timeline.csv (profiled
+                         runs); a routing run has no summary.csv or VALIDATION.txt
     profile/             present when profile = true
 ```
 
