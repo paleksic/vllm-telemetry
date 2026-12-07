@@ -3,8 +3,8 @@
 Kinds, each from one CSV of the runs' summary/:
   by-level     one quantity of summary.csv against the number of clients (--column)
   tradeoff     output (agg_tok_s) against time per output token (tpot_p50_ms) of summary.csv
-  nvlink       NVLink bytes per token against the number of clients, nvlink_bytes_per_token.csv
-               (--gpu 0, 1, ... or all)
+  nvlink       NVLink kB per token against the number of clients, nvlink_bytes_per_token.csv
+               (--gpu 0, 1, ... or all; --direction tx, rx or both, the default)
   step-tokens  each profiled step's time against the most tokens on one rank,
                profiler_pairs.csv, with max_cudagraph_capture_size of server_config.csv
   step-ranks   one profiled step on every rank, profiler_steps.csv (--pair; one run)
@@ -18,14 +18,16 @@ plus, when they differ between the runs, the routing simulation of config/server
 the prompt set and token lengths of [load] in config/<name>.toml. A run's line has its
 layout's colour, style.LAYOUT_COLOURS, whatever the order of --runs: data parallel above 1 is
 data parallel, any other server tensor parallel, each with or without expert parallel; a
-second run of a layout in one chart has style.REPEAT_COLOUR. When the runs' scheduler
-limits differ, the note says so in one sentence; every setting that differs (flag, the
-environment the harness set, [load] key), the profiler included, is a column of the CSV. The
-chart reads only summary/ and config/ of each run. It writes --out and, beside it, the same
-name with .csv: the values drawn as summary.csv writes them; neither is ever overwritten.
+second run of a layout in one chart has style.REPEAT_COLOUR. The chart reads only summary/
+and config/ of each run. It writes --out and, beside it, the same name with .csv: the values
+drawn as summary.csv writes them, under "# " lines with the notes on method (what a point
+is, the denominator, how the runs' scheduler limits differ) that the image leaves out; every
+setting that differs (flag, the environment the harness set, [load] key), the profiler
+included, is a column. Neither file is ever overwritten. A line chart that keeps its legend
+says why.
 
 Usage: python3 bench/plots/make_charts.py --kind KIND --runs DIR[=LABEL] ... --out FILE.svg
-       [--column NAME | --gpu GPU | --pair N | --level C | --part PART]
+       [--column NAME | --gpu GPU [--direction tx|rx|both] | --pair N | --level C | --part PART]
 """
 
 import argparse
@@ -76,6 +78,8 @@ def parse() -> argparse.Namespace:
     parser.add_argument("--column", choices=sorted(by_level.WORDS),
                         help="by-level: the summary.csv column to draw")
     parser.add_argument("--gpu", help="nvlink: a GPU index or all")
+    parser.add_argument("--direction", choices=sorted(nvlink.DIRECTIONS),
+                        help="nvlink: tx (sent), rx (received) or both; default both")
     parser.add_argument("--pair", help="step-ranks: the pair of profiler_steps.csv")
     parser.add_argument("--level", help="kv-phase: the level of the load phase")
     parser.add_argument("--part", choices=sorted(ep_share.PARTS), help="ep-share: the part")
@@ -191,14 +195,14 @@ def differing(flags: Sequence[Mapping[str, str]]) -> list[str]:
 
 
 def note_text(flags: Sequence[Mapping[str, str]]) -> str:
-    """The note's sentence on settings that differ: the scheduler's limits in words; any other
+    """The CSV's sentence on settings that differ: the scheduler's limits in words; any other
     setting (the profiler aside) only as a pointer to the CSV, which lists them all."""
     keys = differing(flags)
     other = [key for key in keys if key not in SCHEDULER and key not in WORDED
              and key != PROFILER]
     sentence = schedule_text(flags) if any(key in SCHEDULER for key in keys) else ""
     if other:
-        sentence += " The runs also differ in other settings, listed in the CSV."
+        sentence += " The runs also differ in other settings, each a column of this file."
     return sentence.strip()
 
 
@@ -238,8 +242,10 @@ def settings_columns(flags: Mapping[str, str], keys: Sequence[str]) -> dict[str,
     return {key: flags.get(key, "not set") for key in keys}
 
 
-def write_csv(rows: Sequence[Mapping[str, str]], path: Path) -> None:
+def write_csv(rows: Sequence[Mapping[str, str]], notes: Sequence[str], path: Path) -> None:
+    """The notes as "# " lines, then the rows."""
     with path.open("x", newline="") as handle:
+        handle.writelines(f"# {note}\n" for note in notes)
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
@@ -262,21 +268,21 @@ def colours(names: Sequence[str], flags: Sequence[Mapping[str, str]]) -> dict[st
 
 def draw(kind: str, args: argparse.Namespace, given: Sequence[tuple[Path, str]],
          runs: Mapping[str, Sequence[Mapping[str, str]]], flags: Sequence[Mapping[str, str]],
-         context: str, note: str) -> tuple[style.Chart, list[dict[str, str]]]:
+         context: str) -> tuple[style.Chart, list[dict[str, str]]]:
     """The chart of the kind and its CSV rows."""
     names = list(runs)
     match kind:
         case "by-level":
-            return by_level.chart(runs, colours(names, flags), args.column, context, note)
+            return by_level.chart(runs, colours(names, flags), args.column, context)
         case "tradeoff":
-            return tradeoff.chart(runs, colours(names, flags), context, note)
+            return tradeoff.chart(runs, colours(names, flags), context)
         case "nvlink":
             data_parallel = any(sizes(f)[1] > 1 for f in flags)
-            return nvlink.chart(runs, colours(names, flags), args.gpu, data_parallel, context,
-                                note)
+            return nvlink.chart(runs, colours(names, flags), args.gpu, args.direction or "both",
+                                data_parallel, context)
         case "step-tokens":
             limits = {name: capture_size(path) for name, (path, _) in zip(names, given)}
-            return step_tokens.chart(runs, colours(names, flags), limits, context, note)
+            return step_tokens.chart(runs, colours(names, flags), limits, context)
         case "step-ranks":
             if len(runs) != 1:
                 sys.exit("step-ranks draws one run")
@@ -284,7 +290,7 @@ def draw(kind: str, args: argparse.Namespace, given: Sequence[tuple[Path, str]],
                                            context)
             return chart, [{"series": names[0], **row} for row in rows]
         case "kv-phase":
-            return kv_phase.chart(runs, colours(names, flags), args.level, context, note)
+            return kv_phase.chart(runs, colours(names, flags), args.level, context)
         case _:
             panels = {name: label or f.get(PROMPTS, name)
                       for name, (_, label), f in zip(names, given, flags)}
@@ -299,6 +305,8 @@ def main() -> None:
         if (OPTIONS.get(kind) == option) != (getattr(args, option) is not None):
             sys.exit(f"--{option} is required for {kind}" if OPTIONS.get(kind) == option
                      else f"--{option} is not an option of {kind}")
+    if args.direction is not None and kind != "nvlink":
+        sys.exit(f"--direction is not an option of {kind}")
     given = [(Path(path), label) for path, _, label in (a.partition("=") for a in args.runs)]
     argv = [server_argv(path) for path, _ in given]
     flags = [{**f, **harness_settings(path)} for (path, _), (_, f) in zip(given, argv)]
@@ -312,12 +320,15 @@ def main() -> None:
     context = f"model {models.pop()}" if len(models) == 1 else "models differ between the runs"
     if out.exists() or out.with_suffix(".csv").exists():
         sys.exit(f"{out} or its .csv exists; not overwritten")
-    chart, rows = draw(kind, args, given, runs, flags, context, note_text(flags))
+    chart, rows = draw(kind, args, given, runs, flags, context)
     settings = {name: settings_columns(f, keys) for name, f in zip(names, flags)}
     rows = [{**row, **settings[row["series"]]} for row in rows]
-    style.draw(chart, out)
-    write_csv(rows, out.with_suffix(".csv"))
+    kept = style.draw(chart, out)
+    notes = [*chart.method, *(sentence for sentence in (note_text(flags),) if sentence)]
+    write_csv(rows, notes, out.with_suffix(".csv"))
     print(f"wrote {out} and {out.with_suffix('.csv')}")
+    if kept:
+        print(f"kept the legend: {kept}")
 
 
 if __name__ == "__main__":

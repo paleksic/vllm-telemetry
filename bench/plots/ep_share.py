@@ -46,15 +46,14 @@ def chart(runs: Mapping[str, Rows], panels: Mapping[str, str], part: str,
     centre = 1 / len(ranks)
     reach = max(abs(float(r["value"]) - centre) for rows_of in runs.values() for r in rows_of
                 if r["part"] in PARTS and r["layer"].isdigit() and SHARE.match(r["stat"]))
+    other = next(p for p in PARTS if p != part)
     placement = "placement: " + ("; ".join(sorted(placements)) or "not found")
     return style.CellChart(
-        title=f"Share of expert choices on each expert-parallel rank, by layer, "
-              f"{PARTS[part]}",
-        subtitle=("A cell per layer and rank: the share of the layer's expert choices that "
-                  f"went to experts placed on that rank ({placement}); grey is an even split, "
-                  f"1/{len(ranks)}, blue less, orange more; {context}"),
-        note=("One run per prompt set; the colour scale is the same in every panel and in "
-              "the charts of prompt and of generated tokens."),
+        title=f"Expert choices per expert-parallel rank, {PARTS[part]}",
+        subtitle=(f"Share of a layer's expert choices on the rank ({placement}); grey is an "
+                  f"even split, 1/{len(ranks)}; {context}"),
+        note=f"One colour scale for every panel, here and in the chart of {PARTS[other]}.",
+        method=("One run per prompt set.",),
         row_label="layer", col_label="columns: expert-parallel rank",
         scale_label="share of the layer's choices", panels=cells,
         col_names=[str(rank) for rank in ranks], row_ticks=list(range(0, rows, 5)),

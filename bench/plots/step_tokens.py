@@ -12,7 +12,7 @@ from by_level import CsvRow, Rows
 
 
 def chart(runs: Mapping[str, Rows], colours: Mapping[str, int], limits: Mapping[str, str],
-          context: str, note: str) -> tuple[style.LineChart, list[CsvRow]]:
+          context: str) -> tuple[style.LineChart, list[CsvRow]]:
     """The chart of the runs' pairs, keyed by legend name, each run's rings in colours[name];
     limits holds each run's max_cudagraph_capture_size as server_config.csv writes it (""
     when missing)."""
@@ -30,10 +30,10 @@ def chart(runs: Mapping[str, Rows], colours: Mapping[str, int], limits: Mapping[
     refs = [(float(limit), f"CUDA graphs captured up to {limit} tokens")
             for limit in sorted({int(v) for v in limits.values() if v.isdigit()})]
     return style.LineChart(
-        title="Step time on the GPUs against the most tokens one rank had in the step",
-        subtitle=("A point per step of the profiled window matched on every rank: the most "
-                  "tokens one rank had in it (prompt and generated) and the longest GPU time "
-                  f"of its ranks; {context}"),
-        note="\n".join(part for part in ("One profiled window per run.", note) if part),
-        x_label="most tokens on one rank, log scale", y_label="step on the GPUs, ms",
-        series=series, x_ticks=ticks, connect=False, x_refs=refs), csv_rows
+        title="Step time on the GPUs against the most tokens on one rank",
+        subtitle=("A point per profiled step matched on every rank: its longest GPU time and "
+                  f"the most tokens one rank had; {context}"),
+        note="", x_label="most tokens on one rank, log scale", y_label="step on the GPUs, ms",
+        series=series, x_ticks=ticks, connect=False, x_refs=refs,
+        method=("One profiled window per run.",
+                "Tokens are prompt and generated tokens.")), csv_rows

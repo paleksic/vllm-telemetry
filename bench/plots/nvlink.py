@@ -1,8 +1,10 @@
-"""Lay out NVLink bytes per processed token against the number of clients (nvlink).
+"""Lay out NVLink kB per processed token against the number of clients (nvlink).
 
-A line per run and direction, sent (TX) solid and received (RX) dashed in the run's colour,
-from the load phases of nvlink_bytes_per_token.csv for one GPU or gpu "all". Lines that
-coincide as drawn are named in the note. The companion CSV rows hold bytes_per_token as the
+A line per run and direction (tx sent, rx received, or both: sent solid and received dashed
+in the run's colour; one direction is solid), from the load phases of
+nvlink_bytes_per_token.csv for one GPU or gpu "all"; the levels are evenly spaced categories.
+A line is named beside it, with its value at the last level; with one run the words name the
+direction and the subtitle the server. The companion CSV rows hold bytes_per_token as the
 analysis wrote it.
 """
 
@@ -10,50 +12,65 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
 import style
-from by_level import CLIENTS, MEASURED, CsvRow, Rows, words
+from by_level import CLIENTS, MEASURED, X_LABEL, CsvRow, Rows, layouts_joined
 
-COUNTERS = (("nvlink_throughput_data_tx", False), ("nvlink_throughput_data_rx", True))
-DIRECTION = {False: "sent", True: "received"}
+COUNTERS = {"tx": ("nvlink_throughput_data_tx", "sent"),
+            "rx": ("nvlink_throughput_data_rx", "received")}
+DIRECTIONS = {"tx": ("tx",), "rx": ("rx",), "both": ("tx", "rx")}
 
 
-def chart(runs: Mapping[str, Rows], colours: Mapping[str, int], gpu: str, data_parallel: bool,
-          context: str, note: str) -> tuple[style.LineChart, list[CsvRow]]:
-    """The chart for one GPU (or "all") of the runs, keyed by legend name, each run's lines in
-    colours[name], and its CSV rows. data_parallel adds the note that one GPU's bytes are
-    divided by all engines' tokens."""
+def chart(runs: Mapping[str, Rows], colours: Mapping[str, int], gpu: str, direction: str,
+          data_parallel: bool, context: str) -> tuple[style.LineChart, list[CsvRow]]:
+    """The chart for one GPU (or "all") and direction (tx, rx or both) of the runs, keyed by
+    legend name, each run's lines in colours[name], and its CSV rows. data_parallel adds the
+    CSV note that one GPU's bytes are divided by all engines' tokens."""
+    one_run = len(runs) == 1
+    both = direction == "both"
     series: list[style.Series] = []
     csv_rows: list[CsvRow] = []
     for name, rows in runs.items():
-        for counter, dashed in COUNTERS:
+        for way in DIRECTIONS[direction]:
+            counter, verb = COUNTERS[way]
             found = [r for r in rows if r["phase"] == "load" and r["gpu"] == gpu
                      and r["counter"] == counter and r["bytes_per_token"]]
-            series.append(style.Series(name, [(int(r["level"]), float(r["bytes_per_token"]))
-                                              for r in found], [], colours[name], dashed))
+            tag = verb if one_run else f"{name}, {verb}" if both else name
+            points = [(int(r["level"]), float(r["bytes_per_token"]) / 1e3) for r in found]
+            series.append(style.Series(name, points, [], colours[name], both and way == "rx",
+                                       tag))
             csv_rows += [{"series": name, "level": r["level"], "gpu": gpu, "counter": counter,
                           "bytes_per_token": r["bytes_per_token"]} for r in found]
     levels = sorted({int(row["level"]) for row in csv_rows})
-    who = "all GPUs together" if gpu == "all" else f"GPU {gpu}"
+    who = "all GPUs" if gpu == "all" else f"GPU {gpu}"
+    verbs = " and ".join(COUNTERS[way][1] for way in DIRECTIONS[direction])
+    server = f"server {next(iter(runs))}; " if one_run else ""
     shared = ("With data parallel, one GPU's bytes are divided by the tokens of all engines."
               if data_parallel and gpu != "all" else "")
+
+    def joint(members: Sequence[style.Series]) -> str:
+        ways = style.joined(list(dict.fromkeys(
+            "received" if (s.dashed if both else direction == "rx") else "sent"
+            for s in members)))
+        if one_run:
+            return ways
+        name = layouts_joined([s.name for s in members])
+        return f"{name}, {ways}" if both else name
+
     drawn = style.LineChart(
-        title=f"NVLink data per processed token at {words(levels)} clients, {who}",
-        subtitle=(f"Bytes {who} sent and received over NVLink in each load level, over the "
-                  f"tokens all engines processed (prompt and generated); {CLIENTS}; {context}"),
-        note="\n".join(part for part in (MEASURED, shared, note) if part),
-        x_label="clients, log scale", y_label="bytes per token", series=series,
-        x_ticks=levels, key=(("sent (TX)", False), ("received (RX)", True)),
-        y_format=size_text)
-    hidden = coinciding_text(drawn)
-    if hidden:
-        drawn = replace(drawn, note="\n".join(part for part in (MEASURED, hidden, shared, note)
-                                              if part))
-    return drawn, csv_rows
+        title=f"NVLink data {who} {verbs} per processed token",
+        subtitle=(f"Bytes in each load level over the tokens all engines processed, prompt "
+                  f"and generated; {server}{context}"),
+        note="", x_label=X_LABEL, y_label="kB per processed token", series=series,
+        x_ticks=levels, x_log=False,
+        key=(("sent (TX)", False), ("received (RX)", True)) if both else (),
+        end_format=lambda v: f"{v:,.0f} kB", joint=joint,
+        method=tuple(part for part in (MEASURED, CLIENTS, shared) if part))
+    return replace(drawn, legend_note=coinciding_text(drawn)), csv_rows
 
 
 def coinciding_text(chart: style.LineChart) -> str:
-    """E.g. "Coinciding lines: the blue lines lie under the orange; sent and received
-    coincide in green and yellow.", or "" when no line hides another."""
-    under: dict[tuple[str, str], set[bool]] = {}
+    """For the legend, e.g. "Blue lies under orange; sent and received coincide in green and
+    yellow.", or "" when no line hides another."""
+    under: list[str] = []
     same: list[str] = []
     for i, j in style.coinciding(chart):
         a, b = chart.series[i], chart.series[j]
@@ -61,21 +78,8 @@ def coinciding_text(chart: style.LineChart) -> str:
         if lower == upper:
             same += [] if lower in same else [lower]
         elif a.dashed == b.dashed:
-            under.setdefault((lower, upper), set()).add(a.dashed)
-    parts = [f"the {lower} lines lie under the {upper}" if len(dashed) == 2 else
-             f"the {lower} {DIRECTION[next(iter(dashed))]} line lies under the {upper}"
-             for (lower, upper), dashed in under.items()]
-    parts += [f"sent and received coincide in {joined(same)}"] if same else []
-    return f"Coinciding lines: {'; '.join(parts)}." if parts else ""
-
-
-def joined(names: Sequence[str]) -> str:
-    """green, yellow and purple."""
-    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
-
-
-def size_text(value: float) -> str:
-    """A tick in bytes as kB or MB (10^3, 10^6)."""
-    if value >= 1e6:
-        return f"{value / 1e6:g} MB"
-    return f"{value / 1e3:g} kB" if value >= 1e3 else f"{value:g}"
+            pair = f"{lower} lies under {upper}"
+            under += [] if pair in under else [pair]
+    text = "; ".join(under + ([f"sent and received coincide in {style.joined(same)}"]
+                              if same else []))
+    return f"{text[:1].upper()}{text[1:]}." if text else ""

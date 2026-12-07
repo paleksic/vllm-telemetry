@@ -38,13 +38,13 @@ def chart(rows: Rows, name: str, pair: str, sizes: tuple[int, int, int], context
                  **{c: r[c] for c, _ in columns}} for r in found]
     return style.BarChart(
         title="One step on every rank: GPU time, CPU time and collectives",
-        subtitle=(f"Server: {name}; step {pair} of the profiled window, matched on every rank "
-                  "by its start; "
-                  "the CPU step is the step's annotation on the CPU, its kernels those its "
-                  f"calls launched; ms; {context}"),
-        note="One step of one run. The kernels' time includes the collectives' kernels.",
-        x_label="ms", series=[name for _, name in columns], groups=groups,
-        value_format=lambda v: f"{v:.1f}"), csv_rows
+        subtitle=(f"Step {pair} of the profiled window, matched on every rank by its start; "
+                  f"server {name}; {context}"),
+        note="", x_label="ms", series=[name for _, name in columns], groups=groups,
+        value_format=lambda v: f"{v:.1f}",
+        method=("One step of one run.",
+                "The CPU step is the step's annotation on the CPU; its kernels are those its "
+                "calls launched, the collectives' kernels included.")), csv_rows
 
 
 def rank_words(rank: str, sizes: tuple[int, int, int]) -> str:

@@ -15,8 +15,8 @@ KV, PREEMPT = "kv_pages_per_running_all_groups", "preemptions"
 TENTHS = range(1, 11)
 
 
-def chart(runs: Mapping[str, Rows], colours: Mapping[str, int], level: str, context: str,
-          note: str) -> tuple[style.StackedChart, list[CsvRow]]:
+def chart(runs: Mapping[str, Rows], colours: Mapping[str, int], level: str,
+          context: str) -> tuple[style.StackedChart, list[CsvRow]]:
     """The chart of one level of the runs, keyed by legend name, each run's lines in
     colours[name], and its CSV rows."""
     kv: list[style.Series] = []
@@ -44,12 +44,10 @@ def chart(runs: Mapping[str, Rows], colours: Mapping[str, int], level: str, cont
     open_note = ("Interrupted: the run was stopped; the phase ends at its last /metrics sample."
                  if cut else "")
     return style.StackedChart(
-        title=f"KV pages per running request and preemptions through the load phase, "
-              f"{int(level):,} clients",
-        subtitle=("Per tenth of the load phase, over all engines: the median of the KV pages "
-                  "a running request holds, summed over all KV cache groups, and the "
-                  f"preemptions counted in that tenth; {CLIENTS}; {context}"),
-        note="\n".join(part for part in (open_note, note) if part),
+        title=f"KV pages per running request and preemptions, {int(level):,} clients",
+        subtitle=("Per tenth of the load phase, all engines: median KV pages a running "
+                  f"request holds, over all KV cache groups, and preemptions; {context}"),
+        note=open_note, method=(CLIENTS,),
         x_label="tenth of the load phase",
         panels=[style.LineChart("", "", "", "", "KV pages per running request, median", kv,
                                 ticks, x_log=False),

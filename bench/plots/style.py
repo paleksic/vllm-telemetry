@@ -3,12 +3,15 @@
 Four forms: lines (LineChart), line panels one under the other (StackedChart), horizontal bars
 in groups (BarChart) and panels of coloured cells (CellChart); draw() takes any of them.
 
-The look is that of the published beyondthegpu figures (post3/output-vs-tpot.svg) as
-inference-lab's bench/plots/style.py drew them: 711 px wide, one axes covering the figure in px
-from the top left (72 dpi, 1 pt = 1 px), title 18 px at weight 600, legend 15 px, subtitle,
-ticks, point labels and note 14 px, lines 1.8 px, light-mode colours, the blog's font stack.
-Text stays text (svg.fonttype none); the same chart gives the same bytes (no date, fixed hash
-salt).
+The look is that of the published beyondthegpu figures (post4/nvlink-per-token.svg): 711 px
+wide, one axes covering the figure in px from the top left (72 dpi, 1 pt = 1 px), a title of
+one line 18 px at weight 600, a subtitle of at most two lines, legend 15 px, ticks, labels and
+a note of at most one line 14 px, lines 1.8 px, the blog's font stack. Every colour has a light
+and a dark value; the SVG draws the light one and takes the dark one under
+prefers-color-scheme: dark, as the blog's figures do. A one-panel line chart names its lines
+beside them, with the value at the last point, when the words fit off the data; else it keeps
+its legend. Text stays text (svg.fonttype none); the same chart gives the same bytes (no date,
+fixed hash salt).
 
 matplotlib 3.11.2 types **kwargs of its drawing calls as unknown, so each such call carries an
 ignore of pyright's reportUnknownMemberType (project rule 8); they stay in this module.
@@ -18,8 +21,8 @@ import logging
 import math
 import re
 import textwrap
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass, replace
 from io import StringIO
 from pathlib import Path
 
@@ -28,28 +31,35 @@ from matplotlib.figure import Figure
 from matplotlib.patches import Circle, FancyBboxPatch, Rectangle
 from matplotlib.ticker import MaxNLocator
 
-WIDTH, LEFT, RIGHT = 711, 64, 20
-PLOT_W, PLOT_H = WIDTH - LEFT - RIGHT, 250
-LINE_H = 18  # baseline to baseline of 14 px lines
-NOTE_LINES = 6  # the most lines a note may take
-LINE_W = 1.8  # px, as the blog's .l1-.l4
-X_END = 1.03  # a linear x axis ends this far past the largest value
-LOG_PAD = 0.25  # octaves a log x axis reaches past the outer ticks
-FONT = "font-family: system-ui, -apple-system, 'Segoe UI', sans-serif"  # the blog's stack
-BG, TEXT, STRONG, MUTED = "#fcfcfb", "#52514e", "#0b0b0b", "#898781"
-GRID, AXIS = "#e1e0d9", "#c3c2b7"
-PALETTE = ("#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#8a5cd6", "#52514e")
+Colour = tuple[str, str]  # light, dark
+# The blog's colours (post4/nvlink-per-token.svg), light and dark; it has no dark value for
+# purple and NEUTRAL, so those two are ours.
+BG, TEXT, STRONG = ("#fcfcfb", "#1a1a19"), ("#52514e", "#c3c2b7"), ("#0b0b0b", "#f0efec")
+MUTED, GRID, AXIS = ("#898781", "#898781"), ("#e1e0d9", "#2c2c2a"), ("#c3c2b7", "#383835")
+PALETTE = (("#2a78d6", "#3987e5"), ("#eb6834", "#d95926"), ("#1baf7a", "#199e70"),
+           ("#eda100", "#c98500"), ("#8a5cd6", "#9a70e0"), ("#52514e", "#c3c2b7"))
+NEUTRAL = ("#eeede8", "#2c2c2a")  # the middle of a diverging cell scale
 COLOUR_NAMES = ("blue", "orange", "green", "yellow", "purple", "grey")  # PALETTE in words
 LAYOUT_COLOURS = {"tensor parallel": 0, "tensor parallel + expert parallel": 1,
                   "data parallel + expert parallel": 2, "data parallel": 3}  # PALETTE index
 REPEAT_COLOUR = 4  # a second run of a layout in one chart
-NEUTRAL = "#eeede8"  # the middle of a diverging cell scale
+
+WIDTH, LEFT, RIGHT = 711, 64, 20
+PLOT_W, PLOT_H = WIDTH - LEFT - RIGHT, 250
+LINE_H = 18  # baseline to baseline of 14 px lines
+SUBTITLE_LINES, NOTE_LINES = 2, 1  # the most lines each may take; a title takes one
+LINE_W = 1.8  # px, as the blog's .l1-.l4
+X_END = 1.03  # a linear x axis ends this far past the largest value
+LOG_PAD = 0.25  # octaves a log x axis reaches past the outer ticks
+FONT = "font-family: system-ui, -apple-system, 'Segoe UI', sans-serif"  # the blog's stack
 DASHES = (6, 4)  # px on, px off
 PANEL_H = 150  # one panel of a StackedChart
 BAR_H, BAR_GAP, VALUE_W = 12, 3, 72  # a bar, the space under it, room for its value
 CELL_H, CELL_GAP, SCALE_W = 7, 24, 300  # a cell row, the space between panels, the scale bar
 KINDS = {"title": (18, 600, STRONG), "base": (15, "normal", TEXT), "small": (14, "normal", MUTED)}
 CHAR_W = {"title": 18 * 0.55, "small": 14 * 0.55, "base": 8.0}  # px per character, estimated
+LINE_GAP = 6  # px between a line and the words beside it
+NEAR = 12  # px the words beside a line keep from every other line
 # Places tried for a point's label, (dx, dy, anchor), in this order (inference-lab tradeoff.py).
 LABEL_PLACES = ((8, -8, "start"), (8, 17, "start"), (-8, -8, "end"), (-8, 17, "end"),
                 (0, -12, "middle"), (0, 24, "middle"), (12, 4, "start"), (-12, 4, "end"),
@@ -57,6 +67,7 @@ LABEL_PLACES = ((8, -8, "start"), (8, 17, "start"), (-8, -8, "end"), (-8, 17, "e
                 # then further up and down, for points that lie within a few px of each other
                 *((dx, dy, anchor) for step in (16, 32, 48)
                   for dx, anchor in ((8, "start"), (-8, "end")) for dy in (-8 - step, 17 + step)))
+END_NUDGES = (0, -5, 5, -10, 10)  # px a value at a line's end may move up or down
 ANCHORS = {"start": "left", "middle": "center", "end": "right"}
 
 mpl.rcParams["font.family"] = "sans-serif"
@@ -70,6 +81,10 @@ Box = tuple[float, float, float, float]  # x0, y0, x1, y1 in px
 Point = tuple[float, float]
 
 
+class NoRoom(Exception):
+    """The words beside a line have no place off the data."""
+
+
 def number_text(value: float) -> str:
     """E.g. 0.25, 512, 16,384."""
     return f"{value:,g}"
@@ -78,23 +93,37 @@ def number_text(value: float) -> str:
 @dataclass(frozen=True)
 class Series:
     """One line: its legend name, its points (x, y) and the label written at each point, or
-    no labels at all; colour is a palette index (-1: the series' own), dashed its style."""
+    no labels at all; colour is a palette index (-1: the series' own), dashed its style, tag
+    the words beside the line ("": its name)."""
     name: str
     points: Sequence[Point]
     labels: Sequence[str]
     colour: int = -1
     dashed: bool = False
+    tag: str = ""
+
+
+def joined(texts: Sequence[str]) -> str:
+    """a, b and c."""
+    return texts[0] if len(texts) == 1 else f"{', '.join(texts[:-1])} and {texts[-1]}"
+
+
+def tags_joined(series: Sequence[Series]) -> str:
+    return joined(list(dict.fromkeys(s.tag or s.name for s in series)))
 
 
 @dataclass(frozen=True)
 class LineChart:
-    """A line chart. x_ticks given: x is log2 (x_log) or linear between the outer ticks, with a
-    tick at each of them; else linear from 0 to just past the largest x. A series without
-    labels has none at its points; connect False draws the rings only. x_refs are dashed
-    vertical lines with a label; key adds legend entries for line styles (name, dashed)."""
+    """A line chart. x_ticks given: x is log2 (x_log) or categories, evenly spaced, a tick
+    each; else linear from 0 to just past the largest x. A series without labels has none at
+    its points; connect False draws the rings only. x_refs are dashed vertical lines with a
+    label; key adds legend entries for line styles (name, dashed). end_format writes the value
+    at a line's last point; joint names lines that coincide as drawn. legend_note is added to
+    the note when the chart keeps its legend. method holds the notes for the CSV beside the
+    chart; it is not drawn."""
     title: str
     subtitle: str
-    note: str  # paragraphs split by "\n", each starting a new line
+    note: str
     x_label: str
     y_label: str
     series: Sequence[Series]
@@ -104,6 +133,10 @@ class LineChart:
     x_refs: Sequence[tuple[float, str]] = ()
     key: Sequence[tuple[str, bool]] = ()
     y_format: Callable[[float], str] = number_text
+    end_format: Callable[[float], str] | None = None
+    joint: Callable[[Sequence[Series]], str] = tags_joined
+    legend_note: str = ""
+    method: Sequence[str] = ()
 
 
 @dataclass(frozen=True)
@@ -115,6 +148,7 @@ class StackedChart:
     note: str
     x_label: str
     panels: Sequence[LineChart]
+    method: Sequence[str] = ()
 
 
 @dataclass(frozen=True)
@@ -128,6 +162,7 @@ class BarChart:
     series: Sequence[str]
     groups: Sequence[tuple[Sequence[str], Sequence[float | None]]]
     value_format: Callable[[float], str] = number_text
+    method: Sequence[str] = ()
 
 
 @dataclass(frozen=True)
@@ -147,6 +182,7 @@ class CellChart:
     centre: float
     low: float
     high: float
+    method: Sequence[str] = ()
 
 
 Chart = LineChart | StackedChart | BarChart | CellChart
@@ -156,88 +192,130 @@ class Canvas:
     """What is drawn, kept until the height is known; save() renders it in drawing order."""
 
     def __init__(self) -> None:
-        self.texts: list[tuple[float, float, str, str, str, str | None]] = []
-        self.lines: list[tuple[list[float], list[float], str, float, tuple[float, float] | None]
-                         ] = []
-        self.rects: list[tuple[float, float, float, float, str]] = []
-        self.swatches: list[tuple[float, float, str]] = []
-        self.rings: list[tuple[float, float, str]] = []
+        self.texts: list[tuple[float, float, str, str, str, Colour]] = []
+        self.lines: list[tuple[list[float], list[float], Colour, float,
+                               tuple[float, float] | None]] = []
+        self.rects: list[tuple[float, float, float, float, Colour, float]] = []
+        self.swatches: list[tuple[float, float, Colour]] = []
+        self.rings: list[tuple[float, float, Colour]] = []
 
     def text(self, x: float, y: float, value: str, kind: str, anchor: str = "start",
-             colour: str | None = None) -> None:
-        self.texts.append((x, y, value, kind, anchor, colour))
+             colour: Colour | None = None) -> None:
+        self.texts.append((x, y, value, kind, anchor, colour or KINDS[kind][2]))
 
-    def line(self, xs: list[float], ys: list[float], colour: str, width: float = 1,
+    def line(self, xs: list[float], ys: list[float], colour: Colour, width: float = 1,
              dashes: tuple[float, float] | None = None) -> None:
         self.lines.append((xs, ys, colour, width, dashes))
 
-    def rect(self, x: float, y: float, width: float, height: float, colour: str) -> None:
-        self.rects.append((x, y, width, height, colour))
+    def rect(self, x: float, y: float, width: float, height: float, colour: Colour,
+             alpha: float = 1.0) -> None:
+        self.rects.append((x, y, width, height, colour, alpha))
+
+    def colours(self) -> list[Colour]:
+        return [BG, *(c for *_, c in self.texts), *(c for _, _, c, _, _ in self.lines),
+                *(c for *_, c, _ in self.rects), *(c for *_, c in self.swatches),
+                *(c for *_, c in self.rings)]
 
     def save(self, path: Path, height: float) -> None:
-        figure = Figure(figsize=(WIDTH / 72, height / 72), dpi=72, facecolor=BG)
+        figure = Figure(figsize=(WIDTH / 72, height / 72), dpi=72, facecolor=BG[0])
         axes = figure.add_axes((0, 0, 1, 1))  # pyright: ignore[reportUnknownMemberType]
         axes.set_xlim(0, WIDTH)
         axes.set_ylim(height, 0)
         axes.set_axis_off()
         for xs, ys, colour, width, dashes in self.lines:
             axes.plot(  # pyright: ignore[reportUnknownMemberType]
-                xs, ys, color=colour, linewidth=width, solid_capstyle="butt",
+                xs, ys, color=colour[0], linewidth=width, solid_capstyle="butt",
                 solid_joinstyle="round", dashes=dashes or (None, None))
-        for x, y, w, h, colour in self.rects:
-            axes.add_patch(Rectangle((x, y), w, h, linewidth=0, facecolor=colour))
+        for x, y, w, h, colour, alpha in self.rects:  # over the grid, which lines draw
+            axes.add_patch(Rectangle((x, y), w, h, linewidth=0, facecolor=colour[0],
+                                     alpha=alpha, zorder=2.5))
         for x, y, colour in self.swatches:
             axes.add_patch(FancyBboxPatch((x, y), 10, 10, boxstyle="round,pad=0,rounding_size=2",
-                                          linewidth=0, facecolor=colour))
+                                          linewidth=0, facecolor=colour[0]))
         for x, y, colour in self.rings:
-            axes.add_patch(Circle((x, y), 3, fill=False, edgecolor=colour, linewidth=3))
+            axes.add_patch(Circle((x, y), 3, fill=False, edgecolor=colour[0], linewidth=3))
         for x, y, value, kind, anchor, colour in self.texts:
-            size, weight, default = KINDS[kind]
+            size, weight, _ = KINDS[kind]
             axes.text(  # pyright: ignore[reportUnknownMemberType]
-                x, y, value, fontsize=size, fontweight=weight, color=colour or default,
+                x, y, value, fontsize=size, fontweight=weight, color=colour[0],
                 va="baseline", ha=ANCHORS[anchor])
         stream = StringIO()
         figure.savefig(  # pyright: ignore[reportUnknownMemberType]
             stream, format="svg", metadata={"Date": None})
-        # Keep the backend's viewBox; give the size in CSS px, as the blog's figures do.
-        size = f'width="{WIDTH}pt" height="{height:g}pt"'
-        svg = stream.getvalue()
-        if size not in svg:
-            raise ValueError(f"no {size} in the SVG to give in px")
-        svg = svg.replace(size, size.replace("pt", "px"), 1)
-        # matplotlib quotes every family name but its own aliases, so it cannot write the CSS
-        # keyword system-ui; it measures with DejaVu Sans, the browser draws with the blog's.
-        svg, count = re.subn(r"font-family: [^;\"]*", FONT, svg)
-        if not count:
-            raise ValueError("no font-family in the SVG to replace")
-        path.write_text(svg, encoding="utf-8")
+        path.write_text(themed(stream.getvalue(), height, self.colours()), encoding="utf-8")
 
 
-def draw(chart: Chart, out: Path) -> None:
+def themed(svg: str, height: float, colours: Iterable[Colour]) -> str:
+    """The SVG in CSS px, in the blog's font, with the dark value of each colour drawn."""
+    # Keep the backend's viewBox; give the size in CSS px, as the blog's figures do.
+    size = f'width="{WIDTH}pt" height="{height:g}pt"'
+    if size not in svg:
+        raise ValueError(f"no {size} in the SVG to give in px")
+    svg = svg.replace(size, size.replace("pt", "px"), 1)
+    # matplotlib quotes every family name but its own aliases, so it cannot write the CSS
+    # keyword system-ui; it measures with DejaVu Sans, the browser draws with the blog's.
+    svg, count = re.subn(r"font-family: [^;\"]*", FONT, svg)
+    if not count:
+        raise ValueError("no font-family in the SVG to replace")
+    if svg.count("</style>") != 1:
+        raise ValueError("not one <style> in the SVG to add the dark colours to")
+    return svg.replace("</style>", f"\n{dark_css(colours)}\n</style>", 1)
+
+
+def dark_css(colours: Iterable[Colour]) -> str:
+    """Rules that give each light colour its dark value under prefers-color-scheme: dark;
+    !important, as matplotlib writes the colours into each element's style attribute (literal
+    values, not var(): Apple's CoreSVG draws var() black, inference-lab DECISIONS.md)."""
+    dark: dict[str, str] = {}
+    for light, night in colours:
+        if dark.setdefault(light, night) != night:
+            raise ValueError(f"{light} has two dark values, {dark[light]} and {night}")
+    rules = [f'[style*="{part}: {light}"] {{ {part}: {night} !important; }}'
+             for light, night in sorted(dark.items()) if light != night
+             for part in ("fill", "stroke")]
+    return "@media (prefers-color-scheme: dark) {\n" + "\n".join(rules) + "\n}"
+
+
+def draw(chart: Chart, out: Path) -> str:
+    """Draw the chart into out; returns why a line chart kept its legend, or ""."""
     match chart:
         case LineChart():
-            draw_stacked(StackedChart(chart.title, chart.subtitle, chart.note, chart.x_label,
-                                      [chart]), out, PLOT_H)
+            stacked = StackedChart(chart.title, chart.subtitle, chart.note, chart.x_label,
+                                   [chart])
+            kept = replace(stacked, note=" ".join(n for n in (chart.note, chart.legend_note)
+                                                  if n))
+            if chart.connect:
+                try:
+                    draw_stacked(stacked, out, PLOT_H, direct=True)
+                    return ""
+                except NoRoom as reason:
+                    draw_stacked(kept, out, PLOT_H, direct=False)
+                    return str(reason)
+            draw_stacked(kept, out, PLOT_H, direct=False)
+            return "the points are not joined by lines"
         case StackedChart():
-            draw_stacked(chart, out, PANEL_H)
+            draw_stacked(chart, out, PANEL_H, direct=False)
+            return "words beside the lines of one panel would not name those of the other"
         case BarChart():
             draw_bars(chart, out)
         case CellChart():
             draw_cells(chart, out)
+    return ""
 
 
-def draw_stacked(chart: StackedChart, out: Path, panel_h: float) -> None:
-    """Title, subtitle, legend, then per panel its y label and plot, the x label and the note,
-    top to bottom, into out."""
+def draw_stacked(chart: StackedChart, out: Path, panel_h: float, direct: bool) -> None:
+    """Title, subtitle, the legend unless direct, then per panel its y label and plot, the x
+    label and the note, top to bottom, into out. direct names the lines beside them."""
     canvas = Canvas()
     y = heading(canvas, chart.title, chart.subtitle)
-    y = legend(canvas, y + 28, legend_items(chart.panels[0]))
+    if not direct:
+        y = legend(canvas, y + 28, legend_items(chart.panels[0]))
     bottom = y
     for panel in chart.panels:
         canvas.text(LEFT, y + 32, panel.y_label, "small")
         top = y + 56
         bottom = top + panel_h
-        plot(canvas, panel, top, bottom)
+        plot(canvas, panel, top, bottom, direct)
         y = bottom + 22
     canvas.text(WIDTH - RIGHT, bottom + 42, chart.x_label, "small", "end")
     finish(canvas, chart.note, bottom + 48, out)
@@ -245,8 +323,7 @@ def draw_stacked(chart: StackedChart, out: Path, panel_h: float) -> None:
 
 def finish(canvas: Canvas, note: str, y: float, out: Path) -> None:
     """The note under y, then save."""
-    lines = [line for paragraph in note.split("\n")
-             for line in textwrap.wrap(paragraph, width=int(PLOT_W / CHAR_W["small"]))]
+    lines = wrap(note, "small") if note else []
     if len(lines) > NOTE_LINES:
         raise ValueError(f"the note takes {len(lines)} lines, more than {NOTE_LINES}: {lines}")
     for line in lines:
@@ -311,8 +388,8 @@ def draw_cells(chart: CellChart, out: Path) -> None:
         canvas.text(x0 + panel_w / 2, y, name, "base", "middle")
         for r, row in enumerate(rows):
             for c, value in enumerate(row):
-                canvas.rect(x0 + c * cell_w + 0.5, top + r * CELL_H, cell_w - 1, CELL_H,
-                            shade(value, chart.centre, spread))
+                cell(canvas, (x0 + c * cell_w + 0.5, top + r * CELL_H, cell_w - 1, CELL_H),
+                     value, chart.centre, spread)
         bottom = top + len(rows) * CELL_H
         for c, name in enumerate(chart.col_names):
             canvas.text(x0 + (c + 0.5) * cell_w, bottom + 18, name, "small", "middle")
@@ -324,25 +401,22 @@ def draw_cells(chart: CellChart, out: Path) -> None:
     canvas.text(LEFT, y, chart.scale_label, "small")
     steps = 60
     for k in range(steps):
-        canvas.rect(LEFT + k * SCALE_W / steps, y + 8, SCALE_W / steps + 0.5, 10,
-                    shade(low + (high - low) * (k + 0.5) / steps, chart.centre, spread))
+        cell(canvas, (LEFT + k * SCALE_W / steps, y + 8, SCALE_W / steps + 0.5, 10),
+             low + (high - low) * (k + 0.5) / steps, chart.centre, spread)
     for value in (low, chart.centre, high):
         canvas.text(LEFT + (value - low) / ((high - low) or 1) * SCALE_W, y + 36,
                     f"{value:.3g}", "small", "middle")
     finish(canvas, chart.note, y + 42, out)
 
 
-def shade(value: float, centre: float, spread: float) -> str:
-    """NEUTRAL at centre, full blue at centre - spread, full orange at centre + spread."""
+def cell(canvas: Canvas, box: tuple[float, float, float, float], value: float, centre: float,
+         spread: float) -> None:
+    """NEUTRAL at centre, under blue (below) or orange (above) as opaque as the distance from
+    centre over spread: three colours, each with its dark value, make every shade."""
+    canvas.rect(*box, NEUTRAL)
     t = (value - centre) / spread if spread else 0.0
-    return mix(NEUTRAL, PALETTE[0] if t < 0 else PALETTE[1], abs(t))
-
-
-def mix(a: str, b: str, t: float) -> str:
-    t = min(1.0, max(0.0, t))
-    channels = [round(int(a[i:i + 2], 16) * (1 - t) + int(b[i:i + 2], 16) * t)
-                for i in (1, 3, 5)]
-    return "#" + "".join(f"{c:02x}" for c in channels)
+    if t:
+        canvas.rect(*box, PALETTE[0] if t < 0 else PALETTE[1], min(1.0, abs(t)))
 
 
 def wrap(text: str, kind: str) -> list[str]:
@@ -358,19 +432,23 @@ def wrap(text: str, kind: str) -> list[str]:
 
 
 def heading(canvas: Canvas, title: str, subtitle: str) -> float:
-    """Title and subtitle lines; returns the last baseline."""
-    y = 4
-    for line in wrap(title, "title"):
-        y += 22
-        canvas.text(LEFT, y, line, "title")
+    """The title line and subtitle lines; returns the last baseline."""
+    titles, subtitles = wrap(title, "title"), wrap(subtitle, "small")
+    if len(titles) != 1:
+        raise ValueError(f"the title takes {len(titles)} lines, not one: {titles}")
+    if len(subtitles) > SUBTITLE_LINES:
+        raise ValueError(f"the subtitle takes {len(subtitles)} lines, more than "
+                         f"{SUBTITLE_LINES}: {subtitles}")
+    y = 26
+    canvas.text(LEFT, y, title, "title")
     y += 6
-    for line in wrap(subtitle, "small"):
+    for line in subtitles:
         y += LINE_H
         canvas.text(LEFT, y, line, "small")
     return y
 
 
-def legend(canvas: Canvas, y: float, items: Sequence[tuple[str, str, str]]) -> float:
+def legend(canvas: Canvas, y: float, items: Sequence[tuple[str, Colour, str]]) -> float:
     """Per item (name, colour, mark) a swatch, or a solid or dashed line sample, and the name,
     a new row when one would pass the right edge; returns the last row's baseline."""
     x = LEFT
@@ -389,16 +467,16 @@ def legend(canvas: Canvas, y: float, items: Sequence[tuple[str, str, str]]) -> f
     return y
 
 
-def legend_items(chart: LineChart) -> list[tuple[str, str, str]]:
+def legend_items(chart: LineChart) -> list[tuple[str, Colour, str]]:
     """A swatch per series name, in the colour of its first series, then the key's lines."""
-    colours: dict[str, str] = {}
+    colours: dict[str, Colour] = {}
     for index, series in enumerate(chart.series):
         colours.setdefault(series.name, series_colour(series, index))
     return ([(name, colour, "swatch") for name, colour in colours.items()]
             + [(name, TEXT, "dashed" if dashed else "solid") for name, dashed in chart.key])
 
 
-def series_colour(series: Series, index: int) -> str:
+def series_colour(series: Series, index: int) -> Colour:
     return colour_of(series.colour if series.colour >= 0 else index)
 
 
@@ -421,13 +499,13 @@ def colour_name(series: Series, index: int) -> str:
     return COLOUR_NAMES[(series.colour if series.colour >= 0 else index) % len(PALETTE)]
 
 
-def colour_of(index: int) -> str:
+def colour_of(index: int) -> Colour:
     return PALETTE[index % len(PALETTE)]
 
 
-def plot(canvas: Canvas, chart: LineChart, top: float, bottom: float) -> None:
-    """Grid, ticks, reference lines, each series' line and rings, and each point's label
-    where it fits."""
+def plot(canvas: Canvas, chart: LineChart, top: float, bottom: float, direct: bool) -> None:
+    """Grid, ticks, reference lines, each series' line and rings, each point's label where it
+    fits and, if direct, the words beside each line (label_lines)."""
     y_ticks = nice_ticks(max(y for series in chart.series for _, y in series.points), 4)
     height = bottom - top
     for k, value in enumerate(y_ticks):
@@ -455,9 +533,126 @@ def plot(canvas: Canvas, chart: LineChart, top: float, bottom: float) -> None:
     segments = [(a, b) for points in placed for a, b in zip(points, points[1:])
                 if chart.connect]
     markers = [point for points in placed for point in points]
-    for (x, y), anchor, text, colour in place_labels(labels, markers, segments,
-                                                     (LEFT, top - 12, WIDTH - RIGHT, bottom)):
+    taken: list[Box] = []
+    for (x, y), anchor, text, colour in place_labels(
+            labels, markers, segments, (LEFT, top - 12, WIDTH - RIGHT, bottom), taken):
         canvas.text(x, y, text, "small", anchor, colour)
+    if direct:
+        for (x, y), text in label_lines(chart, placed, top, bottom, taken):
+            canvas.text(x, y, text, "small", colour=TEXT)
+
+
+def label_lines(chart: LineChart, placed: Sequence[Sequence[Point]], top: float,
+                bottom: float, taken: list[Box]) -> list[tuple[Point, str]]:
+    """[(baseline start, text)]: right of each line's last point its value (chart.end_format),
+    then beside each line its words, one text for lines that coincide as drawn (chart.joint).
+    No box covers a line, a ring or another label, and words keep NEAR px from other lines.
+    NoRoom when one has no such place."""
+    groups = line_groups(chart, bottom - top)
+    lines = [list(zip(points, points[1:])) for points in placed]
+    rings = [(x - 5, y - 5, x + 5, y + 5) for points in placed for x, y in points]
+    out: list[tuple[Point, str]] = []
+    if chart.end_format:
+        every = [s for line in lines for s in line]
+        for members in groups:
+            values = sorted(chart.series[k].points[-1][1] for k in members)
+            text = value_range([chart.end_format(v) for v in values])
+            out.append((at_end(placed[members[-1]][-1], text, every, rings, taken,
+                               (LEFT, top - 14, WIDTH - 2, bottom - 2)), text))
+    for members in groups:
+        text = chart.joint([chart.series[k] for k in members])
+        others = [s for k, line in enumerate(lines) if k not in members for s in line]
+        box = beside(placed[members[-1]], len(text) * CHAR_W["small"], others, rings, taken,
+                     (LEFT, top - 14, WIDTH - RIGHT, bottom - 2))
+        if box is None:
+            raise NoRoom(f"no place off the data for {text!r}")
+        taken.append(box)
+        out.append(((box[0], box[3] - 3), text))
+    return out
+
+
+def value_range(texts: Sequence[str]) -> str:
+    """The lowest to the highest of texts in order, e.g. "2,074–2,075 kB"; one if all match."""
+    low, high = texts[0], texts[-1]
+    if low == high:
+        return low
+    number, _, unit = low.rpartition(" ")
+    return f"{number}–{high}" if number and high.endswith(f" {unit}") else f"{low}–{high}"
+
+
+def line_groups(chart: LineChart, height: float) -> list[list[int]]:
+    """The series' indices in groups that coincide as drawn (coinciding()), in drawing order."""
+    group = list(range(len(chart.series)))
+    for i, j in coinciding(chart, height):
+        merged = group[j]
+        group = [group[i] if g == merged else g for g in group]
+    return [[k for k, g in enumerate(group) if g == key] for key in sorted(set(group))]
+
+
+def at_end(point: Point, text: str, segments: Sequence[tuple[Point, Point]],
+           rings: Sequence[Box], taken: list[Box], bounds: Box) -> Point:
+    """The baseline start of text right of a line's last point, moved up or down by at most
+    10 px, else above or below the point, ending at most over the right edge, to keep it
+    free; NoRoom when no place is."""
+    x, y = point
+    width = len(text) * CHAR_W["small"]
+    shift = min(x + width / 2, bounds[2]) - width
+    for left, base in [*((x + 8, y + dy + 4) for dy in END_NUDGES),
+                       (shift, y - 10), (shift, y + 22)]:
+        box = (left, base - 11, left + width, base + 3)
+        if (inside(box, bounds) and not any(overlap(box, o, 2) for o in taken)
+                and not any(overlap(box, o, 0) for o in rings)
+                and not any(crosses(box, s) for s in segments)):
+            taken.append(box)
+            return left, base
+    raise NoRoom(f"no place for the value {text!r} at the end of its line")
+
+
+def beside(points: Sequence[Point], width: float, others: Sequence[tuple[Point, Point]],
+           rings: Sequence[Box], taken: Sequence[Box], bounds: Box) -> Box | None:
+    """The box of words LINE_GAP px above or below the line through points, off every ring,
+    label and line, NEAR px from other lines and nearer its own line everywhere than any
+    other, whose middle lies over the line: the one that follows the line most closely (least
+    mean gap), then the rightmost; None if none fits."""
+    samples = [p for a, b in zip(points, points[1:]) for p in along(a, b)]
+    near = [p for s in others for p in along(*s)]
+    own = list(zip(points, points[1:]))
+    first, last = min(x for x, _ in points), max(x for x, _ in points)
+    best: tuple[float, float, Box] | None = None
+    left = bounds[0]
+    while left + width <= bounds[2]:
+        ys = [y for x, y in samples if left <= x <= left + width]
+        if ys and first <= left + width / 2 <= last:
+            high, low = min(ys) - LINE_GAP, max(ys) + LINE_GAP
+            for box, gaps in (((left, high - 14, left + width, high), [y - high for y in ys]),
+                              ((left, low, left + width, low + 14), [low - y for y in ys])):
+                score = (sum(gaps) / len(gaps), -left)
+                if ((best is None or score < best[:2]) and inside(box, bounds)
+                        and not any(overlap(box, o, 3) for o in taken)
+                        and not any(overlap(box, o, 1) for o in rings)
+                        and not any(crosses(box, s) for s in own)
+                        and not any(crosses(grown(box, NEAR), s) for s in others)
+                        and max(gaps) < distance(box, near)):
+                    best = (*score, box)
+        left += 4
+    return best[2] if best else None
+
+
+def distance(box: Box, points: Sequence[Point]) -> float:
+    """The least vertical distance from the box to the points under or over it."""
+    return min((box[1] - y if y < box[1] else y - box[3] for x, y in points
+                if box[0] <= x <= box[2]), default=math.inf)
+
+
+def along(a: Point, b: Point) -> list[Point]:
+    """Points of the segment a-b every 2 px or less, both ends included."""
+    steps = int(max(abs(b[0] - a[0]), abs(b[1] - a[1])) / 2) + 1
+    return [(a[0] + (b[0] - a[0]) * i / steps, a[1] + (b[1] - a[1]) * i / steps)
+            for i in range(steps + 1)]
+
+
+def grown(box: Box, by: float) -> Box:
+    return box[0] - by, box[1] - by, box[2] + by, box[3] + by
 
 
 def coinciding(chart: LineChart, height: float = PLOT_H) -> list[tuple[int, int]]:
@@ -476,18 +671,15 @@ def coinciding(chart: LineChart, height: float = PLOT_H) -> list[tuple[int, int]
 
 def x_axis(chart: LineChart) -> tuple[Callable[[float], float], list[float]]:
     """The value-to-px function of x and its ticks."""
-    if chart.x_ticks and chart.x_log:
-        lo = math.log2(min(chart.x_ticks)) - LOG_PAD
-        hi = math.log2(max(chart.x_ticks)) + LOG_PAD
-        return (lambda v: LEFT + (math.log2(v) - lo) / (hi - lo) * PLOT_W), list(chart.x_ticks)
-    if chart.x_ticks:
-        first, last = min(chart.x_ticks), max(chart.x_ticks)
-        pad = (last - first) / (len(chart.x_ticks) - 1) / 2 if len(chart.x_ticks) > 1 else 1.0
-        return ((lambda v: LEFT + (v - first + pad) / (last - first + 2 * pad) * PLOT_W),
-                list(chart.x_ticks))
+    ticks = list(chart.x_ticks)
+    if ticks and chart.x_log:
+        lo = math.log2(min(ticks)) - LOG_PAD
+        hi = math.log2(max(ticks)) + LOG_PAD
+        return (lambda v: LEFT + (math.log2(v) - lo) / (hi - lo) * PLOT_W), ticks
+    if ticks:
+        return (lambda v: LEFT + (ticks.index(v) + 0.5) / len(ticks) * PLOT_W), ticks
     end = max(x for series in chart.series for x, _ in series.points) * X_END
-    ticks = [value for value in nice_ticks(end, 6) if value <= end]
-    return (lambda v: LEFT + v / end * PLOT_W), ticks
+    return (lambda v: LEFT + v / end * PLOT_W), [v for v in nice_ticks(end, 6) if v <= end]
 
 
 def nice_ticks(hi: float, bins: int) -> list[float]:
@@ -496,24 +688,23 @@ def nice_ticks(hi: float, bins: int) -> list[float]:
     return [float(v) for v in locator.tick_values(0, hi)]
 
 
-def place_labels(labels: Sequence[tuple[Point, str, str]], markers: Sequence[Point],
-                 segments: Sequence[tuple[Point, Point]],
-                 bounds: Box) -> list[tuple[Point, str, str, str]]:
+def place_labels(labels: Sequence[tuple[Point, str, Colour]], markers: Sequence[Point],
+                 segments: Sequence[tuple[Point, Point]], bounds: Box,
+                 taken: list[Box]) -> list[tuple[Point, str, str, Colour]]:
     """[((x, y), anchor, text, colour)] so that no label box overlaps another label, a ring
-    (+-5 px) or a line, and every box lies inside bounds. A label without a free place is an
-    error: the chart would hide a number."""
+    (+-5 px) or a line, and every box lies inside bounds; the boxes are added to taken. A
+    label without a free place is an error: the chart would hide a number."""
     rings = [(x - 5, y - 5, x + 5, y + 5) for x, y in markers]
-    placed: list[Box] = []
-    out: list[tuple[Point, str, str, str]] = []
+    out: list[tuple[Point, str, str, Colour]] = []
     for (x, y), text, colour in labels:
         width = len(text) * CHAR_W["small"]
         for dx, dy, anchor in LABEL_PLACES:
             left = {"start": x + dx, "end": x + dx - width, "middle": x + dx - width / 2}[anchor]
             box = (left, y + dy - 11, left + width, y + dy + 3)
-            if (inside(box, bounds) and not any(overlap(box, o, 2) for o in placed)
+            if (inside(box, bounds) and not any(overlap(box, o, 2) for o in taken)
                     and not any(overlap(box, o, 0) for o in rings)
                     and not any(crosses(box, s) for s in segments)):
-                placed.append(box)
+                taken.append(box)
                 out.append(((x + dx, y + dy), anchor, text, colour))
                 break
         else:
@@ -532,8 +723,5 @@ def overlap(a: Box, b: Box, gap: float) -> bool:
 
 def crosses(box: Box, segment: tuple[Point, Point]) -> bool:
     """Whether a sample of the segment every 2 px falls in the box (1 px margin)."""
-    (xa, ya), (xb, yb) = segment
-    steps = int(max(abs(xb - xa), abs(yb - ya)) / 2) + 1
-    return any(box[0] - 1 <= xa + (xb - xa) * i / steps <= box[2] + 1
-               and box[1] - 1 <= ya + (yb - ya) * i / steps <= box[3] + 1
-               for i in range(steps + 1))
+    return any(box[0] - 1 <= x <= box[2] + 1 and box[1] - 1 <= y <= box[3] + 1
+               for x, y in along(*segment))
