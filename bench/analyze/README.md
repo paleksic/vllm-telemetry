@@ -132,6 +132,7 @@ Which question each script answers, and where to read the answer.
 | How many requests were preempted 0, 1, … 5 times? | `request_num_preemptions` per level (`load+idle`), or `not_reconstructed` with the reason. |
 | When did the preemption counter last rise? | `preemptions` `last_rise_at_s`, from the phase start, as `first_rise_at_s`. |
 | When did the most requests run, and what was the queue, KV usage and preemption count then? | `running` per engine and `all` (load phases): `peak`, `peak_at_s` from the phase start, `waiting_at_peak`, `preemptions_at_peak` (since the phase start), `kv_at_peak` (per engine). |
+| How many requests ran and waited through a load phase, typically? | `running` and `waiting` `median` per engine and `all` (load phases), over the phase's samples. |
 | How did each worker's first request of a level fare, sample by sample? | `first_wave.csv`, rows with `t_s` (seconds from the level's first send, to the end of the load phase): `first_tokens` (first requests with a first token by then), `running` and `waiting` per engine and `all`, `kv_cache_usage` per engine, `preemptions` since the first send. |
 | How fast was the first wave sent, where did its TTFTs split, and when did the first request end? | `first_wave.csv`, `first_wave`: `send_span_s`, the largest step of the sorted TTFTs (`ttft_jump_rank`, `ttft_before_jump_s`, `ttft_after_jump_s`), the last first token before it and the first after it (`first_token_before_jump_s`, `first_token_after_jump_s`, from the first send), `ttft_max_s`, `first_end_s`. A stopped run whose `requests.csv` lacks some first requests has `not_computed` with the reason instead. |
 | How long did the server stay in one state? | `first_wave.csv`, `plateau`: the longest run of samples with the same running on every engine and the same waiting summed; its start, end, samples, running, waiting and KV usage. |
@@ -181,6 +182,7 @@ Which question each script answers, and where to read the answer.
 | How is the KV cache laid out? | `kv_group_sizes`, `attention_block_tokens`, `kv_blocks_local`, `kv_blocks_metrics`, `kv_cache_tokens`. |
 | How much memory does the model take per GPU? | `model_memory_gib` ("Model loading took"), `actual_usage_gib` ("Actual usage is ... for consumed memory"). |
 | How many requests of full length fit in the KV cache, by vLLM's count? | `max_concurrency`. |
+| By how much was the mamba page padded to equal the attention page? | `mamba_page_padding_percent` ("Padding mamba page size by <X>%"), per worker. |
 | How are CUDA graphs set up? | `compilation_mode`, `cudagraph_mode`, `use_breakable_cudagraph`, `max_cudagraph_capture_size`, `max_decode_cudagraph_capture_requests`, `auto_enable_breakable_cudagraph`, `capture_size_deprecated`. |
 | On which line of the log is it? | `source`: the line as `grep -n` counts it. |
 | Did EPLB rearrange? | `eplb_rearranging*`, `eplb_rearranged*` line counts. |

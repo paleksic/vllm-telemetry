@@ -46,7 +46,10 @@ runfiles.interrupted_load, from its first send to the last metrics.csv sample, w
   running            load phases only; per engine and summed over engines ("all") per
                      sample: peak (the first sample with the most), peak_at_s (from the phase
                      start), and in that sample waiting_at_peak, preemptions_at_peak (the
-                     counter's change from the phase start) and, per engine, kv_at_peak
+                     counter's change from the phase start) and, per engine, kv_at_peak;
+                     median, over the samples of the phase
+  waiting            load phases only, per engine and "all": median, over the samples of the
+                     phase
   request_num_preemptions  per engine, the finished requests by how often each was preempted,
                      from vllm:request_num_preemptions: requests (change of _count) and
                      requests_with_0..5. vLLM f31448d keeps the buckets 1, 2, 3, 4, 5, 10, 20
@@ -326,6 +329,14 @@ def running_rows(phase: Phase, engine: str, running: Samples, waiting: Samples,
     return [[engine, "running", stat, value] for stat, value in rows]
 
 
+def median_row(phase: Phase, engine: str, quantity: str, samples: Samples) -> list[Row]:
+    """The median of a gauge over the samples inside the phase."""
+    points = inside(samples, phase.start, phase.end)
+    if not points:
+        return []
+    return [[engine, quantity, "median", fmt(statistics.median(v for _, v in points))]]
+
+
 def preemption_counts(le: dict[float, float], total: float, weighted: float) -> list[Row]:
     """[stat, value]: requests with 0..5 preemptions, or why they cannot be told apart."""
     missing = [edge for edge in (1, *SINGLE) if edge not in le]
@@ -547,6 +558,10 @@ def main() -> None:
                 found += running_rows(phase, engine, samples, waiting_at.get(engine, []),
                                       preempt.get(engine), kv_at.get(engine, {}))
             found += running_rows(phase, "all", running_all, waiting, preempt_all, None)
+            for quantity, by_engine, summed in (("running", running, running_all),
+                                                ("waiting", waiting_at, waiting)):
+                for engine, samples in [*sorted(by_engine.items()), ("all", summed)]:
+                    found += median_row(phase, engine, quantity, samples)
         rows += [[phase.name, phase.level, *row] for row in found]
     for window in level_windows(windows):
         found = time_rows(window, series) + num_preemption_rows(window, series)
