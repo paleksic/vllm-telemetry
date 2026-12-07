@@ -9,9 +9,9 @@ one line 18 px at weight 600, a subtitle of at most two lines, legend 15 px, tic
 a note of at most one line 14 px, lines 1.8 px, the blog's font stack. Every colour has a light
 and a dark value; the SVG draws the light one and takes the dark one under
 prefers-color-scheme: dark, as the blog's figures do. A one-panel line chart names its lines
-beside them, with the value at the last point, when the words fit off the data; else it keeps
-its legend. Text stays text (svg.fonttype none); the same chart gives the same bytes (no date,
-fixed hash salt).
+beside them, with the value at the last point, when the words fit off the data and the grid
+lines; else it keeps its legend. Text stays text (svg.fonttype none); the same chart gives
+the same bytes (no date, fixed hash salt).
 
 matplotlib 3.11.2 types **kwargs of its drawing calls as unknown, so each such call carries an
 ignore of pyright's reportUnknownMemberType (project rule 8); they stay in this module.
@@ -118,7 +118,8 @@ class LineChart:
     each; else linear from 0 to just past the largest x. A series without labels has none at
     its points; connect False draws the rings only. x_refs are dashed vertical lines with a
     label; key adds legend entries for line styles (name, dashed). end_format writes the value
-    at a line's last point; joint names lines that coincide as drawn. legend_note is added to
+    at a line's last point, start_format above its first; joint names lines that coincide as
+    drawn, beside them, or after the value at the end with named_end. legend_note is added to
     the note when the chart keeps its legend. method holds the notes for the CSV beside the
     chart; it is not drawn."""
     title: str
@@ -134,6 +135,8 @@ class LineChart:
     key: Sequence[tuple[str, bool]] = ()
     y_format: Callable[[float], str] = number_text
     end_format: Callable[[float], str] | None = None
+    start_format: Callable[[float], str] | None = None
+    named_end: bool = False
     joint: Callable[[Sequence[Series]], str] = tags_joined
     legend_note: str = ""
     method: Sequence[str] = ()
@@ -508,8 +511,8 @@ def plot(canvas: Canvas, chart: LineChart, top: float, bottom: float, direct: bo
     fits and, if direct, the words beside each line (label_lines)."""
     y_ticks = nice_ticks(max(y for series in chart.series for _, y in series.points), 4)
     height = bottom - top
-    for k, value in enumerate(y_ticks):
-        y = bottom - value / y_ticks[-1] * height
+    grid = [bottom - value / y_ticks[-1] * height for value in y_ticks]
+    for k, (value, y) in enumerate(zip(y_ticks, grid)):
         canvas.line([LEFT, WIDTH - RIGHT], [y, y], AXIS if k == 0 else GRID)
         canvas.text(LEFT - 8, y + 4, chart.y_format(value), "small", "end")
     x_of, x_ticks = x_axis(chart)
@@ -538,32 +541,38 @@ def plot(canvas: Canvas, chart: LineChart, top: float, bottom: float, direct: bo
             labels, markers, segments, (LEFT, top - 12, WIDTH - RIGHT, bottom), taken):
         canvas.text(x, y, text, "small", anchor, colour)
     if direct:
-        for (x, y), text in label_lines(chart, placed, top, bottom, taken):
+        for (x, y), text in label_lines(chart, placed, top, bottom, taken, grid):
             canvas.text(x, y, text, "small", colour=TEXT)
 
 
 def label_lines(chart: LineChart, placed: Sequence[Sequence[Point]], top: float,
-                bottom: float, taken: list[Box]) -> list[tuple[Point, str]]:
+                bottom: float, taken: list[Box], grid: Sequence[float]
+                ) -> list[tuple[Point, str]]:
     """[(baseline start, text)]: right of each line's last point its value (chart.end_format),
-    then beside each line its words, one text for lines that coincide as drawn (chart.joint).
-    No box covers a line, a ring or another label, and words keep NEAR px from other lines.
-    NoRoom when one has no such place."""
+    above its first point its value (chart.start_format), then beside each line its words, one
+    text for lines that coincide as drawn (chart.joint); with chart.named_end the words follow
+    the value at the end instead. No box covers a line, a ring, a grid line (grid, y in px)
+    or another label, and words keep NEAR px from other lines. NoRoom when one has no such
+    place."""
     groups = line_groups(chart, bottom - top)
     lines = [list(zip(points, points[1:])) for points in placed]
+    every = [s for line in lines for s in line]
     rings = [(x - 5, y - 5, x + 5, y + 5) for points in placed for x, y in points]
+    free = Free(every, rings, taken, grid)
     out: list[tuple[Point, str]] = []
-    if chart.end_format:
-        every = [s for line in lines for s in line]
-        for members in groups:
-            values = sorted(chart.series[k].points[-1][1] for k in members)
-            text = value_range([chart.end_format(v) for v in values])
-            out.append((at_end(placed[members[-1]][-1], text, every, rings, taken,
-                               (LEFT, top - 14, WIDTH - 2, bottom - 2)), text))
     for members in groups:
+        words = f" {chart.joint([chart.series[k] for k in members])}" if chart.named_end else ""
+        for fmt, at, end in ((chart.end_format, at_end, -1), (chart.start_format, at_start, 0)):
+            if fmt:
+                values = sorted(chart.series[k].points[end][1] for k in members)
+                text = value_range([fmt(v) for v in values]) + (words if end else "")
+                out.append((at(placed[members[-1]][end], text, free,
+                               (LEFT, top - 14, WIDTH - 2, bottom - 2)), text))
+    for members in [] if chart.named_end else groups:
         text = chart.joint([chart.series[k] for k in members])
         others = [s for k, line in enumerate(lines) if k not in members for s in line]
         box = beside(placed[members[-1]], len(text) * CHAR_W["small"], others, rings, taken,
-                     (LEFT, top - 14, WIDTH - RIGHT, bottom - 2))
+                     grid, (LEFT, top - 14, WIDTH - RIGHT, bottom - 2))
         if box is None:
             raise NoRoom(f"no place off the data for {text!r}")
         taken.append(box)
@@ -589,29 +598,63 @@ def line_groups(chart: LineChart, height: float) -> list[list[int]]:
     return [[k for k, g in enumerate(group) if g == key] for key in sorted(set(group))]
 
 
-def at_end(point: Point, text: str, segments: Sequence[tuple[Point, Point]],
-           rings: Sequence[Box], taken: list[Box], bounds: Box) -> Point:
+@dataclass(frozen=True)
+class Free:
+    """What a value's text keeps off: lines, rings, other texts (added to as they are placed)
+    and grid lines (y in px)."""
+    segments: Sequence[tuple[Point, Point]]
+    rings: Sequence[Box]
+    taken: list[Box]
+    grid: Sequence[float]
+
+    def place(self, places: Iterable[Point], width: float, bounds: Box) -> Point | None:
+        """The first baseline start of places whose box is free, now taken; None if none."""
+        for left, base in places:
+            box = (left, base - 11, left + width, base + 3)
+            if (inside(box, bounds) and not any(overlap(box, o, 2) for o in self.taken)
+                    and not any(overlap(box, o, 0) for o in self.rings)
+                    and off_grid(box, self.grid)
+                    and not any(crosses(box, s) for s in self.segments)):
+                self.taken.append(box)
+                return left, base
+        return None
+
+
+def at_end(point: Point, text: str, free: Free, bounds: Box) -> Point:
     """The baseline start of text right of a line's last point, moved up or down by at most
     10 px, else above or below the point, ending at most over the right edge, to keep it
     free; NoRoom when no place is."""
     x, y = point
     width = len(text) * CHAR_W["small"]
     shift = min(x + width / 2, bounds[2]) - width
-    for left, base in [*((x + 8, y + dy + 4) for dy in END_NUDGES),
-                       (shift, y - 10), (shift, y + 22)]:
-        box = (left, base - 11, left + width, base + 3)
-        if (inside(box, bounds) and not any(overlap(box, o, 2) for o in taken)
-                and not any(overlap(box, o, 0) for o in rings)
-                and not any(crosses(box, s) for s in segments)):
-            taken.append(box)
-            return left, base
-    raise NoRoom(f"no place for the value {text!r} at the end of its line")
+    found = free.place([*((x + 8, y + dy + 4) for dy in END_NUDGES), (shift, y - 10),
+                        (shift, y + 22)], width, bounds)
+    if found is None:
+        raise NoRoom(f"no place for the value {text!r} at the end of its line")
+    return found
+
+
+def at_start(point: Point, text: str, free: Free, bounds: Box) -> Point:
+    """The baseline start of text centred above a line's first point, at most 12 px higher
+    to keep it free; NoRoom when no place is."""
+    x, y = point
+    width = len(text) * CHAR_W["small"]
+    found = free.place([(x - width / 2, y - dy) for dy in (10, 16, 22)], width, bounds)
+    if found is None:
+        raise NoRoom(f"no place for the value {text!r} at the start of its line")
+    return found
+
+
+def off_grid(box: Box, grid: Sequence[float]) -> bool:
+    """Whether no grid line runs through the box (1 px margin)."""
+    return not any(box[1] - 1 <= y <= box[3] + 1 for y in grid)
 
 
 def beside(points: Sequence[Point], width: float, others: Sequence[tuple[Point, Point]],
-           rings: Sequence[Box], taken: Sequence[Box], bounds: Box) -> Box | None:
+           rings: Sequence[Box], taken: Sequence[Box], grid: Sequence[float],
+           bounds: Box) -> Box | None:
     """The box of words LINE_GAP px above or below the line through points, off every ring,
-    label and line, NEAR px from other lines and nearer its own line everywhere than any
+    label, line and grid line, NEAR px from other lines and nearer its own line everywhere than any
     other, whose middle lies over the line: the one that follows the line most closely (least
     mean gap), then the rightmost; None if none fits."""
     samples = [p for a, b in zip(points, points[1:]) for p in along(a, b)]
@@ -630,6 +673,7 @@ def beside(points: Sequence[Point], width: float, others: Sequence[tuple[Point, 
                 if ((best is None or score < best[:2]) and inside(box, bounds)
                         and not any(overlap(box, o, 3) for o in taken)
                         and not any(overlap(box, o, 1) for o in rings)
+                        and off_grid(box, grid)
                         and not any(crosses(box, s) for s in own)
                         and not any(crosses(grown(box, NEAR), s) for s in others)
                         and max(gaps) < distance(box, near)):

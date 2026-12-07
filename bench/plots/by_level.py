@@ -33,7 +33,7 @@ WORDS = {
                        "median over the steady requests of each level, ms", "ms"),
 }
 CLIENTS = "A client keeps one request in flight."
-X_LABEL = "clients, each with one request in flight"
+X_LABEL = "concurrent clients"
 MEASURED = "Measured only at the points; one run per series, one measurement per point."
 EP = " + expert parallel"  # as make_charts.layout_name writes it
 
