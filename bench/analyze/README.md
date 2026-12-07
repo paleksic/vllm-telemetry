@@ -193,7 +193,7 @@ Which question each script answers, and where to read the answer.
 | How long are the steps where one rank has more tokens than the largest captured graph? | Rank `all`: `pairs_tokens_le_<S>` and `pairs_tokens_gt_<S>`, n and `gpu_dur_ms` range. |
 | How many steps have prefill on 0, 1, ... ranks? | Rank `all`: `pairs_prefill_ranks_<k>`. |
 | How long was each step against the most tokens on one rank? | `profiler_pairs.csv`: per complete pair `tokens_max`, `prefill_ranks`, `gpu_dur_ms_max`, and `graph_ranks` (ranks whose CPU annotation launched a CUDA graph). |
-| What did each rank do, interval by interval, in the steps over the capture limit? | `profiler_timeline.csv`: those pairs and the pair before each, per rank a `gpu` row (collective, compute, launched late, no kernel) and a `cpu` row (the step, each launch call). |
+| What did each rank do, interval by interval, in the steps over the capture limit? | `profiler_timeline.csv`: those pairs and the pair before each, per rank a `gpu` row (collective, compute, launched late, no kernel) and a `cpu` row (the step, each launch call). Not tracked in git (`.gitignore`, about 10 MB a run): run `profiler_summary.py` again to draw `step-timeline`. |
 | Are a request's pauses longer with the profiler on? | Rank `requests`: `max_gap_ms` and `median_gap_ms` of the profile load against the sweep at the same level, with the requests' output lengths. |
 
 ## What is not verified
