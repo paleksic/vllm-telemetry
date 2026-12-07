@@ -11,12 +11,14 @@ import style
 from by_level import CsvRow, Rows
 
 
-def chart(runs: Mapping[str, Rows], limits: Mapping[str, str], context: str,
-          note: str) -> tuple[style.LineChart, list[CsvRow]]:
-    """The chart of the runs' pairs, keyed by legend name; limits holds each run's
-    max_cudagraph_capture_size as server_config.csv writes it ("" when missing)."""
+def chart(runs: Mapping[str, Rows], colours: Mapping[str, int], limits: Mapping[str, str],
+          context: str, note: str) -> tuple[style.LineChart, list[CsvRow]]:
+    """The chart of the runs' pairs, keyed by legend name, each run's rings in colours[name];
+    limits holds each run's max_cudagraph_capture_size as server_config.csv writes it (""
+    when missing)."""
     series = [style.Series(name, [(int(r["tokens_max"]), float(r["gpu_dur_ms_max"]))
-                                  for r in rows], []) for name, rows in runs.items()]
+                                  for r in rows], [], colours[name])
+              for name, rows in runs.items()]
     csv_rows = [{"series": name, "pair": r["pair"], "tokens_max": r["tokens_max"],
                  "gpu_dur_ms_max": r["gpu_dur_ms_max"], "prefill_ranks": r["prefill_ranks"],
                  "max_cudagraph_capture_size": limits[name]}

@@ -40,6 +40,9 @@ BG, TEXT, STRONG, MUTED = "#fcfcfb", "#52514e", "#0b0b0b", "#898781"
 GRID, AXIS = "#e1e0d9", "#c3c2b7"
 PALETTE = ("#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#8a5cd6", "#52514e")
 COLOUR_NAMES = ("blue", "orange", "green", "yellow", "purple", "grey")  # PALETTE in words
+LAYOUT_COLOURS = {"tensor parallel": 0, "tensor parallel + expert parallel": 1,
+                  "data parallel + expert parallel": 2, "data parallel": 3}  # PALETTE index
+REPEAT_COLOUR = 4  # a second run of a layout in one chart
 NEUTRAL = "#eeede8"  # the middle of a diverging cell scale
 DASHES = (6, 4)  # px on, px off
 PANEL_H = 150  # one panel of a StackedChart
@@ -129,9 +132,9 @@ class BarChart:
 
 @dataclass(frozen=True)
 class CellChart:
-    """Panels of cells side by side, rows by columns each, on one diverging scale: centre in
-    a neutral shade, blue below it, orange above, both full at the largest distance from
-    centre of any value drawn."""
+    """Panels of cells side by side, rows by columns each, on one diverging scale from low to
+    high: centre in a neutral shade, blue below it, orange above, both full at the farther of
+    low and high from centre. A value outside low..high is an error."""
     title: str
     subtitle: str
     note: str
@@ -142,6 +145,8 @@ class CellChart:
     col_names: Sequence[str]
     row_ticks: Sequence[int]
     centre: float
+    low: float
+    high: float
 
 
 Chart = LineChart | StackedChart | BarChart | CellChart
@@ -294,9 +299,10 @@ def draw_cells(chart: CellChart, out: Path) -> None:
     y = heading(canvas, chart.title, chart.subtitle) + 34
     count = len(chart.panels)
     panel_w = (PLOT_W - CELL_GAP * (count - 1)) / count
-    values = [v for _, rows in chart.panels for row in rows for v in row]
-    low, high = min(values), max(values)
-    spread = max(abs(v - chart.centre) for v in values)
+    low, high = chart.low, chart.high
+    if any(not low <= v <= high for _, rows in chart.panels for row in rows for v in row):
+        raise ValueError(f"a cell lies outside the scale {low:g}..{high:g}")
+    spread = max(high - chart.centre, chart.centre - low)
     top = y + 12
     bottom = top
     for p, (name, rows) in enumerate(chart.panels):
@@ -394,6 +400,21 @@ def legend_items(chart: LineChart) -> list[tuple[str, str, str]]:
 
 def series_colour(series: Series, index: int) -> str:
     return colour_of(series.colour if series.colour >= 0 else index)
+
+
+def layout_colours(layouts: Sequence[str]) -> list[int]:
+    """The palette index of each run's line from its layout (a key of LAYOUT_COLOURS):
+    the layout's colour, REPEAT_COLOUR for a layout already drawn. A third run of a layout,
+    or a second repeated layout, is an error: two lines would share a colour."""
+    found: list[int] = []
+    for k, layout in enumerate(layouts):
+        if layout not in layouts[:k]:
+            found.append(LAYOUT_COLOURS[layout])
+        elif REPEAT_COLOUR in found:
+            raise ValueError(f"{layout}: a second repeat; only one run may take REPEAT_COLOUR")
+        else:
+            found.append(REPEAT_COLOUR)
+    return found
 
 
 def colour_name(series: Series, index: int) -> str:

@@ -15,7 +15,10 @@ Kinds, each from one CSV of the runs' summary/:
 A run is DIR or DIR=LABEL. Without a label its legend name is said in words from the run's
 config/server_argv.txt (tensor, data and expert parallel, GPUs, EPLB, speculative decoding),
 plus, when they differ between the runs, the routing simulation of config/server_env.txt and
-the prompt set and token lengths of [load] in config/<name>.toml. When the runs' scheduler
+the prompt set and token lengths of [load] in config/<name>.toml. A run's line has its
+layout's colour, style.LAYOUT_COLOURS, whatever the order of --runs: data parallel above 1 is
+data parallel, any other server tensor parallel, each with or without expert parallel; a
+second run of a layout in one chart has style.REPEAT_COLOUR. When the runs' scheduler
 limits differ, the note says so in one sentence; every setting that differs (flag, the
 environment the harness set, [load] key), the profiler included, is a column of the CSV. The
 chart reads only summary/ and config/ of each run. It writes --out and, beside it, the same
@@ -175,6 +178,12 @@ def layout_name(flags: Mapping[str, str]) -> str:
     return name
 
 
+def colour_layout(flags: Mapping[str, str]) -> str:
+    """The key of style.LAYOUT_COLOURS for the server, e.g. "data parallel + expert parallel"."""
+    ep = " + expert parallel" if "--enable-expert-parallel" in flags else ""
+    return ("data parallel" if sizes(flags)[1] > 1 else "tensor parallel") + ep
+
+
 def differing(flags: Sequence[Mapping[str, str]]) -> list[str]:
     """The settings, other than those the names say, that are not the same in every run."""
     keys = sorted({key for f in flags for key in f} - NAMED - NOT_SETTINGS)
@@ -242,6 +251,15 @@ def capture_size(run_dir: Path) -> str:
     return next((r["value"] for r in rows if r["quantity"] == "max_cudagraph_capture_size"), "")
 
 
+def colours(names: Sequence[str], flags: Sequence[Mapping[str, str]]) -> dict[str, int]:
+    """Each run's line colour by its layout, for the kinds that draw a line per run."""
+    try:
+        found = style.layout_colours([colour_layout(f) for f in flags])
+    except ValueError as error:
+        sys.exit(str(error))
+    return dict(zip(names, found, strict=True))
+
+
 def draw(kind: str, args: argparse.Namespace, given: Sequence[tuple[Path, str]],
          runs: Mapping[str, Sequence[Mapping[str, str]]], flags: Sequence[Mapping[str, str]],
          context: str, note: str) -> tuple[style.Chart, list[dict[str, str]]]:
@@ -249,15 +267,16 @@ def draw(kind: str, args: argparse.Namespace, given: Sequence[tuple[Path, str]],
     names = list(runs)
     match kind:
         case "by-level":
-            return by_level.chart(runs, args.column, context, note)
+            return by_level.chart(runs, colours(names, flags), args.column, context, note)
         case "tradeoff":
-            return tradeoff.chart(runs, context, note)
+            return tradeoff.chart(runs, colours(names, flags), context, note)
         case "nvlink":
             data_parallel = any(sizes(f)[1] > 1 for f in flags)
-            return nvlink.chart(runs, args.gpu, data_parallel, context, note)
+            return nvlink.chart(runs, colours(names, flags), args.gpu, data_parallel, context,
+                                note)
         case "step-tokens":
             limits = {name: capture_size(path) for name, (path, _) in zip(names, given)}
-            return step_tokens.chart(runs, limits, context, note)
+            return step_tokens.chart(runs, colours(names, flags), limits, context, note)
         case "step-ranks":
             if len(runs) != 1:
                 sys.exit("step-ranks draws one run")
@@ -265,7 +284,7 @@ def draw(kind: str, args: argparse.Namespace, given: Sequence[tuple[Path, str]],
                                            context)
             return chart, [{"series": names[0], **row} for row in rows]
         case "kv-phase":
-            return kv_phase.chart(runs, args.level, context, note)
+            return kv_phase.chart(runs, colours(names, flags), args.level, context, note)
         case _:
             panels = {name: label or f.get(PROMPTS, name)
                       for name, (_, label), f in zip(names, given, flags)}

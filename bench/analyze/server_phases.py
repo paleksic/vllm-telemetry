@@ -50,7 +50,7 @@ runfiles.interrupted_load, from its first send to the last metrics.csv sample, w
                      - 2 n2 - 3 n3 - 4 n4 - 5 n5 and n0 = le_1 - n1. This holds only when le_5
                      equals _count (no request preempted more than 5 times); otherwise, or
                      without those buckets, one row not_reconstructed says why.
-The pod ran vLLM f247de72; f31448d is the nearest public commit. No verdict.
+The pod ran vLLM f247de72; f31448d is a public commit. No verdict.
 
 Usage: python3 bench/analyze/server_phases.py --run-dir DIR [--out FILE]
 """

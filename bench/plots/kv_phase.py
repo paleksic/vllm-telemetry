@@ -15,9 +15,10 @@ KV, PREEMPT = "kv_pages_per_running_all_groups", "preemptions"
 TENTHS = range(1, 11)
 
 
-def chart(runs: Mapping[str, Rows], level: str, context: str,
+def chart(runs: Mapping[str, Rows], colours: Mapping[str, int], level: str, context: str,
           note: str) -> tuple[style.StackedChart, list[CsvRow]]:
-    """The chart of one level of the runs, keyed by legend name, and its CSV rows."""
+    """The chart of one level of the runs, keyed by legend name, each run's lines in
+    colours[name], and its CSV rows."""
     kv: list[style.Series] = []
     preempt: list[style.Series] = []
     csv_rows: list[CsvRow] = []
@@ -32,9 +33,10 @@ def chart(runs: Mapping[str, Rows], level: str, context: str,
         shown = f"{name}, interrupted" if interrupted else name
         pages = [values.get((KV, f"median_d{i}"), "") for i in TENTHS]
         counts = [values.get((PREEMPT, f"delta_d{i}"), "") for i in TENTHS]
-        kv.append(style.Series(shown, [(i, float(v)) for i, v in zip(TENTHS, pages) if v], []))
+        kv.append(style.Series(shown, [(i, float(v)) for i, v in zip(TENTHS, pages) if v], [],
+                               colours[name]))
         preempt.append(style.Series(shown, [(i, float(v)) for i, v in zip(TENTHS, counts) if v],
-                                    []))
+                                    [], colours[name]))
         csv_rows += [{"series": name, "level": level, "tenth": str(i), f"{KV}_median": p,
                       f"{PREEMPT}_delta": c, "interrupted": "1" if interrupted else ""}
                      for i, p, c in zip(TENTHS, pages, counts)]

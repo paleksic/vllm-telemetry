@@ -16,18 +16,19 @@ COUNTERS = (("nvlink_throughput_data_tx", False), ("nvlink_throughput_data_rx", 
 DIRECTION = {False: "sent", True: "received"}
 
 
-def chart(runs: Mapping[str, Rows], gpu: str, data_parallel: bool, context: str,
-          note: str) -> tuple[style.LineChart, list[CsvRow]]:
-    """The chart for one GPU (or "all") of the runs, keyed by legend name, and its CSV rows.
-    data_parallel adds the note that one GPU's bytes are divided by all engines' tokens."""
+def chart(runs: Mapping[str, Rows], colours: Mapping[str, int], gpu: str, data_parallel: bool,
+          context: str, note: str) -> tuple[style.LineChart, list[CsvRow]]:
+    """The chart for one GPU (or "all") of the runs, keyed by legend name, each run's lines in
+    colours[name], and its CSV rows. data_parallel adds the note that one GPU's bytes are
+    divided by all engines' tokens."""
     series: list[style.Series] = []
     csv_rows: list[CsvRow] = []
-    for index, (name, rows) in enumerate(runs.items()):
+    for name, rows in runs.items():
         for counter, dashed in COUNTERS:
             found = [r for r in rows if r["phase"] == "load" and r["gpu"] == gpu
                      and r["counter"] == counter and r["bytes_per_token"]]
             series.append(style.Series(name, [(int(r["level"]), float(r["bytes_per_token"]))
-                                              for r in found], [], index, dashed))
+                                              for r in found], [], colours[name], dashed))
             csv_rows += [{"series": name, "level": r["level"], "gpu": gpu, "counter": counter,
                           "bytes_per_token": r["bytes_per_token"]} for r in found]
     levels = sorted({int(row["level"]) for row in csv_rows})

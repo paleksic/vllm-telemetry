@@ -33,14 +33,15 @@ CLIENTS = "a client keeps one request in flight"
 MEASURED = "Measured only at the points; one run per series, one measurement per point."
 
 
-def chart(runs: Mapping[str, Rows], column: str, context: str,
+def chart(runs: Mapping[str, Rows], colours: Mapping[str, int], column: str, context: str,
           note: str) -> tuple[style.LineChart, list[CsvRow]]:
-    """The chart of column for the runs, keyed by legend name, and its CSV rows. context ends
-    the subtitle (the model); note is added to the note (settings that differ)."""
+    """The chart of column for the runs, keyed by legend name, each line in colours[name],
+    and its CSV rows. context ends the subtitle (the model); note is added to the note
+    (settings that differ)."""
     what, axis, definition = WORDS[column]
     levels = sorted({int(row["level"]) for rows in runs.values() for row in rows if row[column]})
     series = [style.Series(name, [(int(r["level"]), float(r[column]))
-                                  for r in drawn(rows, column)], [])
+                                  for r in drawn(rows, column)], [], colours[name])
               for name, rows in runs.items()]
     csv_rows = [{"series": name, "level": r["level"], column: r[column]}
                 for name, rows in runs.items() for r in drawn(rows, column)]

@@ -196,7 +196,7 @@ Which question each script answers, and where to read the answer.
 ## What is not verified
 
 - The pod ran vLLM `f247de72`; the meaning of metrics and log lines is cited from `f31448d`,
-  the nearest public commit, in each script's docstring.
+  a public commit, in each script's docstring.
 - `routing.py`: the order of positions in the routed-experts array is verified on `f31448d`
   only.
 - `eplb.py`: the format of vLLM's log time is unverified; a line is matched to a phase
