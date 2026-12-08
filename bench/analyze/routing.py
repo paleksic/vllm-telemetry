@@ -19,11 +19,15 @@ token), and distinct = experts the request chose there; median, p10, p90 (neares
 of concentration and median, min, max of distinct (layer "requests").
 Per part, the choices that went to the experts of each expert-parallel rank: ep_rank<k>_share
 per layer and over all layers (layer "all"), and the largest share of one rank in one layer
-(layer "max": value, layer, rank). The ranks and the placement are read from the
-"Expert placement strategy" line of logs/server.log; only "linear" is mapped (vLLM f31448d,
-fused_moe/expert_map_manager.py:66-79: rank k holds a run of consecutive ids). zero_rows counts
-(position, layer) rows whose choices are all expert 0, the mark of a dense layer. This is a
-reconstruction from the router's choices; how long a GPU waited is not measured. No verdict.
+(layer "max": value, layer, rank). ep_rank_max_over_mean is the busiest rank's choices over the
+mean rank's: per layer, over all layers summed (layer "all"), and the median, min and max of the
+per-layer values. The busiest rank of a layer need not be the busiest over all layers.
+top_expert is the id of the most chosen expert in a layer. The ranks and the placement are read
+from the "Expert placement strategy" line of logs/server.log; only "linear" is mapped (vLLM
+f31448d, fused_moe/expert_map_manager.py:66-79: rank k holds a run of consecutive ids).
+zero_rows counts (position, layer) rows whose choices are all expert 0, the mark of a dense
+layer. This is a reconstruction from the router's choices; how long a GPU waited is not
+measured. No verdict.
 
 Usage: python3 bench/analyze/routing.py --run-dir DIR [--out FILE]
 """
@@ -77,6 +81,12 @@ def rank_rows(part: str, counts: np.ndarray, rank_of: np.ndarray) -> list[list[s
     rows += [[part, "max", "ep_rank_share", fmt(float(shares[row, rank]), 6)],
              [part, "max", "ep_rank_share_layer", str(int(layers[row]))],
              [part, "max", "ep_rank_share_rank", str(rank)]]
+    busiest = (shares.max(axis=1) * ranks).tolist()
+    rows += [[part, str(layer), "ep_rank_max_over_mean", fmt(value, 6)]
+             for layer, value in zip(layers.tolist(), busiest)]
+    rows += [[part, "all", "ep_rank_max_over_mean", fmt(float(total.max() * ranks), 6)]]
+    rows += [[part, name, "ep_rank_max_over_mean", fmt(f(busiest), 6)] for name, f in
+             (("median", statistics.median), ("min", min), ("max", max))]
     return rows
 
 
@@ -106,6 +116,8 @@ def layer_rows(part: str, counts: np.ndarray, k: int) -> list[list[str]]:
         if values:
             rows += [[part, name, stat, fmt(f(values), 6)] for name, f in
                      (("median", statistics.median), ("min", min), ("max", max))]
+    rows += [[part, str(layer), "top_expert", str(int(row.argmax()))]
+             for layer, row in enumerate(counts) if row.any()]
     return rows
 
 
