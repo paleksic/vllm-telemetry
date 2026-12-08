@@ -1,0 +1,19 @@
+# source: bench/analyze/energy_per_token.py; system/dcgm.csv field 155 (or system/nvsmi.csv power.draw), metrics/metrics.csv, metrics/requests.csv, metrics/phases.csv
+# energy_j = power_w_mean x window_s; j_per_output_token = energy_j / output_tokens; GPU board power only
+# steady window: first to last metrics.csv poll inside summarize.py's steady window; idle rows: power baseline, no tokens
+window,level,gpu,power_source,samples,window_s,power_w_mean,energy_j,output_tokens,output_tok_s,j_per_output_token
+steady,2048,0,dcgm.csv field 155,227,228.069,573.633,130827.984,8692968,38115.495,0.015050
+steady,2048,1,dcgm.csv field 155,227,228.069,570.531,130120.426,8692968,38115.495,0.014968
+steady,2048,2,dcgm.csv field 155,227,228.069,578.290,131890.067,8692968,38115.495,0.015172
+steady,2048,3,dcgm.csv field 155,227,228.069,597.378,136243.436,8692968,38115.495,0.015673
+steady,2048,all,dcgm.csv field 155,,228.069,2319.831,529081.912,8692968,38115.495,0.060863
+idle,,0,dcgm.csv field 155,10,10.000,126.800,1268.015,,,
+idle,,1,dcgm.csv field 155,10,10.000,127.057,1270.580,,,
+idle,,2,dcgm.csv field 155,10,10.000,122.881,1228.817,,,
+idle,,3,dcgm.csv field 155,10,10.000,136.756,1367.571,,,
+idle,,all,dcgm.csv field 155,,10.000,513.494,5134.982,,,
+idle,2048,0,dcgm.csv field 155,10,10.000,149.677,1496.785,,,
+idle,2048,1,dcgm.csv field 155,10,10.000,159.542,1595.435,,,
+idle,2048,2,dcgm.csv field 155,10,10.000,157.526,1575.272,,,
+idle,2048,3,dcgm.csv field 155,10,10.000,164.674,1646.755,,,
+idle,2048,all,dcgm.csv field 155,,10.000,631.418,6314.247,,,

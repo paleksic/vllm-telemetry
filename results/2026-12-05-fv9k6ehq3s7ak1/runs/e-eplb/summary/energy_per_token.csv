@@ -1,0 +1,39 @@
+# source: bench/analyze/energy_per_token.py; system/dcgm.csv field 155 (or system/nvsmi.csv power.draw), metrics/metrics.csv, metrics/requests.csv, metrics/phases.csv
+# energy_j = power_w_mean x window_s; j_per_output_token = energy_j / output_tokens; GPU board power only
+# steady window: first to last metrics.csv poll inside summarize.py's steady window; idle rows: power baseline, no tokens
+window,level,gpu,power_source,samples,window_s,power_w_mean,energy_j,output_tokens,output_tok_s,j_per_output_token
+steady,16,0,dcgm.csv field 155,33,32.996,329.366,10867.882,59541,1804.470,0.182528
+steady,16,1,dcgm.csv field 155,33,32.996,327.427,10803.924,59541,1804.470,0.181454
+steady,16,2,dcgm.csv field 155,33,32.996,325.219,10731.061,59541,1804.470,0.180230
+steady,16,3,dcgm.csv field 155,33,32.996,345.824,11410.938,59541,1804.470,0.191648
+steady,16,all,dcgm.csv field 155,,32.996,1327.836,43813.804,59541,1804.470,0.735859
+steady,64,0,dcgm.csv field 155,47,47.016,403.764,18983.473,244908,5209.010,0.077513
+steady,64,1,dcgm.csv field 155,47,47.016,400.981,18852.615,244908,5209.010,0.076978
+steady,64,2,dcgm.csv field 155,47,47.016,402.325,18915.817,244908,5209.010,0.077236
+steady,64,3,dcgm.csv field 155,47,47.016,421.616,19822.781,244908,5209.010,0.080940
+steady,64,all,dcgm.csv field 155,,47.016,1628.686,76574.685,244908,5209.010,0.312667
+steady,256,0,dcgm.csv field 155,79,79.082,455.858,36050.036,964652,12198.156,0.037371
+steady,256,1,dcgm.csv field 155,79,79.082,456.119,36070.704,964652,12198.156,0.037392
+steady,256,2,dcgm.csv field 155,79,79.082,458.987,36297.515,964652,12198.156,0.037628
+steady,256,3,dcgm.csv field 155,79,79.082,475.344,37591.049,964652,12198.156,0.038969
+steady,256,all,dcgm.csv field 155,,79.082,1846.308,146009.304,964652,12198.156,0.151360
+idle,,0,dcgm.csv field 155,10,10.000,127.526,1275.273,,,
+idle,,1,dcgm.csv field 155,10,10.000,128.088,1280.893,,,
+idle,,2,dcgm.csv field 155,10,10.000,122.886,1228.871,,,
+idle,,3,dcgm.csv field 155,10,10.000,136.583,1365.841,,,
+idle,,all,dcgm.csv field 155,,10.000,515.084,5150.879,,,
+idle,16,0,dcgm.csv field 155,9,10.000,131.998,1319.999,,,
+idle,16,1,dcgm.csv field 155,9,10.000,134.593,1345.944,,,
+idle,16,2,dcgm.csv field 155,9,10.000,128.397,1283.989,,,
+idle,16,3,dcgm.csv field 155,9,10.000,141.727,1417.286,,,
+idle,16,all,dcgm.csv field 155,,10.000,536.715,5367.218,,,
+idle,64,0,dcgm.csv field 155,10,10.000,138.691,1386.937,,,
+idle,64,1,dcgm.csv field 155,10,10.000,136.273,1362.746,,,
+idle,64,2,dcgm.csv field 155,10,10.000,132.374,1323.761,,,
+idle,64,3,dcgm.csv field 155,10,10.000,144.716,1447.179,,,
+idle,64,all,dcgm.csv field 155,,10.000,552.054,5520.622,,,
+idle,256,0,dcgm.csv field 155,10,10.000,148.234,1482.359,,,
+idle,256,1,dcgm.csv field 155,10,10.000,147.348,1473.498,,,
+idle,256,2,dcgm.csv field 155,10,10.000,143.072,1430.734,,,
+idle,256,3,dcgm.csv field 155,10,10.000,155.107,1551.089,,,
+idle,256,all,dcgm.csv field 155,,10.000,593.762,5937.681,,,
