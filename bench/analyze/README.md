@@ -170,6 +170,7 @@ Which question each script answers, and where to read the answer.
 | question | answer |
 | --- | --- |
 | How even was the expert load across EP ranks? | `balancedness` (avg/max tokens per rank; 1 is even): n, mean, min, max per phase. |
+| How much more did the busiest rank get than the mean rank, per step? | `max_over_mean_mean`, `max_over_mean_max` (max/avg tokens per step) per phase. |
 | Did EPLB move experts? | `rearrange_<start/end/skipped>` per phase; the profiling run's dummy rearrangement apart, as `_profile`. |
 
 ### routing.py
@@ -182,6 +183,8 @@ Which question each script answers, and where to read the answer.
 | Does one request keep choosing the same experts? | `concentration` and `distinct` per request and layer. |
 | Does the prompt route differently from the generated tokens? | The same rows for part `prompt` and part `gen`. |
 | How much of the routing goes to the experts of one EP rank? | `ep_rank<k>_share` per layer and over all layers, and the largest one (layer `max`); linear placement from `logs/server.log`. |
+| How much more does the busiest EP rank get than the mean rank? | `ep_rank_max_over_mean` per layer, over all layers summed (layer `all`), and the median, min and max over layers. |
+| Which expert is the most chosen in a layer? | `top_expert` per layer. |
 
 ### server_config.py
 

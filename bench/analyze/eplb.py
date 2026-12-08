@@ -2,10 +2,12 @@
 
 With --enable-eplb and log_balancedness, vLLM logs per step "avg_tokens=..., max_tokens=...,
 balancedness=..." (vLLM f31448d vllm/distributed/eplb/eplb_state.py:883-901; the pod ran
-f247de72, whose log names line 856). balancedness = avg_tokens / max_tokens, the tokens per EP
-rank summed over the MoE layers (eplb_state.py:715-719, computed at :756-765): 1 is an even
-load. Lines with avg_tokens 0 (steps without tokens) are left out. Per phase of
-metrics/phases.csv: n, mean, min, max of the lines whose log time falls in it.
+f247de72, whose log names line 856). balancedness = avg_tokens / max_tokens, where avg_tokens
+is the mean EP rank's tokens and max_tokens the busiest rank's, each summed over the MoE layers
+(eplb_state.py:69-74, :715-719, computed at :756-765): 1 is an even load. Lines with avg_tokens
+0 (steps without tokens) are left out. Per phase of metrics/phases.csv: n, mean, min, max of
+the lines whose log time falls in it, and the mean and max of max_tokens / avg_tokens
+(max_over_mean_mean, max_over_mean_max).
 The log time ("MM-DD HH:MM:SS", the container's clock) is read as UTC in the year of the
 phases.csv anchor; it has one-second resolution, so a line belongs to the first phase with
 start - 1 s <= time <= end + 1 s, as in the analysis of 2026-12-06. How vLLM formats the time
@@ -66,6 +68,7 @@ def main() -> None:
     year = int(read_header(phases_path)["wall_anchor_utc"][:4])
     phases = read_phases(run_dir)
     values: dict[tuple[str, str], list[float]] = {}
+    imbalance: dict[tuple[str, str], list[float]] = {}
     rearranges: dict[tuple[str, str], dict[str, int]] = {}
     with open_text(log) as handle:
         for line in handle:
@@ -77,6 +80,7 @@ def main() -> None:
             if match and float(match[1]) > 0:
                 key = phase_of(log_time(line, year), phases)
                 values.setdefault(key, []).append(float(match[3]))
+                imbalance.setdefault(key, []).append(float(match[2]) / float(match[1]))
     if not values:
         no_data(f"no balancedness line with avg_tokens > 0 in {log.name}")
         return
@@ -84,8 +88,11 @@ def main() -> None:
     order = {(p.name, p.level): i for i, p in enumerate(phases)}
     for (name, level), found in sorted(values.items(), key=lambda kv: order.get(kv[0], 1 << 30)):
         n = str(len(found))
+        ratios = imbalance[(name, level)]
         rows += [[name, level, stat, fmt(value, 6), n] for stat, value in
-                 (("mean", statistics.fmean(found)), ("min", min(found)), ("max", max(found)))]
+                 (("mean", statistics.fmean(found)), ("min", min(found)), ("max", max(found)),
+                  ("max_over_mean_mean", statistics.fmean(ratios)),
+                  ("max_over_mean_max", max(ratios)))]
     keys = [(p.name, p.level) for p in phases] + [("outside", "")]
     for name, level in keys:
         counts = rearranges.get((name, level), {})
