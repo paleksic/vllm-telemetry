@@ -6,7 +6,9 @@
 # --setup-dir DIR keeps the install output in DIR/install.log and records the machine in DIR.
 # --nccl-tests (needs --setup-dir) then builds NVIDIA's nccl-tests and runs all_reduce_perf on
 # the idle GPUs, into DIR/nccl_tests/; run it before any server starts.
-# Usage: serving/install.sh [--dcgm] [--setup-dir DIR] [--nccl-tests]
+# --model REPO REVISION (repeatable) downloads these models instead of runtime.env's model: the
+# ones the run configs name in [server] model and revision, and a speculative decoding drafter.
+# Usage: serving/install.sh [--dcgm] [--setup-dir DIR] [--nccl-tests] [--model REPO REVISION]...
 set -euo pipefail
 
 source "$(dirname "$0")/runtime.env"
@@ -14,7 +16,9 @@ source "$(dirname "$0")/runtime.env"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 harness_python="$root/.venv/bin/python"  # from uv sync; it runs the harness code
 usage="usage: serving/install.sh [--dcgm] [--setup-dir DIR] [--nccl-tests]"
+usage+=" [--model REPO REVISION]..."
 dcgm=no
+models=()  # REPO REVISION pairs
 nccl_tests=no
 setup=""
 while [[ $# -gt 0 ]]; do
@@ -22,6 +26,9 @@ while [[ $# -gt 0 ]]; do
     --dcgm) dcgm=yes; shift ;;
     --nccl-tests) nccl_tests=yes; shift ;;
     --setup-dir) setup="$2"; shift 2 ;;
+    --model)
+      [[ $# -ge 3 ]] || { echo "$usage" >&2; exit 64; }
+      models+=("$2" "$3"); shift 3 ;;
     *) echo "$usage" >&2; exit 64 ;;
   esac
 done
@@ -69,11 +76,19 @@ install_vllm() {
   esac
   command -v uv > /dev/null || python3 -m pip install uv
   if [[ "$vllm_source" == pip ]]; then install_pip_vllm; else check_image_vllm; fi
-  HF_HOME="$hf_home" "$vllm_bin_dir/hf" download "$model" --revision "$revision"
+  if [[ ${#models[@]} -eq 0 ]]; then models=("$model" "$revision"); fi
+  local i
+  for ((i = 0; i < ${#models[@]}; i += 2)); do
+    HF_HOME="$hf_home" "$vllm_bin_dir/hf" download "${models[i]}" --revision "${models[i + 1]}"
+  done
   HF_HOME="$hf_home" "$vllm_bin_dir/hf" download "$ultrachat_repo" "$ultrachat_file" \
     --repo-type dataset --revision "$ultrachat_revision"
   HF_HOME="$hf_home" "$vllm_bin_dir/hf" download "$magicoder_repo" "$magicoder_file" \
     --repo-type dataset --revision "$magicoder_revision"
+  # wildchat_file names several files: unquoted, so that each is its own argument
+  # shellcheck disable=SC2086
+  HF_HOME="$hf_home" "$vllm_bin_dir/hf" download "$wildchat_repo" $wildchat_file \
+    --repo-type dataset --revision "$wildchat_revision"
 }
 
 install_dcgm() {

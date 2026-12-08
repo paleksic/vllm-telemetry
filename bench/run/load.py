@@ -8,9 +8,14 @@ The parent starts every process together, and is the only one writing results.
 
 A prompt is the fixed-width request id and then the text of --prompt-set. Before the first
 level a calibration makes the server report prompt_tokens == --target-prompt-tokens: for
-filler it sets the number of filler words; for ultrachat and magicoder it cuts the rows of
---dataset-file with the server's tokenizer, one row per request in file order (a row that
-cannot land on the target is skipped), and checks three prompts from the rows after those.
+filler it sets the number of filler words; for ultrachat, magicoder and wildchat it cuts the
+rows of --dataset-file with the server's tokenizer, one row per request in file order (a row
+that cannot land on the target is skipped), and checks three prompts from the rows after those.
+A row's text is the whole conversation (every turn, answers included) or, with --prompt-part
+question, only its question: the first user turn of ultrachat and wildchat, the problem of
+magicoder. A question is never cut: it is used whole when its prompt lands between
+--target-prompt-tokens and --prompt-tokens-max, and a question seen before is skipped.
+wildchat keeps only English conversations that are neither toxic nor redacted.
 One clock anchor (bench/clock.py, given by run.py or taken before the calibration) is in the
 '# key: value' header of every CSV.
 
@@ -40,8 +45,9 @@ A level ends the run with an error when C requests in a row fail. Request number
 the same number is the same prompt, and a server with prefix caching answers it from cache.
 
 Usage: python3 bench/run/load.py --model M --run-dir DIR --levels 4,16,64 --per-client 4
-           [--prompt-set ultrachat|magicoder --dataset-file PATH]
-ultrachat reads parquet with pyarrow, from the data group that uv sync installs.
+           [--prompt-set ultrachat|magicoder|wildchat --dataset-file PATH [PATH ...]
+            [--prompt-part question --prompt-tokens-max N]]
+ultrachat and wildchat read parquet with pyarrow, from the data group that uv sync installs.
 """
 
 import argparse
@@ -81,8 +87,10 @@ CALIBRATION_CHECK_IDS = (0, 500000, 899999)
 CALIBRATION_MAX_STEPS = 12
 CUT_MAX_STEPS = 5
 CALIBRATION_CHECKS = 3
+QUESTION_CHARS_PER_TOKEN_MAX = 8  # a question longer than this x the band is not tokenized
 # /tokenize must see what the chat request renders, so both take these
 CHAT_TEMPLATE_KWARGS = {"enable_thinking": False}
+PROMPT_PARTS = ("conversation", "question")
 FILLER = ("river stone garden window paper candle forest bridge morning silver "
           "harbor lantern meadow pencil valley thunder orchard compass blanket mirror").split()
 
@@ -159,6 +167,20 @@ class Result:
         return [(b - a) * 1000 for a, b in zip(self.content_times, self.content_times[1:])]
 
 
+@dataclass(frozen=True)
+class PromptRule:
+    """How a row becomes a prompt: its part and the prompt_tokens the server must report."""
+    part: str  # conversation (cut to low) or question (whole, from low to high)
+    low: int
+    high: int
+
+    def fits(self, count: int) -> bool:
+        return self.low <= count <= self.high
+
+    def wanted(self) -> str:
+        return str(self.low) if self.low == self.high else f"{self.low}-{self.high}"
+
+
 class RowPrompt(NamedTuple):
     request_id: str
     row: int
@@ -228,25 +250,80 @@ def make_prompt(rid: str, filler_words: int) -> str:
     return " ".join([rid] + words)
 
 
-def ultrachat_texts(path: Path) -> Iterator[str]:
-    """Every conversation of the parquet file: the contents of all its turns."""
+type Turns = list[dict[str, str]]
+
+
+def ultrachat_rows(path: Path) -> Iterator[Turns]:
+    """Every conversation of the parquet file, as its turns."""
     import pyarrow.parquet as parquet  # the data group; filler runs without it
 
     for batch in parquet.ParquetFile(path).iter_batches(columns=["messages"]):
-        conversations: list[list[dict[str, str]]] = batch.column("messages").to_pylist()
-        for turns in conversations:
-            yield "\n\n".join(turn["content"] for turn in turns)
+        conversations: list[Turns] = batch.column("messages").to_pylist()
+        yield from conversations
 
 
-def magicoder_texts(path: Path) -> Iterator[str]:
-    """Every line of the jsonl file: its problem and its solution."""
+def wildchat_rows(path: Path) -> Iterator[Turns]:
+    """Every English conversation of the parquet file that is neither toxic nor redacted."""
+    import pyarrow.parquet as parquet  # the data group; filler runs without it
+
+    columns = ["conversation", "language", "toxic", "redacted"]
+    for batch in parquet.ParquetFile(path).iter_batches(columns=columns):
+        values = [batch.column(name).to_pylist() for name in columns]
+        for turns, language, toxic, redacted in zip(*values):
+            if language == "English" and toxic is False and redacted is False:
+                yield turns
+
+
+def magicoder_rows(path: Path) -> Iterator[dict[str, str]]:
     with path.open(encoding="utf-8") as handle:
         for line in handle:
-            row: dict[str, str] = json.loads(line)
-            yield f"{row['problem']}\n\n{row['solution']}"
+            yield json.loads(line)
 
 
-DATASET_TEXTS = {"ultrachat": ultrachat_texts, "magicoder": magicoder_texts}
+def whole_conversation(turns: Turns) -> str:
+    return "\n\n".join(turn["content"] for turn in turns)
+
+
+def first_question(turns: Turns) -> str:
+    """The first user turn; empty when the conversation does not start with one."""
+    return turns[0]["content"] if turns and turns[0]["role"] == "user" else ""
+
+
+def ultrachat_texts(path: Path, question: bool) -> Iterator[str]:
+    """Every conversation of the parquet file: the contents of all its turns, or its question."""
+    text = first_question if question else whole_conversation
+    return map(text, ultrachat_rows(path))
+
+
+def wildchat_texts(path: Path, question: bool) -> Iterator[str]:
+    """As ultrachat_texts, over the conversations wildchat_rows keeps."""
+    text = first_question if question else whole_conversation
+    return map(text, wildchat_rows(path))
+
+
+def magicoder_texts(path: Path, question: bool) -> Iterator[str]:
+    """Every line of the jsonl file: its problem and its solution, or its problem."""
+    for row in magicoder_rows(path):
+        yield row["problem"] if question else f"{row['problem']}\n\n{row['solution']}"
+
+
+DATASET_TEXTS = {"ultrachat": ultrachat_texts, "magicoder": magicoder_texts,
+                 "wildchat": wildchat_texts}
+
+
+def dataset_texts(prompt_set: str, paths: Sequence[Path], question: bool) -> Iterator[str]:
+    """The texts of every file in order. With `question` a question seen before comes back
+    empty, so it is skipped like a row that does not fit and row numbers count every row."""
+    seen: set[str] = set()
+    for path in paths:
+        for text in DATASET_TEXTS[prompt_set](path, question):
+            if not question:
+                yield text
+            elif text in seen:
+                yield ""
+            else:
+                seen.add(text)
+                yield text
 
 
 def chat_messages(prompt: str) -> list[dict[str, str]]:
@@ -500,14 +577,17 @@ def save_routed(path: Path, encoded: str, tokens: int) -> CsvRow:
             "shape_ok": int(shape[0] == tokens - 1)}
 
 
-def unplanned(row: CsvRow, max_tokens: int, target: int) -> str:
+def unplanned(row: CsvRow, max_tokens: int, rule: PromptRule) -> str:
     """How the answer differs from the planned request; empty when it does not.
 
     With ignore_eos every request runs to max_tokens.
     """
-    planned = {"finish_reason": "length", "completion_tokens": max_tokens, "prompt_tokens": target}
+    planned = {"finish_reason": "length", "completion_tokens": max_tokens}
     wrong = [f"{name} {row[name]} (planned {value})"
              for name, value in planned.items() if row[name] != value]
+    prompt_tokens = row["prompt_tokens"]
+    if not (isinstance(prompt_tokens, int) and rule.fits(prompt_tokens)):
+        wrong.append(f"prompt_tokens {prompt_tokens} (planned {rule.wanted()})")
     return f"not the planned request: {', '.join(wrong)}" if wrong else ""
 
 
@@ -515,9 +595,9 @@ class RoutingLog:
     """metrics/routing.csv and one file in metrics/routing/ for every whole array."""
 
     def __init__(self, metrics: Path, header: dict[str, str], max_tokens: int,
-                 target: int) -> None:
+                 rule: PromptRule) -> None:
         self.max_tokens = max_tokens
-        self.target = target
+        self.rule = rule
         self.arrays = metrics / "routing"
         self.arrays.mkdir()
         self.log = CsvFile(metrics / "routing.csv", ROUTING_FIELDS, header)
@@ -530,7 +610,7 @@ class RoutingLog:
             row["error"] = "no routed_experts in the response"
         elif encoded is not None:
             faults = [self.save(rid, str(encoded), row),
-                      unplanned(row, self.max_tokens, self.target)]
+                      unplanned(row, self.max_tokens, self.rule)]
             row["error"] = "; ".join(fault for fault in faults if fault)
         self.log.write(row)
         if missing:
@@ -632,14 +712,35 @@ def cut_prompt(server: Server, rid: str, text: str, target: int) -> str | None:
     return None
 
 
+def whole_prompt(server: Server, rid: str, text: str, rule: PromptRule) -> str | None:
+    """`rid` and all of `text`, when that chat prompt lands in the rule's band; else None.
+
+    A text outside [low, QUESTION_CHARS_PER_TOKEN_MAX x high] characters is not tokenized:
+    a rule for speed, the same for every run, so every run picks the same rows.
+    """
+    if not rule.low <= len(text) <= QUESTION_CHARS_PER_TOKEN_MAX * rule.high:
+        return None
+    prompt = f"{rid} {text}"
+    count: int = post_json(
+        server, "/tokenize", {"messages": chat_messages(prompt),
+                              "chat_template_kwargs": CHAT_TEMPLATE_KWARGS})["count"]
+    return prompt if rule.fits(count) else None
+
+
+def row_prompt(server: Server, rid: str, text: str, rule: PromptRule) -> str | None:
+    if rule.part == "question":
+        return whole_prompt(server, rid, text, rule)
+    return cut_prompt(server, rid, text, rule.low)
+
+
 def row_prompts(server: Server, rows: Iterator[tuple[int, str]], numbers: Sequence[int],
-                target: int) -> list[RowPrompt]:
-    """One prompt per request number, each from the next row that can be cut to the target."""
+                rule: PromptRule) -> list[RowPrompt]:
+    """One prompt per request number, each from the next row that fits the rule."""
     prompts: list[RowPrompt] = []
     for number in numbers:
         rid = request_id(number)
         for row, text in rows:
-            prompt = cut_prompt(server, rid, text, target)
+            prompt = row_prompt(server, rid, text, rule)
             if prompt is not None:
                 prompts.append(RowPrompt(rid, row, prompt))
                 break
@@ -648,13 +749,13 @@ def row_prompts(server: Server, rows: Iterator[tuple[int, str]], numbers: Sequen
     return prompts
 
 
-def check_row_prompts(server: Server, prompts: Sequence[RowPrompt], target: int,
+def check_row_prompts(server: Server, prompts: Sequence[RowPrompt], rule: PromptRule,
                       log: CsvFile) -> None:
     for step, check in enumerate(prompts):
         count = probe(server, log, step, "row_check", check.request_id, check.prompt)
-        if count != target:
+        if not rule.fits(count):
             sys.exit(f"{check.request_id} (row {check.row}) has {count} prompt tokens, "
-                     f"not {target}")
+                     f"not {rule.wanted()}")
 
 
 def write_prompts(path: Path, prompts: Sequence[RowPrompt]) -> None:
@@ -666,12 +767,12 @@ def write_prompts(path: Path, prompts: Sequence[RowPrompt]) -> None:
 def dataset_prompts(server: Server, args: argparse.Namespace, numbers: range,
                     log: CsvFile) -> list[str]:
     """The run's prompts from the dataset, written to config/prompts.jsonl and checked."""
-    rows = enumerate(DATASET_TEXTS[args.prompt_set](args.dataset_file))
-    target: int = args.target_prompt_tokens
-    prompts = row_prompts(server, rows, numbers, target)
+    rule = prompt_rule(args)
+    rows = enumerate(dataset_texts(args.prompt_set, args.dataset_file, rule.part == "question"))
+    prompts = row_prompts(server, rows, numbers, rule)
     write_prompts(args.run_dir / "config/prompts.jsonl", prompts)
     check_numbers = range(CALIBRATION_FIRST_ID, CALIBRATION_FIRST_ID + CALIBRATION_CHECKS)
-    check_row_prompts(server, row_prompts(server, rows, check_numbers, target), target, log)
+    check_row_prompts(server, row_prompts(server, rows, check_numbers, rule), rule, log)
     return [prompt.prompt for prompt in prompts]
 
 
@@ -683,7 +784,8 @@ def prepare_prompts(server: Server, args: argparse.Namespace, numbers: range,
         prompts = [make_prompt(request_id(number), words) for number in numbers]
         return prompts, {"filler_words": str(words)}
     prompts = dataset_prompts(server, args, numbers, log)
-    return prompts, {"dataset_file": str(args.dataset_file)}
+    files: list[Path] = args.dataset_file
+    return prompts, {"dataset_file": " ".join(str(path) for path in files)}
 
 
 def client_process(plan: LevelPlan, process: int, first_worker: int, threads: int,
@@ -833,8 +935,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--target-prompt-tokens", type=int, default=512)
     parser.add_argument("--prompt-set", choices=["filler", *DATASET_TEXTS], default="filler",
                         help="the text after the request id (default: filler)")
-    parser.add_argument("--dataset-file", type=Path,
-                        help="the ultrachat parquet or magicoder jsonl file")
+    parser.add_argument("--dataset-file", type=Path, nargs="+",
+                        help="the ultrachat or wildchat parquet files or the magicoder jsonl")
+    parser.add_argument("--prompt-part", choices=PROMPT_PARTS, default="conversation",
+                        help="the part of a dataset row in the prompt (default: conversation)")
+    parser.add_argument("--prompt-tokens-max", type=int,
+                        help="with --prompt-part question: the most prompt tokens; the least "
+                             "is --target-prompt-tokens")
     parser.add_argument("--timeout-s", type=float, default=600.0,
                         help="per request, from the send to the end of its stream; "
                              "routing: per wait on the socket")
@@ -844,7 +951,28 @@ def parse_args() -> argparse.Namespace:
     args = parser.parse_args()
     if args.prompt_set != "filler" and args.dataset_file is None:
         parser.error(f"--prompt-set {args.prompt_set} needs --dataset-file")
+    question = args.prompt_part == "question"
+    if question and args.prompt_set == "filler":
+        parser.error("--prompt-part question needs a dataset --prompt-set")
+    if question != (args.prompt_tokens_max is not None):
+        parser.error("--prompt-part question and --prompt-tokens-max go together")
+    if question and args.prompt_tokens_max < args.target_prompt_tokens:
+        parser.error("--prompt-tokens-max is below --target-prompt-tokens")
     return args
+
+
+def prompt_rule(args: argparse.Namespace) -> PromptRule:
+    target: int = args.target_prompt_tokens
+    if args.prompt_part == "question":
+        return PromptRule("question", target, args.prompt_tokens_max)
+    return PromptRule("conversation", target, target)
+
+
+def band_header(args: argparse.Namespace) -> dict[str, str]:
+    """The question band's header lines; none for a conversation, so its header stays as it was."""
+    if args.prompt_part != "question":
+        return {}
+    return {"prompt_part": "question", "prompt_tokens_max": str(args.prompt_tokens_max)}
 
 
 def common_header(clock: Clock, args: argparse.Namespace) -> dict[str, str]:
@@ -869,6 +997,7 @@ def requests_header(args: argparse.Namespace, set_header: dict[str, str]) -> dic
         "measured_per_client": str(args.per_client),
         "idle_s": str(args.idle_s),
         "target_prompt_tokens": str(args.target_prompt_tokens),
+        **band_header(args),
         "prompt_set": args.prompt_set,
         **set_header,
         "client_processes_per_level": processes,
@@ -881,7 +1010,7 @@ def open_request_log(args: argparse.Namespace,
     """The per-request output of the run's mode."""
     metrics: Path = args.run_dir / "metrics"
     if args.mode == "routing":
-        return RoutingLog(metrics, header, args.max_tokens, args.target_prompt_tokens)
+        return RoutingLog(metrics, header, args.max_tokens, prompt_rule(args))
     return CsvFile(metrics / "requests.csv", REQUEST_FIELDS, header)
 
 
@@ -904,7 +1033,8 @@ def main() -> None:
     processes = CsvFile(run_dir / "metrics/client_processes.csv", PROCESS_FIELDS, header)
     calibration = CsvFile(
         run_dir / "config/calibration.csv", CALIBRATION_FIELDS,
-        {**header, "target_prompt_tokens": str(args.target_prompt_tokens)})
+        {**header, "target_prompt_tokens": str(args.target_prompt_tokens),
+         **band_header(args)})
 
     totals = [args.warmup + level * args.per_client for level in levels]
     numbers = range(args.first_number, args.first_number + sum(totals))

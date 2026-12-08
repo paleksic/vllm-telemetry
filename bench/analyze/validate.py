@@ -4,6 +4,8 @@
 2. every measured request (warmup 0) has finish_reason length and completion_tokens equal
    to the max_tokens the client asked for;
 3. prompt_tokens is the same for every request and equals the target the client asked for;
+   when the header has prompt_tokens_max (whole questions in a band), every prompt_tokens
+   is instead from the target to prompt_tokens_max;
 4. per level, the client kept C requests in flight: the time-weighted mean over the steady
    window (from the first send with seq >= C, the same sent-after-the-first-round rule as
    summarize.py's steady set, to the last send) is at least (1 - --max-client-shortfall) x C
@@ -22,9 +24,9 @@
 11. no sampler tick failed inside a load phase of metrics.csv, where the peaks are taken.
 
 What the client asked for is read from the requests.csv header ('# request: max_tokens=...',
-'# target_prompt_tokens: ...'). The files are read from metrics/ and config/ of a run
-directory, or from its top for an old flat run, plain or gzip-compressed as <name>.gz. Exit
-code 0 for VALID, 1 for INVALID.
+'# target_prompt_tokens: ...', and '# prompt_tokens_max: ...' when present). The files are
+read from metrics/ and config/ of a run directory, or from its top for an old flat run, plain
+or gzip-compressed as <name>.gz. Exit code 0 for VALID, 1 for INVALID.
 
 Usage: python3 bench/analyze/validate.py --run-dir DIR --summary S --out O
            [--max-client-shortfall 0.01]
@@ -121,6 +123,15 @@ def check_prompt(rows: Sequence[Row], target: int) -> list[str]:
     if seen == [str(target)]:
         return []
     return [f"FAIL: prompt_tokens is {', '.join(seen)} in requests.csv, target {target}"]
+
+
+def check_prompt_band(rows: Sequence[Row], least: int, most: int) -> list[str]:
+    outside = [r for r in rows if not (r["prompt_tokens"].isdigit()
+                                       and least <= int(r["prompt_tokens"]) <= most)]
+    if not outside:
+        return []
+    return [f"FAIL: {len(outside)} requests have prompt_tokens outside {least}-{most}, first "
+            f"{outside[0]['request_id']} with {outside[0]['prompt_tokens'] or 'none'}"]
 
 
 def expected_per_level(header: dict[str, str]) -> dict[str, tuple[int, int]] | None:
@@ -320,7 +331,11 @@ def main() -> None:
     fails += check_counts(requests, header)
     fails += check_finish(requests, int(found.group(1))) + check_content(requests)
     fails += check_content_spread(requests)
-    fails += check_prompt(requests, int(header["target_prompt_tokens"]))
+    target = int(header["target_prompt_tokens"])
+    if "prompt_tokens_max" in header:
+        fails += check_prompt_band(requests, target, int(header["prompt_tokens_max"]))
+    else:
+        fails += check_prompt(requests, target)
     load_fails, notes = check_client_load(requests, args.max_client_shortfall)
     polls, not_finite, failed_ticks = read_metrics(run_file(run_dir, "metrics.csv", "metrics"))
     fails += load_fails + check_metrics_cover(polls, phases)

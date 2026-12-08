@@ -30,11 +30,18 @@ prefix cache does not answer prompts the sweep already sent.
 Config keys, all required: name; [server] port, env, flags; [load] levels, per_client, warmup,
 idle_s, max_tokens, target_prompt_tokens; [measure] sources, interval_s, nccl_log, profile.
 Optional: [server] health_timeout_s (a finite number above 0: how many seconds server.py waits
-for /health; without it server.py's own default), [load] prompt_set (filler, ultrachat or
-magicoder; default filler) and mode (stream or routing; default stream). A dataset's file is
-the one serving/install.sh downloaded, found through serving/runtime.env. mode routing needs
-profile = false, and --enable-return-routed-experts and --enable-prefix-caching in [server]
-flags. interval_s is a finite number above 0 too.
+for /health; without it server.py's own default), model with revision (the model to serve and
+send the load to; without them serving/runtime.env's model and revision, as before),
+vllm_version (the server starts only if the installed vllm is this version), [load] prompt_set
+(filler, ultrachat, magicoder or wildchat; default filler), mode (stream or routing; default
+stream), and prompt_part (conversation or question; default conversation) with
+prompt_tokens_max: question needs a dataset prompt_set and prompt_tokens_max >=
+target_prompt_tokens, and takes each row's question whole when its prompt has from
+target_prompt_tokens to prompt_tokens_max tokens. Without these two keys a prompt has exactly
+target_prompt_tokens tokens, as before. A dataset's files are the ones serving/install.sh
+downloaded, found through serving/runtime.env (<set>_file may name several, separated by
+spaces). mode routing needs profile = false, and --enable-return-routed-experts and
+--enable-prefix-caching in [server] flags. interval_s is a finite number above 0 too.
 Before anything starts the whole config is checked: every required key and its type, no
 unknown key in [server], [load] or [measure], the routing flags, a positive integer after -tp,
 -pp, -dp or their long forms, no secret, the dataset file. Every problem is listed, and no run
@@ -77,7 +84,8 @@ NAME_WORDS = re.compile(r"[_-]")
 URL_CREDENTIALS = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*://)[^/?#\s]*@")
 STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 SYSTEM_SOURCES = ("host", "nvsmi", "dcgm", "nvlink")
-PROMPT_SETS = ("filler", "ultrachat", "magicoder")
+PROMPT_SETS = ("filler", "ultrachat", "magicoder", "wildchat")
+PROMPT_PARTS = ("conversation", "question")
 MODES = ("stream", "routing")
 ROUTING_FLAGS = ("--enable-return-routed-experts", "--enable-prefix-caching")
 PARALLEL_FLAGS = ("--tensor-parallel-size", "-tp", "--pipeline-parallel-size", "-pp",
@@ -212,20 +220,22 @@ def setting(runtime: Mapping[str, str], name: str) -> str:
     return runtime[name]
 
 
-def served_model() -> str:
-    """The model name set in serving/runtime.env."""
-    return setting(read_runtime(), "model")
+def served_model(server: Mapping[str, Any]) -> str:
+    """[server] model, or without it the model set in serving/runtime.env."""
+    model = server.get("model")
+    return model if isinstance(model, str) else setting(read_runtime(), "model")
 
 
-def dataset_file(runtime: Mapping[str, str], prompt_set: str) -> Path:
-    """The dataset's file in the Hugging Face cache that install.sh downloads into."""
+def dataset_files(runtime: Mapping[str, str], prompt_set: str) -> list[Path]:
+    """The dataset's files in the Hugging Face cache that install.sh downloads into."""
     repo = setting(runtime, f"{prompt_set}_repo").replace("/", "--")
     snapshot = (Path(setting(runtime, "hf_home")) / "hub" / f"datasets--{repo}" / "snapshots"
                 / setting(runtime, f"{prompt_set}_revision"))
-    path = snapshot / setting(runtime, f"{prompt_set}_file")
-    if not path.is_file():
-        raise RunError(f"no {prompt_set} dataset file at {path}; run serving/install.sh")
-    return path
+    paths = [snapshot / name for name in setting(runtime, f"{prompt_set}_file").split()]
+    for path in paths:
+        if not path.is_file():
+            raise RunError(f"no {prompt_set} dataset file at {path}; run serving/install.sh")
+    return paths
 
 
 def positive_int(value: Any) -> bool:
@@ -250,6 +260,7 @@ STRINGS: Kind = (lambda value: list_of(value, is_text), "a list of strings")
 POSITIVE_INT: Kind = (positive_int, "a positive integer")
 FINITE_POSITIVE: Kind = (finite_positive, "a finite number above 0")
 TRUE_OR_FALSE: Kind = (lambda value: type(value) is bool, "true or false")
+TEXT: Kind = (lambda value: isinstance(value, str) and value.strip() != "", "a non-empty string")
 REQUIRED: dict[str, dict[str, Kind]] = {
     "server": {"port": POSITIVE_INT, "env": STRINGS, "flags": STRINGS},
     "load": {
@@ -270,10 +281,13 @@ REQUIRED: dict[str, dict[str, Kind]] = {
         "nccl_log": TRUE_OR_FALSE,
         "profile": TRUE_OR_FALSE}}
 OPTIONAL: dict[str, dict[str, Kind]] = {
-    "server": {"health_timeout_s": FINITE_POSITIVE},
+    "server": {"health_timeout_s": FINITE_POSITIVE, "model": TEXT, "revision": TEXT,
+               "vllm_version": TEXT},
     "load": {
         "prompt_set": (lambda value: value in PROMPT_SETS, f"one of {', '.join(PROMPT_SETS)}"),
-        "mode": (lambda value: value in MODES, f"one of {', '.join(MODES)}")},
+        "mode": (lambda value: value in MODES, f"one of {', '.join(MODES)}"),
+        "prompt_part": (lambda value: value in PROMPT_PARTS, f"one of {', '.join(PROMPT_PARTS)}"),
+        "prompt_tokens_max": POSITIVE_INT},
     "measure": {}}
 
 
@@ -341,9 +355,25 @@ def cross_problems(config: Mapping[str, Any], runtime: Mapping[str, str]) -> lis
     prompt_set = load.get("prompt_set", "filler")
     if prompt_set in PROMPT_SETS and prompt_set != "filler":
         try:
-            dataset_file(runtime, prompt_set)
+            dataset_files(runtime, prompt_set)
         except RunError as error:
             problems.append(str(error))
+    if ("model" in server) != ("revision" in server):
+        problems.append("[server] model and revision go together")
+    return problems + band_problems(load)
+
+
+def band_problems(load: Mapping[str, Any]) -> list[str]:
+    """prompt_part question and prompt_tokens_max: together, on a dataset, above the target."""
+    question = load.get("prompt_part") == "question"
+    most, least = load.get("prompt_tokens_max"), load.get("target_prompt_tokens")
+    problems: list[str] = []
+    if question and load.get("prompt_set", "filler") == "filler":
+        problems.append("prompt_part question needs a dataset prompt_set")
+    if question != ("prompt_tokens_max" in load):
+        problems.append("prompt_part = \"question\" and prompt_tokens_max go together")
+    if isinstance(most, int) and isinstance(least, int) and most < least:
+        problems.append(f"prompt_tokens_max {most} is below target_prompt_tokens {least}")
     return problems
 
 
@@ -366,7 +396,11 @@ def load_choice(config: dict[str, Any], runtime: Mapping[str, str]) -> LoadChoic
     mode_args = ("--mode", mode) if "mode" in load else ()
     prompt_args = ("--prompt-set", prompt_set) if "prompt_set" in load else ()
     if prompt_set != "filler":
-        prompt_args += ("--dataset-file", str(dataset_file(runtime, prompt_set)))
+        prompt_args += ("--dataset-file", *map(str, dataset_files(runtime, prompt_set)))
+    if "prompt_part" in load:
+        prompt_args += ("--prompt-part", load["prompt_part"])
+    if "prompt_tokens_max" in load:
+        prompt_args += ("--prompt-tokens-max", str(load["prompt_tokens_max"]))
     return LoadChoice(mode == "routing", mode_args, prompt_args)
 
 
@@ -389,6 +423,16 @@ def health_timeout_args(server: dict[str, Any]) -> tuple[str, ...]:
     return ("--health-timeout-s", str(server["health_timeout_s"]))
 
 
+def model_args(server: dict[str, Any]) -> tuple[str, ...]:
+    """server.py's --model, --revision and --vllm-version from [server]; nothing without them."""
+    args: tuple[str, ...] = ()
+    if "model" in server:
+        args += ("--model", server["model"], "--revision", server["revision"])
+    if "vllm_version" in server:
+        args += ("--vllm-version", server["vllm_version"])
+    return args
+
+
 def start_server(programs: Programs, server: dict[str, Any], measure: dict[str, Any]) -> None:
     """Start the server with server.py and fail if that exits non-zero."""
     env = [arg for pair in server.get("env", []) for arg in ("--env", pair)]
@@ -396,7 +440,8 @@ def start_server(programs: Programs, server: dict[str, Any], measure: dict[str, 
                                              ("--profiler", measure["profile"])) if wanted]
     status = programs.call("server_start", "serving/server.py", "start", "--run-dir",
                            str(programs.run_dir), "--port", str(server["port"]), *env, *options,
-                           *health_timeout_args(server), "--", *server.get("flags", []))
+                           *health_timeout_args(server), *model_args(server), "--",
+                           *server.get("flags", []))
     if status != 0:
         raise RunError(f"server start exited with {status}; see logs/server_start.log")
 
@@ -423,7 +468,7 @@ def run_load(programs: Programs, name: str, config: dict[str, Any], run_dir: Pat
     """Run load.py into `run_dir` with the given options and wait for it."""
     process = programs.launch(
         name, "bench/run/load.py", "--base-url", f"http://127.0.0.1:{config['server']['port']}",
-        "--model", served_model(), "--run-dir", str(run_dir),
+        "--model", served_model(config["server"]), "--run-dir", str(run_dir),
         "--target-prompt-tokens", str(config["load"]["target_prompt_tokens"]),
         *programs.clock.arguments(), *load_args)
     while process.poll() is None:

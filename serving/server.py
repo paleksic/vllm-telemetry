@@ -14,8 +14,12 @@ lines redacted as argv is) look like <s> seconds after the server is gone, and a
 those moments also
 system/after_stop_<s>s.xml, the full `nvidia-smi -q -x`.
 
+--model M --revision R serve that model instead of runtime.env's. --vllm-version V refuses to
+launch unless vllm_python's installed vllm is version V.
+
 Usage: python3 serving/server.py start --run-dir DIR [--port 8000] [--env KEY=VALUE ...]
-           [--nccl-log] [--profiler] [--health-timeout-s SECONDS] -- <vllm flags>
+           [--nccl-log] [--profiler] [--health-timeout-s SECONDS]
+           [--model M --revision R] [--vllm-version V] -- <vllm flags>
        python3 serving/server.py stop --run-dir DIR [--after-stop 5,30]
 """
 
@@ -362,12 +366,30 @@ def record_metrics_at_start(run_dir: Path, port: int) -> int:
     return int(blocks[1])
 
 
+def check_vllm_version(runtime: Mapping[str, str], wanted: str) -> None:
+    """Fail unless vllm_python's installed vllm is version `wanted`."""
+    python = runtime["vllm_python"]
+    found = package_version(python, "vllm")
+    if found["exit_code"] != 0:
+        said = found["error"].strip().splitlines() or ["no output"]
+        raise ServerError(f"the run wants vLLM {wanted}; {python} cannot tell its vllm "
+                          f"version: {said[-1]}")
+    if found["output"].strip() != wanted:
+        raise ServerError(f"the run wants vLLM {wanted}; {python} has {found['output'].strip()}")
+
+
 def start(run_dir: Path, port: int = 8000, env: Sequence[str] = (), flags: Sequence[str] = (),
           nccl_log: bool = False, profiler: bool = False,
-          health_timeout_s: float = HEALTH_TIMEOUT_S) -> None:
+          health_timeout_s: float = HEALTH_TIMEOUT_S, model: tuple[str, str] | None = None,
+          vllm_version: str | None = None) -> None:
+    """`model` is a (name, revision) pair in place of runtime.env's model and revision."""
     if port_taken(port):
         raise ServerError(f"port {port} is taken: something already answers on {HOST}:{port}")
     runtime = read_runtime()
+    if model is not None:
+        runtime = {**runtime, "model": model[0], "revision": model[1]}
+    if vllm_version is not None:
+        check_vllm_version(runtime, vllm_version)
     argv = server_argv(runtime, port, [*profiler_flags(run_dir), *flags] if profiler else flags)
     settings = server_settings(runtime, run_dir, env, nccl_log)
     server_env = {**os.environ, **settings}
@@ -528,6 +550,11 @@ def main() -> None:
     start_parser.add_argument("--health-timeout-s", type=positive_seconds,
                               default=HEALTH_TIMEOUT_S, metavar="SECONDS",
                               help=f"how long to wait for /health (default: {HEALTH_TIMEOUT_S})")
+    start_parser.add_argument("--model", help="the model to serve (with --revision); "
+                                              "default: runtime.env's")
+    start_parser.add_argument("--revision", help="the model's revision (with --model)")
+    start_parser.add_argument("--vllm-version", metavar="V",
+                              help="launch only if the installed vllm is version V")
     start_parser.add_argument("flags", nargs="*", help="vllm serve flags, after --")
     stop_parser = commands.add_parser(
         "stop", help="SIGTERM the server's process group, SIGKILL after 60 s, and wait",
@@ -536,13 +563,16 @@ def main() -> None:
     stop_parser.add_argument("--after-stop", default="5,30", metavar="SECONDS",
                              help="seconds after the stop to record the GPUs (default: 5,30)")
     args = parser.parse_args()
+    if args.command == "start" and (args.model is None) != (args.revision is None):
+        start_parser.error("--model and --revision go together")
 
     try:
         if args.command == "start":
             flags: list[str] = args.flags
+            model = None if args.model is None else (args.model, args.revision)
             start(args.run_dir, args.port, args.env,
                   flags[1:] if flags[:1] == ["--"] else flags, args.nccl_log, args.profiler,
-                  args.health_timeout_s)
+                  args.health_timeout_s, model, args.vllm_version)
             print(f"server healthy; pid in {args.run_dir}/logs/server.pid")
         else:
             stop(args.run_dir, [int(s) for s in args.after_stop.split(",") if s])
