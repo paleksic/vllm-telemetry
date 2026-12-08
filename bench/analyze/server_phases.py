@@ -31,7 +31,12 @@ runfiles.interrupted_load, from its first send to the last metrics.csv sample, w
                      vllm:spec_decode_<counter>_total; with acceptance_rate = accepted / draft
                      tokens (a fraction; vLLM f31448d logs the same ratio x 100 as a
                      percentage) and mean_acceptance_length = 1 + accepted / drafts
-                     (vllm/v1/spec_decode/metrics.py:120-130)
+                     (vllm/v1/spec_decode/metrics.py:120-130); also draft_tokens_per_draft =
+                     draft tokens / drafts (the K a dynamic schedule used on average),
+                     verified_acceptance_rate = accepted / verified tokens (adaptive
+                     verification checks fewer than were drafted) and acceptance_rate_pos<p>
+                     = accepted at position p / drafts, as vLLM 0.35.0 logs it
+                     (v1/spec_decode/metrics.py:132-134)
   waiting            engine "all", num_requests_waiting summed over engines per sample:
                      peak, peak_at_s (from the phase start), samples, samples_gt0,
                      last_gt0_at_s, samples_gt0_after_10s; first_c_send_span_s: the span of
@@ -237,6 +242,7 @@ def page_rows(engine: str, phase: Phase, points: Sequence[tuple[float, float]]) 
 def spec_rows(phase: Phase, series: Series) -> list[Row]:
     rows: list[Row] = []
     totals: dict[tuple[str, str], float] = {}
+    accepted_at: dict[str, list[tuple[int, float]]] = {}  # per engine: (position, delta)
     for metric in sorted({m for m, _ in series if m.startswith(SPEC)}):
         counter = metric.removeprefix(SPEC).removesuffix("_total")
         for (engine, position), samples in sorted(
@@ -246,6 +252,8 @@ def spec_rows(phase: Phase, series: Series) -> list[Row]:
             rows.append([engine, f"spec_decode_{counter}", name, fmt(delta)])
             if delta is not None and not position:
                 totals[(engine, counter)] = delta
+            if delta is not None and position and counter == "num_accepted_tokens_per_pos":
+                accepted_at.setdefault(engine, []).append((int(position), delta))
     for engine in sorted({e for e, _ in totals}):
         draft = totals.get((engine, "num_draft_tokens"))
         accepted = totals.get((engine, "num_accepted_tokens"))
@@ -255,6 +263,16 @@ def spec_rows(phase: Phase, series: Series) -> list[Row]:
         if accepted is not None and drafts:
             rows.append([engine, "spec_decode", "mean_acceptance_length",
                          fmt(1 + accepted / drafts, 6)])
+        if draft is not None and drafts:
+            rows.append([engine, "spec_decode", "draft_tokens_per_draft", fmt(draft / drafts, 6)])
+        verified = totals.get((engine, "num_verified_tokens"))
+        if accepted is not None and verified:
+            rows.append([engine, "spec_decode", "verified_acceptance_rate",
+                         fmt(accepted / verified, 6)])
+        if drafts:
+            at = sorted(accepted_at.get(engine, []))
+            rows += [[engine, "spec_decode", f"acceptance_rate_pos{position}",
+                      fmt(delta / drafts, 6)] for position, delta in at]
     return rows
 
 

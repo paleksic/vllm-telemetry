@@ -21,11 +21,12 @@ name, step, outcome.
 
 With profile = true the server starts with --profiler, but the profile is taken outside the
 measured sweep, on the same server: after the sweep all samplers stop and the summary is
-written, then one short load (`load.py --profile`, level 64, into <run>/profile, with the
-sweep's prompt set, always streaming) runs, the run waits up to 180 s for the profiler files
-of every worker (tensor x pipeline x data-parallel size) in <run>/profile/traces, and only
-then stops the server. The profile load numbers its requests after the sweep's, so that the
-prefix cache does not answer prompts the sweep already sent.
+written, then one short load (`load.py --profile`, at [measure] profile_level clients, 64
+without it, into <run>/profile, with the sweep's prompt set, always streaming) runs, the run
+waits up to 180 s for the profiler files of every worker (tensor x pipeline x data-parallel
+size) in <run>/profile/traces, and only then stops the server. The profile load numbers its
+requests after the sweep's, so that the prefix cache does not answer prompts the sweep already
+sent.
 
 Config keys, all required: name; [server] port, env, flags; [load] levels, per_client, warmup,
 idle_s, max_tokens, target_prompt_tokens; [measure] sources, interval_s, nccl_log, profile.
@@ -42,6 +43,7 @@ target_prompt_tokens tokens, as before. A dataset's files are the ones serving/i
 downloaded, found through serving/runtime.env (<set>_file may name several, separated by
 spaces). mode routing needs profile = false, and --enable-return-routed-experts and
 --enable-prefix-caching in [server] flags. interval_s is a finite number above 0 too.
+[measure] profile_level (a positive integer) needs profile = true.
 Before anything starts the whole config is checked: every required key and its type, no
 unknown key in [server], [load] or [measure], the routing flags, a positive integer after -tp,
 -pp, -dp or their long forms, no secret, the dataset file. Every problem is listed, and no run
@@ -288,7 +290,7 @@ OPTIONAL: dict[str, dict[str, Kind]] = {
         "mode": (lambda value: value in MODES, f"one of {', '.join(MODES)}"),
         "prompt_part": (lambda value: value in PROMPT_PARTS, f"one of {', '.join(PROMPT_PARTS)}"),
         "prompt_tokens_max": POSITIVE_INT},
-    "measure": {}}
+    "measure": {"profile_level": POSITIVE_INT}}
 
 
 def table_of(config: Mapping[str, Any], name: str) -> dict[str, Any]:
@@ -358,6 +360,8 @@ def cross_problems(config: Mapping[str, Any], runtime: Mapping[str, str]) -> lis
             dataset_files(runtime, prompt_set)
         except RunError as error:
             problems.append(str(error))
+    if "profile_level" in measure and measure.get("profile") is not True:
+        problems.append("[measure] profile_level needs profile = true")
     if ("model" in server) != ("revision" in server):
         problems.append("[server] model and revision go together")
     return problems + band_problems(load)
@@ -500,7 +504,8 @@ def send_profile_load(programs: Programs, config: dict[str, Any], choice: LoadCh
     load = config["load"]
     first_number = 1 + sum(load["warmup"] + level * load["per_client"] for level in load["levels"])
     run_load(programs, "profile_load", config, programs.run_dir / "profile",
-             "--first-number", str(first_number), "--levels", "64", "--per-client", "2",
+             "--first-number", str(first_number),
+             "--levels", str(config["measure"].get("profile_level", 64)), "--per-client", "2",
              "--warmup", "2", "--max-tokens", "64", "--idle-s", "0", "--profile",
              *choice.prompt_args)
 
