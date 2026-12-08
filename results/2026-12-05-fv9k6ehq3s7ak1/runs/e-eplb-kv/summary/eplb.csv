@@ -4,9 +4,13 @@ phase,level,stat,value,n
 calibration,,mean,0.772533,3
 calibration,,min,0.742000,3
 calibration,,max,0.818700,3
+calibration,,max_over_mean_mean,1.296790,3
+calibration,,max_over_mean_max,1.347729,3
 load,1024,mean,0.853523,5131
 load,1024,min,0.673700,5131
 load,1024,max,0.907600,5131
+load,1024,max_over_mean_mean,1.176529,5131
+load,1024,max_over_mean_max,1.484375,5131
 calibration,,rearrange_start,0,
 calibration,,rearrange_end,0,
 calibration,,rearrange_skipped,0,
