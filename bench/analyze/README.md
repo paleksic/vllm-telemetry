@@ -11,9 +11,9 @@ the numbers stand next to the values they come from, and reading them is the rea
 1. `summarize.py`, then `validate.py`: the run's `summary/summary.csv` and
    `summary/VALIDATION.txt` (VALID or INVALID). A routing run skips these two.
 2. The analyses in `ANALYSES` (top of `run.py`), one process each, for every kind of run:
-   `starved_steps`, `gpu_symmetry`, `nvlink_bytes_per_token`, `server_phases`,
-   `client_turnaround`, `cpu`, `eplb`, `routing`, `server_config`, `profiler_summary`. Each
-   logs into `logs/<name>.log`. A failed
+   `starved_steps`, `gpu_symmetry`, `nvlink_bytes_per_token`, `energy_per_token`,
+   `server_phases`, `client_turnaround`, `cpu`, `eplb`, `routing`, `server_config`,
+   `profiler_summary`. Each logs into `logs/<name>.log`. A failed
    analysis leaves a line in `logs/runs.log` and changes neither VALID nor the routing check.
 
 To run one analysis by hand on a saved run:
@@ -40,6 +40,7 @@ Any CSV of a run may be gzip-compressed as `<name>.csv.gz`; the analyses read bo
 | `starved_steps.py` | `metrics/metrics.csv`, `requests.csv`, `config/server_argv.txt` | `summary/starved_steps.csv` |
 | `gpu_symmetry.py` | `system/dcgm.csv`, `system/nvsmi.csv`, `metrics/phases.csv` | `summary/gpu_symmetry.csv` |
 | `nvlink_bytes_per_token.py` | `system/nvlink.csv`, `metrics/metrics.csv`, `phases.csv` | `summary/nvlink_bytes_per_token.csv` |
+| `energy_per_token.py` | `system/dcgm.csv` (or `nvsmi.csv`), `metrics/metrics.csv`, `requests.csv`, `phases.csv` | `summary/energy_per_token.csv` |
 | `server_phases.py` | `metrics/metrics.csv`, `metrics_at_start.txt`, `phases.csv`, `requests.csv` | `summary/server_phases.csv`, `summary/first_wave.csv` |
 | `client_turnaround.py` | `metrics/requests.csv` | `summary/client_turnaround.csv` |
 | `cpu.py` | `system/host.csv`, `metrics/phases.csv`, `logs/server.log` | `summary/cpu.csv` |
@@ -115,6 +116,15 @@ Which question each script answers, and where to read the answer.
 | How many bytes cross NVLink per processed token? | `bytes_per_token` = `delta_kib` x 1024 / `tokens_delta`: the numerator is one GPU, the denominator the tokens of all engines; with MTP the rejected draft tokens are not in it. |
 | Do the token counts agree? | `tokens_delta` beside `tokens_delta_prompt_plus_generation`. |
 | Does what the GPUs send add up to what they receive? | Rows with gpu `all`: each counter summed over the GPUs. |
+
+### energy_per_token.py
+
+| question | answer |
+| --- | --- |
+| How much power did the GPUs draw under load? | `power_w_mean` per GPU and for `all`, in each level's steady window (`window` = `steady`). |
+| How much GPU energy does one output token cost? | `j_per_output_token` = `energy_j` / `output_tokens`, with `energy_j` = `power_w_mean` x `window_s`. GPU board power only. |
+| Is the token rate the one summary.csv shows? | `output_tok_s` over the same polls as `agg_tok_s`. |
+| What do the cards draw with no load? | Rows with `window` = `idle`, one per idle phase. |
 
 ### server_phases.py
 
