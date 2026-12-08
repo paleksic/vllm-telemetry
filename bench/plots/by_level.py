@@ -1,8 +1,11 @@
-"""Lay out one quantity of summary.csv against the number of clients: a line per run (by-level).
+"""Lay out one quantity of summary.csv against the number of clients: a line per run (by-level),
+or a group of horizontal bars per level, a bar per run (level-bars).
 
-A point is a level with a value; the levels are evenly spaced categories. A line is named
-beside it, with its value at the last level. The rows of the companion CSV hold the values as
-summary.csv writes them.
+by-level: a point is a level with a value; the levels are evenly spaced categories. A line is
+named beside it, with its value at the last level. level-bars: only the levels where every run
+has a value; each bar has its value at its end, and the first group's bars name their run, so
+there is no legend; no subtitle: the definition and the model are "# " lines of the CSV. The
+rows of the companion CSV hold the values as summary.csv writes them.
 """
 
 from collections.abc import Mapping, Sequence
@@ -57,6 +60,31 @@ def chart(runs: Mapping[str, Rows], colours: Mapping[str, int], column: str,
         method=(MEASURED, CLIENTS)), csv_rows
 
 
+def bar_chart(runs: Mapping[str, Rows], colours: Mapping[str, int], column: str,
+              context: str) -> tuple[style.BarChart, list[CsvRow]]:
+    """The level-bars chart of column for the runs, keyed by legend name, each run's bars in
+    colours[name], and its CSV rows."""
+    what, axis, definition, unit = WORDS[column]
+    values = {name: {int(r["level"]): float(r[column]) for r in drawn(rows, column)}
+              for name, rows in runs.items()}
+    levels = sorted(level for level in next(iter(values.values()))
+                    if all(level in found for found in values.values()))
+    if not levels:
+        raise ValueError(f"no level where every run has {column}")
+    groups = [([f"{level:,} clients"], [values[name][level] for name in runs])
+              for level in levels]
+    csv_rows = [{"series": name, "level": r["level"], column: r[column]}
+                for name, rows in runs.items() for r in drawn(rows, column)
+                if int(r["level"]) in levels]
+    return style.BarChart(
+        title=f"{what} at each number of clients", subtitle="", note="", x_label=axis,
+        series=list(runs), groups=groups, value_format=lambda v: f"{bar_text(v)} {unit}",
+        method=(f"{definition}.", "One run per series, one measurement per bar.", CLIENTS,
+                f"Only the levels every run has: {words(levels)}.",
+                f"{context[:1].upper()}{context[1:]}."),
+        colours=[colours[name] for name in runs], named=True), csv_rows
+
+
 def drawn(rows: Rows, *columns: str) -> list[Mapping[str, str]]:
     """The rows with a value in every one of the columns."""
     return [row for row in rows if all(row[column] for column in columns)]
@@ -65,6 +93,11 @@ def drawn(rows: Rows, *columns: str) -> list[Mapping[str, str]]:
 def words(levels: Sequence[int]) -> str:
     """16, 64, 256 and 2,048."""
     return style.joined([f"{level:,}" for level in levels])
+
+
+def bar_text(value: float) -> str:
+    """E.g. 1,234, 117, 7.5, 11.0: one decimal under 100, so the bars of a group compare."""
+    return f"{value:,.0f}" if value >= 100 else f"{value:.1f}"
 
 
 def value_text(value: float) -> str:

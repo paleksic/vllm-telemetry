@@ -2,6 +2,7 @@
 
 Kinds, each from one CSV of the runs' summary/:
   by-level     one quantity of summary.csv against the number of clients (--column)
+  level-bars   the same as horizontal bars, a group per level every run has (--column)
   tradeoff     output (agg_tok_s) against time per output token (tpot_p50_ms) of summary.csv
   nvlink       NVLink kB per token against the number of clients, nvlink_bytes_per_token.csv
                (--gpu 0, 1, ... or all; --direction tx, rx or both, the default)
@@ -17,8 +18,9 @@ Kinds, each from one CSV of the runs' summary/:
                since the first send over time, first_wave.csv
   first-wave   one level's first wave over time: first requests with a first token and the
                requests waiting on the server, first_wave.csv (--level; one run)
-  ep-share     share of expert choices per expert-parallel rank and layer, routing.csv
+  ep-share     share of expert selections per GPU (expert-parallel rank) and layer, routing.csv
                (--part prompt or gen); a panel per run, named by its prompt set or LABEL
+--title replaces the kind's title, e.g. with what the chart shows.
 A run is DIR or DIR=LABEL. Without a label its legend name is said in words from the run's
 config/server_argv.txt (tensor, data and expert parallel, GPUs, EPLB, speculative decoding),
 plus, when they differ between the runs, the routing simulation of config/server_env.txt and
@@ -34,7 +36,7 @@ included, is a column. Neither file is ever overwritten. A line chart that keeps
 says why.
 
 Usage: python3 bench/plots/make_charts.py --kind KIND --runs DIR[=LABEL] ... --out FILE.svg
-       [--column NAME | --gpu GPU [--direction tx|rx|both] | --pair N | --level C |
+       [--title TEXT] [--column NAME | --gpu GPU [--direction tx|rx|both] | --pair N | --level C |
         --part PART] [--over tenth|time]
 """
 
@@ -45,6 +47,7 @@ import math
 import sys
 import tomllib
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -59,14 +62,14 @@ import step_tokens
 import style
 import tradeoff
 
-FILES = {"by-level": "summary.csv", "tradeoff": "summary.csv",
+FILES = {"by-level": "summary.csv", "level-bars": "summary.csv", "tradeoff": "summary.csv",
          "nvlink": "nvlink_bytes_per_token.csv", "step-tokens": "profiler_pairs.csv",
          "step-ranks": "profiler_steps.csv", "step-timeline": "profiler_timeline.csv",
          "step-gap": "profiler_steps.csv",
          "kv-phase": "server_phases.csv", "first-wave": "first_wave.csv",
          "ep-share": "routing.csv"}
-OPTIONS = {"by-level": "column", "nvlink": "gpu", "step-ranks": "pair", "step-timeline": "pair",
-           "step-gap": "pair", "kv-phase": "level", "first-wave": "level",
+OPTIONS = {"by-level": "column", "level-bars": "column", "nvlink": "gpu", "step-ranks": "pair",
+           "step-timeline": "pair", "step-gap": "pair", "kv-phase": "level", "first-wave": "level",
            "ep-share": "part"}  # the option each kind needs; no other
 TIME_FILE = "first_wave.csv"  # kv-phase --over time
 STEPS = "summary/profiler_steps.csv"  # step-timeline's tokens and time with no kernel
@@ -91,8 +94,9 @@ def parse() -> argparse.Namespace:
     parser.add_argument("--kind", required=True, choices=sorted(FILES))
     parser.add_argument("--runs", required=True, nargs="+", metavar="DIR[=LABEL]")
     parser.add_argument("--out", required=True, type=Path, help="the SVG file to write")
+    parser.add_argument("--title", help="the chart's title instead of the kind's")
     parser.add_argument("--column", choices=sorted(by_level.WORDS),
-                        help="by-level: the summary.csv column to draw")
+                        help="by-level, level-bars: the summary.csv column to draw")
     parser.add_argument("--gpu", help="nvlink: a GPU index or all")
     parser.add_argument("--direction", choices=sorted(nvlink.DIRECTIONS),
                         help="nvlink: tx (sent), rx (received) or both; default both")
@@ -292,6 +296,8 @@ def draw(kind: str, args: argparse.Namespace, given: Sequence[tuple[Path, str]],
     match kind:
         case "by-level":
             return by_level.chart(runs, colours(names, flags), args.column, context)
+        case "level-bars":
+            return by_level.bar_chart(runs, colours(names, flags), args.column, context)
         case "tradeoff":
             return tradeoff.chart(runs, colours(names, flags), context)
         case "nvlink":
@@ -357,6 +363,8 @@ def main() -> None:
     if out.exists() or out.with_suffix(".csv").exists():
         sys.exit(f"{out} or its .csv exists; not overwritten")
     chart, rows = draw(kind, args, given, runs, flags, context)
+    if args.title:
+        chart = replace(chart, title=args.title)
     settings = {name: settings_columns(f, keys) for name, f in zip(names, flags)}
     rows = [{**row, **settings[row["series"]]} for row in rows]
     kept = style.draw(chart, out)

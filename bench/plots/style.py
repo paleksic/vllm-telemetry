@@ -60,6 +60,8 @@ DASHES = (6, 4)  # px on, px off
 PANEL_H = 150  # one panel of a StackedChart
 BAR_H, BAR_GAP, VALUE_W = 12, 3, 72  # a bar, the space under it, room for its value
 CELL_H, CELL_GAP, SCALE_W = 7, 24, 300  # a cell row, the space between panels, the scale bar
+CELL_GAMMA = 0.7  # a cell's opacity is its distance from centre, scaled to 0..1, to this power
+MARK_ROOM = 36  # px from the panels' names to their cells with marks (else 12)
 BAND_H, BAND_STEP = 22, 0.5  # a TimelineChart band; px its kinds' heights are rounded to
 KINDS = {"title": (18, 600, STRONG), "base": (15, "normal", TEXT), "small": (14, "normal", MUTED)}
 CHAR_W = {"title": 18 * 0.55, "small": 14 * 0.55, "base": 8.0}  # px per character, estimated
@@ -173,7 +175,9 @@ class StackedChart:
 @dataclass(frozen=True)
 class BarChart:
     """Horizontal bars in groups, a bar per series and its value at its end. A group has label
-    lines (the first in the legend's size) and a value or None per series."""
+    lines (the first in the legend's size) and a value or None per series. colours holds a
+    palette index per series (none: the series' index). named draws no legend: the first
+    group's bars carry their series' name after the value."""
     title: str
     subtitle: str
     note: str
@@ -182,13 +186,23 @@ class BarChart:
     groups: Sequence[tuple[Sequence[str], Sequence[float | None]]]
     value_format: Callable[[float], str] = number_text
     method: Sequence[str] = ()
+    colours: Sequence[int] = ()
+    named: bool = False
+
+
+def scale_text(value: float) -> str:
+    """E.g. 0.25, 0.589."""
+    return f"{value:.3g}"
 
 
 @dataclass(frozen=True)
 class CellChart:
     """Panels of cells side by side, rows by columns each, on one diverging scale from low to
     high: centre in a neutral shade, blue below it, orange above, both full at the farther of
-    low and high from centre. A value outside low..high is an error."""
+    low and high from centre (cell()). A value outside low..high is an error. value_format
+    writes the scale's values and the marks'. marks are cells (panel, row, column), each
+    outlined, with its value written above its panel and a line down to it, and its row
+    number beside its panel."""
     title: str
     subtitle: str
     note: str
@@ -202,6 +216,8 @@ class CellChart:
     low: float
     high: float
     method: Sequence[str] = ()
+    value_format: Callable[[float], str] = scale_text
+    marks: Sequence[tuple[int, int, int]] = ()
 
 
 @dataclass(frozen=True)
@@ -384,8 +400,12 @@ def draw_bars(chart: BarChart, out: Path) -> None:
     its label and the note."""
     canvas = Canvas()
     y = heading(canvas, chart.title, chart.subtitle)
-    y = legend(canvas, y + 28, [(name, colour_of(i), "swatch")
-                                for i, name in enumerate(chart.series)])
+    colours = [colour_of(c) for c in chart.colours or range(len(chart.series))]
+    if chart.named:
+        y += 8
+    else:
+        y = legend(canvas, y + 28, [(name, colours[i], "swatch")
+                                    for i, name in enumerate(chart.series)])
     values = [v for _, group in chart.groups for v in group if v is not None]
     ticks = nice_ticks(max(values), 5)
 
@@ -393,7 +413,7 @@ def draw_bars(chart: BarChart, out: Path) -> None:
         return LEFT + value / ticks[-1] * (PLOT_W - VALUE_W)
 
     bands: list[tuple[float, float]] = []
-    for lines, group in chart.groups:
+    for g, (lines, group) in enumerate(chart.groups):
         y += 12
         for k, line in enumerate(lines):
             y += 20 if k == 0 else LINE_H
@@ -403,8 +423,11 @@ def draw_bars(chart: BarChart, out: Path) -> None:
         for s, value in enumerate(group):
             if value is None:
                 continue
-            canvas.rect(LEFT, y, x_of(value) - LEFT, BAR_H, colour_of(s))
-            canvas.text(x_of(value) + 6, y + BAR_H - 1, chart.value_format(value), "small")
+            canvas.rect(LEFT, y, x_of(value) - LEFT, BAR_H, colours[s])
+            words = chart.value_format(value)
+            if chart.named and g == 0:
+                words += f"  {chart.series[s]}"
+            canvas.text(x_of(value) + 6, y + BAR_H - 1, words, "small")
             y += BAR_H + BAR_GAP
         bands.append((top - 4, y + 1))
     for k, value in enumerate(ticks):
@@ -417,8 +440,9 @@ def draw_bars(chart: BarChart, out: Path) -> None:
 
 
 def draw_cells(chart: CellChart, out: Path) -> None:
-    """Title, subtitle, the panels' names and cells with the row ticks on the left and the
-    column names under each panel, the column label, the colour scale and the note."""
+    """Title, subtitle, the panels' names, the marks' values and cells with the row ticks on
+    the left and the column names under each panel, the column label left of the names, the
+    colour scale and the note."""
     canvas = Canvas()
     y = heading(canvas, chart.title, chart.subtitle) + 34
     count = len(chart.panels)
@@ -427,7 +451,7 @@ def draw_cells(chart: CellChart, out: Path) -> None:
     if any(not low <= v <= high for _, rows in chart.panels for row in rows for v in row):
         raise ValueError(f"a cell lies outside the scale {low:g}..{high:g}")
     spread = max(high - chart.centre, chart.centre - low)
-    top = y + 12
+    top = y + (MARK_ROOM if chart.marks else 12)
     bottom = top
     for p, (name, rows) in enumerate(chart.panels):
         x0 = LEFT + p * (panel_w + CELL_GAP)
@@ -442,9 +466,17 @@ def draw_cells(chart: CellChart, out: Path) -> None:
             canvas.text(x0 + (c + 0.5) * cell_w, bottom + 18, name, "small", "middle")
     for row in chart.row_ticks:
         canvas.text(LEFT - 8, top + (row + 0.5) * CELL_H + 4, str(row), "small", "end")
+    for p, r, c in chart.marks:
+        x0 = LEFT + p * (panel_w + CELL_GAP)
+        cell_w = panel_w / len(chart.col_names)
+        mark(canvas, (x0 + c * cell_w + 0.5, top + r * CELL_H, cell_w - 1, CELL_H),
+             chart.value_format(chart.panels[p][1][r][c]), y + MARK_ROOM - 14)
+        if p or r not in chart.row_ticks:
+            canvas.text(x0 - 6, top + (r + 0.5) * CELL_H + 4, str(r), "small", "end",
+                        STRONG)
     canvas.text(LEFT - 8, top - 8, chart.row_label, "small", "end")
-    canvas.text(WIDTH - RIGHT, bottom + 40, chart.col_label, "small", "end")
-    y = bottom + 66
+    canvas.text(LEFT - 8, bottom + 18, chart.col_label, "small", "end")
+    y = bottom + 50
     canvas.text(LEFT, y, chart.scale_label, "small")
     steps = 60
     for k in range(steps):
@@ -452,7 +484,7 @@ def draw_cells(chart: CellChart, out: Path) -> None:
              low + (high - low) * (k + 0.5) / steps, chart.centre, spread)
     for value in (low, chart.centre, high):
         canvas.text(LEFT + (value - low) / ((high - low) or 1) * SCALE_W, y + 36,
-                    f"{value:.3g}", "small", "middle")
+                    chart.value_format(value), "small", "middle")
     finish(canvas, chart.note, y + 42, out)
 
 
@@ -568,12 +600,27 @@ def band(canvas: Canvas, heights: Sequence[tuple[float, ...]], top: float,
 
 def cell(canvas: Canvas, box: tuple[float, float, float, float], value: float, centre: float,
          spread: float) -> None:
-    """NEUTRAL at centre, under blue (below) or orange (above) as opaque as the distance from
-    centre over spread: three colours, each with its dark value, make every shade."""
+    """NEUTRAL at centre, under blue (below) or orange (above) with an opacity of the distance
+    from centre over spread to the power CELL_GAMMA, so small distances still show: three
+    colours, each with its dark value, make every shade."""
     canvas.rect(*box, NEUTRAL)
     t = (value - centre) / spread if spread else 0.0
     if t:
-        canvas.rect(*box, PALETTE[0] if t < 0 else PALETTE[1], min(1.0, abs(t)))
+        canvas.rect(*box, PALETTE[0] if t < 0 else PALETTE[1], min(1.0, abs(t) ** CELL_GAMMA))
+
+
+def mark(canvas: Canvas, box: tuple[float, float, float, float], text: str,
+         base: float) -> None:
+    """The cell's outline, its text centred over it on the baseline base, and a line from
+    under the text down to the cell; drawn as rects, which lie over the cells (lines lie
+    under every rect)."""
+    x, y, w, h = box
+    edge = 1.5
+    for part in ((x - edge, y - edge, w + 2 * edge, edge), (x - edge, y + h, w + 2 * edge, edge),
+                 (x - edge, y, edge, h), (x + w, y, edge, h),
+                 (x + w / 2 - 0.5, base + 5, 1, y - edge - base - 5)):
+        canvas.rect(*part, STRONG)
+    canvas.text(x + w / 2, base, text, "base", "middle", STRONG)
 
 
 def wrap(text: str, kind: str) -> list[str]:
