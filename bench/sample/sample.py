@@ -4,7 +4,8 @@ One loop, many sources. Each source is a function that returns the rows of one t
 loop writes them every --interval-s until SIGTERM or SIGINT, then exits 0.
   metrics  vLLM's /metrics (--base-url), every sample except the *_created series
   host     cgroup memory and CPU, /proc meminfo and vmstat, and for the processes (with their
-           children) whose pid is in each --pid-file LABEL=PATH: CPU time, RSS, CPU time per thread
+           children) whose pid is in each --pid-file LABEL=PATH: CPU time, RSS, CPU time per
+           thread; a CPU time row only when its value changed since the last one written
   nvsmi    `nvidia-smi --query-gpu` and `--query-compute-apps`, one row per GPU and field
   dcgm     `dcgmi dmon`, one row per GPU and field; at start it finds the fields that work
   nvlink   NVLink counters of every GPU and link, through NVML (pynvml)
@@ -243,14 +244,30 @@ def process_rows(wall_ts: float, pid_files: dict[str, Path]) -> list[Row]:
     return rows
 
 
+def changed_only(rows: list[Row], last: dict[tuple[str, str], str]) -> list[Row]:
+    """The rows whose value differs from the last one written for the same metric and labels;
+    `last` keeps those values from tick to tick."""
+    kept: list[Row] = []
+    for row in rows:
+        key = (row[1], row[2])
+        if last.get(key) != row[3]:
+            last[key] = row[3]
+            kept.append(row)
+    return kept
+
+
 def host_source(pid_files: dict[str, Path], clock: Clock) -> Source:
     cgroup = own_cgroup()
+    last_ticks: dict[tuple[str, str], str] = {}
 
     def read() -> list[Row]:
         wall_ts = clock.now()
         values = {**cgroup_values(cgroup), **machine_values()}
+        processes = process_rows(wall_ts, pid_files)
+        # thousands of idle threads would repeat the same ticks every second
+        ticks = changed_only([r for r in processes if r[1].endswith("_ticks")], last_ticks)
         return [(wall_ts, key, "", value) for key, value in values.items()] + \
-            process_rows(wall_ts, pid_files)
+            [r for r in processes if not r[1].endswith("_ticks")] + ticks
 
     return read
 
