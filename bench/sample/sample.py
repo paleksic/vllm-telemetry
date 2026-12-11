@@ -197,19 +197,30 @@ def rss_kib(pid: int) -> str | None:
     return found[1] if found else None
 
 
-def thread_rows(wall_ts: float, label: str, pid: int) -> list[Row]:
-    """CPU ticks of every thread of a process; the main thread is the one with tid == pid."""
-    rows: list[Row] = []
+def proc_text(path: str) -> str:
+    """A small /proc file in one read; a third of the time of Path.read_text."""
+    handle = os.open(path, os.O_RDONLY)
     try:
-        tasks = list((PROC / f"{pid}/task").iterdir())
+        return os.read(handle, 4096).decode()
+    finally:
+        os.close(handle)
+
+
+def thread_rows(wall_ts: float, label: str, pid: int) -> list[Row]:
+    """CPU ticks of every thread of a process; the main thread is the one with tid == pid.
+    A vLLM server has thousands of threads, so this is the costly part of a host tick."""
+    rows: list[Row] = []
+    tasks = f"{PROC}/{pid}/task"
+    try:
+        tids = os.listdir(tasks)
     except OSError:  # the process ended meanwhile
         return rows
-    for task in tasks:
+    for tid in tids:
         try:
-            comm, _, utime, stime = stat_fields((task / "stat").read_text())
+            comm, _, utime, stime = stat_fields(proc_text(f"{tasks}/{tid}/stat"))
         except OSError:  # the thread ended meanwhile
             continue
-        thread = labels(label=label, pid=pid, tid=task.name, comm=comm)
+        thread = labels(label=label, pid=pid, tid=tid, comm=comm)
         rows.append((wall_ts, "thread.utime_ticks", thread, utime))
         rows.append((wall_ts, "thread.stime_ticks", thread, stime))
     return rows
