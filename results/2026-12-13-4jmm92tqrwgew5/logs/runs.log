@@ -39,3 +39,10 @@
 2026-12-13T17:30:12Z sd-suffix-filler-rev server stopped
 2026-12-13T17:30:13Z sd-suffix-filler-rev VALID
 2026-12-13T17:30:14Z sd-eagle3-k0-chat start: config sd-eagle3-k0-chat.toml
+2026-12-13T17:32:02Z sd-eagle3-k0-chat error: RunError: server start exited with 1; see logs/server_start.log
+2026-12-13T17:35:00Z sd-base-chat-mid start: config sd-base-chat-mid.toml
+2026-12-13T17:36:17Z sd-base-chat-mid server healthy after 51 s, pid 38487, num_gpu_blocks 5504
+2026-12-13T17:40:52Z sd-base-chat-mid load done
+2026-12-13T17:41:26Z sd-base-chat-mid server stopped
+2026-12-13T17:41:29Z sd-base-chat-mid VALID
+2026-12-13T17:41:29Z sd-eagle3-chat-mid start: config sd-eagle3-chat-mid.toml
