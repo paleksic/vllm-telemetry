@@ -1,0 +1,39 @@
+# source: bench/analyze/server_config.py; server.log, metrics/metrics_at_start.txt, config/
+# a logged value: one row per value, with every process that logged it and the first line
+quantity,value,processes,source
+capture_size_deprecated,cudagraph_capture_sizes and max_cudagraph_capture_size are deprecated,MainProcess ApiServer_1 ApiServer_0,logs/server.log:13
+compilation_mode,CompilationMode.VLLM_COMPILE: 3,EngineCore,logs/server.log:16
+cudagraph_mode,"CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)",EngineCore,logs/server.log:16
+use_breakable_cudagraph,False,EngineCore,logs/server.log:16
+max_cudagraph_capture_size,2304,EngineCore,logs/server.log:16
+max_decode_cudagraph_capture_requests,256,EngineCore,logs/server.log:16
+model_memory_gib,15.27,EngineCore,logs/server.log:50
+actual_usage_gib,15.58,EngineCore,logs/server.log:71
+kv_cache_tokens,"344,576",EngineCore,logs/server.log:75
+max_concurrency,"2,048 tokens per request: 168.25x",EngineCore,logs/server.log:75
+kv_blocks_local,5384 (47.32 GiB),EngineCore,logs/server.log:76
+moe_kernel,not found,,logs/server.log
+moe_dispatch,not found,,logs/server.log
+allreduce,not found,,logs/server.log
+custom_fusions,not found,,logs/server.log
+kv_group_sizes,not found,,logs/server.log
+attention_block_tokens,not found,,logs/server.log
+mamba_page_padding_percent,not found,,logs/server.log
+auto_enable_breakable_cudagraph,not found,,logs/server.log
+eplb_rearrange,not found,,logs/server.log
+kv_blocks_metrics,5384,engine 0,metrics/metrics_at_start.txt
+env:VLLM_NO_USAGE_STATS,1,,config/server_env.txt
+env:VLLM_DO_NOT_TRACK,1,,config/server_env.txt
+env:DO_NOT_TRACK,1,,config/server_env.txt
+env:HF_HUB_DISABLE_TELEMETRY,1,,config/server_env.txt
+env:HF_HUB_OFFLINE,1,,config/server_env.txt
+env:HF_HOME,/workspace/hf-cache,,config/server_env.txt
+load:prompt_set,filler,,config/sd-suffix-adaptive-filler.toml
+load:target_prompt_tokens,193,,config/sd-suffix-adaptive-filler.toml
+load:levels,"[1, 16, 64, 256]",,config/sd-suffix-adaptive-filler.toml
+load:per_client,16,,config/sd-suffix-adaptive-filler.toml
+load:warmup,2,,config/sd-suffix-adaptive-filler.toml
+load:idle_s,10,,config/sd-suffix-adaptive-filler.toml
+load:max_tokens,256,,config/sd-suffix-adaptive-filler.toml
+load:answer_hash,true,,config/sd-suffix-adaptive-filler.toml
+prompts_sha256,not found,,config/prompts.jsonl
