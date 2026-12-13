@@ -1,0 +1,4 @@
+level,t_last_dispatch,ttft_p50_ms,ttft_p95_ms,tpot_p50_ms,tpot_p95_ms,tpot_p95_ms_all,agg_tok_s,load_phase_s,kv_cache_usage_perc_peak,num_requests_waiting_peak,num_requests_running_peak,num_preemptions_delta,n_steady,n_sent,ttft_p50_ms_sent,ttft_p95_ms_sent,tpot_p50_ms_sent,tpot_p95_ms_sent,max_gap_ms_p50,max_gap_ms_p95
+64,2238037.279826,70.360,97.370,9.029,9.134,9.121,6908.355,22.826,0.0989,0,64,0,258,322,69.821,96.739,9.013,9.126,46.011,59.469
+256,2238091.243624,92.863,134.387,19.223,19.716,19.715,13098.814,44.894,0.4005,37,256,0,1026,1282,93.276,133.686,19.156,19.679,55.193,70.738
+512,2238183.356715,153.921,199.251,36.358,37.185,37.167,13968.608,82.564,0.7949,214,512,0,2050,2562,153.731,197.782,36.248,37.107,80.510,97.749
