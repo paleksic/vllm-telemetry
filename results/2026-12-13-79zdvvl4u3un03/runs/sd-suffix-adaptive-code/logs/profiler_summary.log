@@ -1,0 +1,6 @@
+read rank0.1797165484576730583.pt.trace.json.gz: 60940 kernels, 0.8 s so far
+wrote results/2026-12-13-79zdvvl4u3un03/runs/sd-suffix-adaptive-code/summary/profiler_summary.csv: 53 rows
+wrote results/2026-12-13-79zdvvl4u3un03/runs/sd-suffix-adaptive-code/summary/profiler_pairs.csv: 119 rows
+wrote results/2026-12-13-79zdvvl4u3un03/runs/sd-suffix-adaptive-code/summary/profiler_steps.csv: 237 rows
+wrote results/2026-12-13-79zdvvl4u3un03/runs/sd-suffix-adaptive-code/summary/profiler_timeline.csv: 956 rows
+profiler_summary took 2.0 s

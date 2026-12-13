@@ -66,3 +66,9 @@
 2026-12-13T12:31:30Z sd-suffix-adaptive-chat server stopped
 2026-12-13T12:31:34Z sd-suffix-adaptive-chat VALID
 2026-12-13T12:31:40Z sd-suffix-adaptive-code start: config sd-suffix-adaptive-code.toml
+2026-12-13T12:33:11Z sd-suffix-adaptive-code server healthy after 65 s, pid 49631, num_gpu_blocks 5384
+2026-12-13T12:38:00Z sd-suffix-adaptive-code load done
+2026-12-13T12:38:12Z sd-suffix-adaptive-code profile captured
+2026-12-13T12:38:44Z sd-suffix-adaptive-code server stopped
+2026-12-13T12:38:48Z sd-suffix-adaptive-code VALID
+2026-12-13T12:38:54Z sd-suffix-nocorpus-chat start: config sd-suffix-nocorpus-chat.toml
