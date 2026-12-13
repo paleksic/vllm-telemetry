@@ -1,0 +1,35 @@
+# Qwen3-8B BF16, 1 x H100: suffix decoding, k=8, no cross-request corpus; filler, exactly 193 tokens
+name = "sd-suffix-nocorpus-filler"
+
+[server]
+port = 8000
+health_timeout_s = 1200
+model = "Qwen/Qwen3-8B"
+revision = "b968826d9c46dd6066d109eabc6255188de91218"
+vllm_version = "0.35.0"
+env = []
+flags = [
+    "--max-model-len", "2048",
+    "--max-num-seqs", "256",
+    "--max-num-batched-tokens", "8192",
+    "--api-server-count", "2",
+    "--no-enable-prefix-caching",
+    "--attention-backend", "FLASH_ATTN",
+    "--compilation-config", '{"max_cudagraph_capture_size":2304}',
+    "--speculative-config", '{"method":"suffix","num_speculative_tokens":8,"suffix_decoding_corpus_tokens":0}',
+]
+
+[load]
+prompt_set = "filler"
+target_prompt_tokens = 193
+levels = [1, 16, 64, 256]
+per_client = 16
+warmup = 2
+idle_s = 10
+max_tokens = 256
+
+[measure]
+sources = ["host", "nvsmi", "dcgm"]
+interval_s = 1
+nccl_log = false
+profile = false
