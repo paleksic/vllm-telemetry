@@ -1,0 +1,6 @@
+read rank0.1797164242325090388.pt.trace.json.gz: 51152 kernels, 0.7 s so far
+wrote results/2026-12-13-79zdvvl4u3un03/runs/sd-suffix-code/summary/profiler_summary.csv: 53 rows
+wrote results/2026-12-13-79zdvvl4u3un03/runs/sd-suffix-code/summary/profiler_pairs.csv: 104 rows
+wrote results/2026-12-13-79zdvvl4u3un03/runs/sd-suffix-code/summary/profiler_steps.csv: 207 rows
+wrote results/2026-12-13-79zdvvl4u3un03/runs/sd-suffix-code/summary/profiler_timeline.csv: 886 rows
+profiler_summary took 1.7 s

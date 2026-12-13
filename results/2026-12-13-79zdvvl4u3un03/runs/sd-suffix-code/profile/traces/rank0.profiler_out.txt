@@ -1,0 +1,107 @@
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                execute_context_0(0)_generation_16(144)         0.00%       0.000us         0.00%       0.000us       0.000us     193.921ms        22.71%     193.921ms       6.926ms            28  
+         nvjet_sm90_tst_192x144_64x5_2x1_v_bz_coopB_TNT         0.00%       0.000us         0.00%       0.000us       0.000us     124.093ms        14.53%     124.093ms      78.739us          1576  
+                execute_context_0(0)_generation_15(135)         0.00%       0.000us         0.00%       0.000us       0.000us     103.173ms        12.08%     103.173ms       6.878ms            15  
+                                               aten::mm         2.35%      18.629ms         2.76%      21.864ms      88.517us      98.609ms        11.55%      98.609ms     399.225us           247  
+               execute_context_15(3046)_generation_1(9)         0.00%       0.000us         0.00%       0.000us       0.000us      69.793ms         8.17%      69.793ms      69.793ms             1  
+                   execute_context_0(0)_generation_1(9)         0.00%       0.000us         0.00%       0.000us       0.000us      61.672ms         7.22%      61.672ms       6.167ms            10  
+                execute_context_0(0)_generation_13(117)         0.00%       0.000us         0.00%       0.000us       0.000us      60.856ms         7.13%      60.856ms       6.762ms             9  
+void cutlass::device_kernel<flash::enable_sm90_or_la...         0.00%       0.000us         0.00%       0.000us       0.000us      45.140ms         5.29%      45.140ms      14.249us          3168  
+         nvjet_sm90_tst_192x128_64x5_2x1_v_bz_coopB_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      42.235ms         4.95%      42.235ms      77.071us           548  
+         nvjet_sm90_tst_64x144_64x8_2x1_v_bz_splitK_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      41.834ms         4.90%      41.834ms      41.502us          1008  
+                execute_context_0(0)_generation_14(126)         0.00%       0.000us         0.00%       0.000us       0.000us      39.365ms         4.61%      39.365ms       6.561ms             6  
+                  execute_context_0(0)_generation_3(27)         0.00%       0.000us         0.00%       0.000us       0.000us      37.405ms         4.38%      37.405ms       6.234ms             6  
+                 execute_context_1(150)_generation_0(0)         0.00%       0.000us         0.00%       0.000us       0.000us      30.620ms         3.59%      30.620ms      30.620ms             1  
+         nvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      27.839ms         3.26%      27.839ms     773.294us            36  
+                nvjet_sm90_tst_192x16_64x8_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      24.834ms         2.91%      24.834ms      68.982us           360  
+                  execute_context_0(0)_generation_2(18)         0.00%       0.000us         0.00%       0.000us       0.000us      24.604ms         2.88%      24.604ms       6.151ms             4  
+                nvjet_sm90_tst_64x72_64x12_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      24.316ms         2.85%      24.316ms      15.708us          1548  
+         nvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN         0.00%       0.000us         0.00%       0.000us       0.000us      24.307ms         2.85%      24.307ms     112.532us           216  
+                nvjet_sm90_tst_64x144_64x8_4x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      22.755ms         2.66%      22.755ms      22.574us          1008  
+         nvjet_sm90_tst_64x136_64x8_2x1_v_bz_splitK_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      22.020ms         2.58%      22.020ms      40.778us           540  
+              execute_context_3(732)_generation_12(108)         0.00%       0.000us         0.00%       0.000us       0.000us      20.571ms         2.41%      20.571ms      20.571ms             1  
+                  execute_context_0(0)_generation_9(81)         0.00%       0.000us         0.00%       0.000us       0.000us      20.059ms         2.35%      20.059ms       6.686ms             3  
+         nvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_TNN         0.00%       0.000us         0.00%       0.000us       0.000us      18.583ms         2.18%      18.583ms     258.096us            72  
+                nvjet_sm90_tst_64x64_64x13_1x2_h_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      17.025ms         1.99%      17.025ms      22.520us           756  
+                      triton_poi_fused_mul_silu_slice_1         0.00%       0.000us         0.00%       0.000us       0.000us      15.794ms         1.85%      15.794ms       4.260us          3708  
+                                       _vllm_fa3_C::fwd         1.91%      15.155ms         3.60%      28.578ms      52.922us      15.561ms         1.82%      15.598ms      28.885us           540  
+               execute_context_2(461)_generation_10(90)         0.00%       0.000us         0.00%       0.000us       0.000us      15.080ms         1.77%      15.080ms      15.080ms             1  
+                nvjet_sm90_tst_192x32_64x7_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      14.930ms         1.75%      14.930ms      69.121us           216  
+                 execute_context_0(0)_generation_11(99)         0.00%       0.000us         0.00%       0.000us       0.000us      13.264ms         1.55%      13.264ms       6.632ms             2  
+         nvjet_sm90_tst_64x120_64x9_2x1_v_bz_splitK_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      13.196ms         1.55%      13.196ms      40.730us           324  
+         nvjet_sm90_tst_64x16_64x16_2x1_v_bz_splitK_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      13.131ms         1.54%      13.131ms      36.476us           360  
+                  triton_red_fused_fused_add_rms_norm_2         0.00%       0.000us         0.00%       0.000us       0.000us      12.972ms         1.52%      12.972ms       3.498us          3708  
+                  execute_context_0(0)_generation_7(63)         0.00%       0.000us         0.00%       0.000us       0.000us      12.859ms         1.51%      12.859ms       6.429ms             2  
+               execute_context_2(377)_generation_11(99)         0.00%       0.000us         0.00%       0.000us       0.000us      12.347ms         1.45%      12.347ms      12.347ms             1  
+triton_per_fused_rms_norm_rotary_embedding_split_wit...         0.00%       0.000us         0.00%       0.000us       0.000us      12.249ms         1.43%      12.249ms       3.398us          3605  
+                execute_context_2(378)_generation_8(72)         0.00%       0.000us         0.00%       0.000us       0.000us      12.093ms         1.42%      12.093ms      12.093ms             1  
+                nvjet_sm90_tst_64x136_64x8_4x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      12.077ms         1.41%      12.077ms      22.364us           540  
+                nvjet_sm90_tst_128x96_64x7_1x2_h_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      11.970ms         1.40%      11.970ms      47.501us           252  
+         nvjet_sm90_tst_192x160_64x4_2x1_v_bz_coopB_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      11.891ms         1.39%      11.891ms     110.099us           108  
+                nvjet_sm90_tst_96x64_64x10_1x2_h_bz_TNN         0.00%       0.000us         0.00%       0.000us       0.000us      11.435ms         1.34%      11.435ms      21.177us           540  
+void cutlass::device_kernel<flash::enable_sm90_or_la...         0.00%       0.000us         0.00%       0.000us       0.000us      11.404ms         1.34%      11.404ms      22.627us           504  
+void vllm::reshape_and_cache_flash_kernel<__nv_bfloa...         0.00%       0.000us         0.00%       0.000us       0.000us      11.378ms         1.33%      11.378ms       3.069us          3708  
+                nvjet_sm90_tst_128x80_64x8_1x2_h_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us      11.061ms         1.30%      11.061ms      38.408us           288  
+                  triton_red_fused_fused_add_rms_norm_0         0.00%       0.000us         0.00%       0.000us       0.000us      10.832ms         1.27%      10.832ms       2.921us          3708  
+              execute_context_1(227)_generation_13(117)         0.00%       0.000us         0.00%       0.000us       0.000us      10.701ms         1.25%      10.701ms      10.701ms             1  
+void cublasLt::splitKreduce_kernel<32, 16, int, floa...         0.00%       0.000us         0.00%       0.000us       0.000us      10.515ms         1.23%      10.515ms       3.175us          3312  
+              execute_context_1(240)_generation_14(126)         0.00%       0.000us         0.00%       0.000us       0.000us      10.408ms         1.22%      10.408ms      10.408ms             1  
+              execute_context_1(226)_generation_15(135)         0.00%       0.000us         0.00%       0.000us       0.000us      10.404ms         1.22%      10.404ms      10.404ms             1  
+              execute_context_1(233)_generation_13(117)         0.00%       0.000us         0.00%       0.000us       0.000us      10.344ms         1.21%      10.344ms      10.344ms             1  
+              execute_context_1(248)_generation_14(126)         0.00%       0.000us         0.00%       0.000us       0.000us      10.331ms         1.21%      10.331ms      10.331ms             1  
+void cutlass::device_kernel<flash::FlashAttnFwdCombi...         0.00%       0.000us         0.00%       0.000us       0.000us      10.085ms         1.18%      10.085ms       2.746us          3672  
+               nvjet_sm90_tst_128x160_64x5_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       9.898ms         1.16%       9.898ms      91.651us           108  
+                nvjet_sm90_tst_192x24_64x7_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       9.879ms         1.16%       9.879ms      68.602us           144  
+              execute_context_1(207)_generation_12(108)         0.00%       0.000us         0.00%       0.000us       0.000us       9.741ms         1.14%       9.741ms       9.741ms             1  
+              execute_context_1(202)_generation_12(108)         0.00%       0.000us         0.00%       0.000us       0.000us       9.729ms         1.14%       9.729ms       9.729ms             1  
+              execute_context_1(178)_generation_15(135)         0.00%       0.000us         0.00%       0.000us       0.000us       9.536ms         1.12%       9.536ms       9.536ms             1  
+triton_per_fused_rms_norm_rotary_embedding_split_wit...         0.00%       0.000us         0.00%       0.000us       0.000us       9.061ms         1.06%       9.061ms       2.514us          3605  
+              execute_context_1(154)_generation_15(135)         0.00%       0.000us         0.00%       0.000us       0.000us       8.989ms         1.05%       8.989ms       8.989ms             1  
+         nvjet_sm90_tst_192x176_64x4_2x1_v_bz_coopB_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       8.201ms         0.96%       8.201ms     227.815us            36  
+         nvjet_sm90_tst_64x32_64x16_2x1_v_bz_splitK_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       8.007ms         0.94%       8.007ms      37.068us           216  
+                nvjet_sm90_tst_192x88_64x6_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       7.594ms         0.89%       7.594ms      70.319us           108  
+                nvjet_sm90_tst_64x16_64x16_4x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       7.422ms         0.87%       7.422ms      20.616us           360  
+         nvjet_sm90_tst_192x192_64x4_1x2_h_bz_coopB_TNN         0.00%       0.000us         0.00%       0.000us       0.000us       7.065ms         0.83%       7.065ms     196.242us            36  
+         nvjet_sm90_tst_192x144_64x5_1x2_h_bz_coopB_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       6.884ms         0.81%       6.884ms      63.745us           108  
+                execute_context_0(0)_generation_12(108)         0.00%       0.000us         0.00%       0.000us       0.000us       6.872ms         0.80%       6.872ms       6.872ms             1  
+                 execute_context_0(0)_generation_10(90)         0.00%       0.000us         0.00%       0.000us       0.000us       6.791ms         0.80%       6.791ms       6.791ms             1  
+               nvjet_sm90_tst_128x136_64x6_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       6.566ms         0.77%       6.566ms     437.701us            15  
+                  execute_context_0(0)_generation_6(54)         0.00%       0.000us         0.00%       0.000us       0.000us       6.420ms         0.75%       6.420ms       6.420ms             1  
+               nvjet_sm90_tst_144x128_64x6_2x1_v_bz_TNN         0.00%       0.000us         0.00%       0.000us       0.000us       5.413ms         0.63%       5.413ms      30.071us           180  
+         nvjet_sm90_tst_64x24_64x16_2x1_v_bz_splitK_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       5.330ms         0.62%       5.330ms      37.012us           144  
+               nvjet_sm90_tst_192x104_64x5_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       5.083ms         0.60%       5.083ms      70.590us            72  
+                nvjet_sm90_tst_64x24_64x16_4x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       5.031ms         0.59%       5.031ms      17.469us           288  
+                nvjet_sm90_tst_192x64_64x6_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       4.998ms         0.59%       4.998ms      69.420us            72  
+        nvjet_sm90_tst_128x16_64x11_4x1_v_bz_splitK_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       4.850ms         0.57%       4.850ms      13.472us           360  
+                nvjet_sm90_tst_192x80_64x6_1x2_h_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       4.830ms         0.57%       4.830ms      44.726us           108  
+               nvjet_sm90_tst_128x120_64x6_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       4.763ms         0.56%       4.763ms     432.993us            11  
+                nvjet_sm90_tst_64x32_64x16_4x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       4.601ms         0.54%       4.601ms      21.301us           216  
+               nvjet_sm90_tst_192x112_64x5_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       4.300ms         0.50%       4.300ms     107.510us            40  
+         nvjet_sm90_tst_64x88_64x11_2x1_v_bz_splitK_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       4.253ms         0.50%       4.253ms      39.376us           108  
+                nvjet_sm90_tst_384x16_64x4_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       4.162ms         0.49%       4.162ms     416.222us            10  
+                nvjet_sm90_tst_256x64_64x5_4x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       3.682ms         0.43%       3.682ms      34.095us           108  
+               nvjet_sm90_tst_128x144_64x6_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       3.578ms         0.42%       3.578ms      49.692us            72  
+                  _C_cache_ops::reshape_and_cache_flash         0.43%       3.393ms         0.76%       6.044ms      11.193us       3.362ms         0.39%       3.362ms       6.227us           540  
+                nvjet_sm90_tst_64x16_64x16_1x2_h_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       3.165ms         0.37%       3.165ms      14.654us           216  
+         nvjet_sm90_tst_192x160_64x4_1x2_h_bz_coopB_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       3.152ms         0.37%       3.152ms      87.561us            36  
+          nvjet_sm90_tst_512x80_64x2_2x1_v_bz_coopA_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       3.119ms         0.37%       3.119ms      86.642us            36  
+        nvjet_sm90_tst_64x104_64x10_2x1_v_bz_splitK_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       2.890ms         0.34%       2.890ms      40.145us            72  
+         nvjet_sm90_tst_64x64_64x13_2x1_v_bz_splitK_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       2.785ms         0.33%       2.785ms      38.684us            72  
+         nvjet_sm90_tst_192x128_64x5_1x2_h_bz_coopB_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       2.615ms         0.31%       2.615ms      36.314us            72  
+                nvjet_sm90_tst_384x32_64x4_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       2.544ms         0.30%       2.544ms     423.967us             6  
+                nvjet_sm90_tst_192x96_64x5_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       2.538ms         0.30%       2.538ms      70.490us            36  
+                      triton_poi_fused_mul_silu_slice_1         0.06%     445.700us         0.08%     635.219us      17.645us       2.515ms         0.29%       2.515ms      69.874us            36  
+                nvjet_sm90_tst_96x128_64x7_2x1_v_bz_TNN         0.00%       0.000us         0.00%       0.000us       0.000us       2.513ms         0.29%       2.513ms      69.810us            36  
+                nvjet_sm90_tst_192x56_64x6_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       2.500ms         0.29%       2.500ms      69.453us            36  
+               nvjet_sm90_tst_128x128_64x6_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       2.474ms         0.29%       2.474ms      68.720us            36  
+                nvjet_sm90_tst_64x88_64x11_4x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       2.280ms         0.27%       2.280ms      21.115us           108  
+                nvjet_sm90_tst_64x48_64x15_1x2_h_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       2.214ms         0.26%       2.214ms      15.372us           144  
+                nvjet_sm90_tst_384x24_64x4_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       2.105ms         0.25%       2.105ms     420.990us             5  
+                nvjet_sm90_tst_64x80_64x11_2x1_v_bz_TNT         0.00%       0.000us         0.00%       0.000us       0.000us       2.070ms         0.24%       2.070ms      28.752us            72  
+                     _compute_local_logits_stats_kernel         0.00%       0.000us         0.00%       0.000us       0.000us       1.900ms         0.22%       1.900ms      18.626us           102  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 793.482ms
+Self CUDA time total: 853.864ms
+

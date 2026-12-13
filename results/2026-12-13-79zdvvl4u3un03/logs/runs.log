@@ -49,3 +49,9 @@
 2026-12-13T12:09:19Z sd-suffix-chat server stopped
 2026-12-13T12:09:24Z sd-suffix-chat VALID
 2026-12-13T12:09:30Z sd-suffix-code start: config sd-suffix-code.toml
+2026-12-13T12:10:51Z sd-suffix-code server healthy after 55 s, pid 38981, num_gpu_blocks 5360
+2026-12-13T12:17:17Z sd-suffix-code load done
+2026-12-13T12:17:28Z sd-suffix-code profile captured
+2026-12-13T12:18:01Z sd-suffix-code server stopped
+2026-12-13T12:18:04Z sd-suffix-code VALID
+2026-12-13T12:18:10Z sd-suffix-filler start: config sd-suffix-filler.toml
