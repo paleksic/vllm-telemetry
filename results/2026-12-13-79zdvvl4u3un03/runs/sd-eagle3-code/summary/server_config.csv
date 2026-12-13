@@ -1,0 +1,40 @@
+# source: bench/analyze/server_config.py; server.log, metrics/metrics_at_start.txt, config/
+# a logged value: one row per value, with every process that logged it and the first line
+quantity,value,processes,source
+capture_size_deprecated,cudagraph_capture_sizes and max_cudagraph_capture_size are deprecated,MainProcess ApiServer_0 ApiServer_1,logs/server.log:19
+compilation_mode,CompilationMode.VLLM_COMPILE: 3,EngineCore,logs/server.log:22
+cudagraph_mode,"CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)",EngineCore,logs/server.log:22
+use_breakable_cudagraph,False,EngineCore,logs/server.log:22
+max_cudagraph_capture_size,2304,EngineCore,logs/server.log:22
+max_decode_cudagraph_capture_requests,256,EngineCore,logs/server.log:22
+model_memory_gib,17.17,EngineCore,logs/server.log:79
+actual_usage_gib,17.5,EngineCore,logs/server.log:178
+kv_cache_tokens,"313,856",EngineCore,logs/server.log:182
+max_concurrency,"2,048 tokens per request: 153.25x",EngineCore,logs/server.log:182
+kv_blocks_local,4904 (44.30 GiB),EngineCore,logs/server.log:183
+moe_kernel,not found,,logs/server.log
+moe_dispatch,not found,,logs/server.log
+allreduce,not found,,logs/server.log
+custom_fusions,not found,,logs/server.log
+kv_group_sizes,not found,,logs/server.log
+attention_block_tokens,not found,,logs/server.log
+mamba_page_padding_percent,not found,,logs/server.log
+auto_enable_breakable_cudagraph,not found,,logs/server.log
+eplb_rearrange,not found,,logs/server.log
+kv_blocks_metrics,4904,engine 0,metrics/metrics_at_start.txt
+env:VLLM_NO_USAGE_STATS,1,,config/server_env.txt
+env:VLLM_DO_NOT_TRACK,1,,config/server_env.txt
+env:DO_NOT_TRACK,1,,config/server_env.txt
+env:HF_HUB_DISABLE_TELEMETRY,1,,config/server_env.txt
+env:HF_HUB_OFFLINE,1,,config/server_env.txt
+env:HF_HOME,/workspace/hf-cache,,config/server_env.txt
+load:prompt_set,magicoder,,config/sd-eagle3-code.toml
+load:prompt_part,question,,config/sd-eagle3-code.toml
+load:target_prompt_tokens,128,,config/sd-eagle3-code.toml
+load:prompt_tokens_max,256,,config/sd-eagle3-code.toml
+load:levels,"[1, 16, 64, 256]",,config/sd-eagle3-code.toml
+load:per_client,16,,config/sd-eagle3-code.toml
+load:warmup,2,,config/sd-eagle3-code.toml
+load:idle_s,10,,config/sd-eagle3-code.toml
+load:max_tokens,256,,config/sd-eagle3-code.toml
+prompts_sha256,5754223c418223f0b35fc2235bd265407ee7f91086e3d3726dfa6216831087bb,,config/prompts.jsonl
