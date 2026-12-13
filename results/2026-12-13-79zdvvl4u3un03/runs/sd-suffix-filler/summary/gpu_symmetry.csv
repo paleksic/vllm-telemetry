@@ -1,0 +1,959 @@
+# source: bench/analyze/gpu_symmetry.py; metrics/phases.csv, system/dcgm.csv, system/nvsmi.csv
+# statistics over the samples inside each phase; no verdict
+phase,level,quantity,source,gpu,statistic,value,n
+calibration,,sm_clock,dcgm.csv field 100,0,median,1980,1
+calibration,,sm_clock,dcgm.csv field 100,0,min,1980,1
+calibration,,sm_clock,dcgm.csv field 100,0,max,1980,1
+calibration,,mem_clock,dcgm.csv field 101,0,median,2619,1
+calibration,,mem_clock,dcgm.csv field 101,0,min,2619,1
+calibration,,mem_clock,dcgm.csv field 101,0,max,2619,1
+calibration,,clock_event_reasons,dcgm.csv field 112,0,share_nonzero,0,1
+calibration,,memory_temp,dcgm.csv field 140,0,median,39,1
+calibration,,memory_temp,dcgm.csv field 140,0,min,39,1
+calibration,,memory_temp,dcgm.csv field 140,0,max,39,1
+calibration,,gpu_temp,dcgm.csv field 150,0,median,31,1
+calibration,,gpu_temp,dcgm.csv field 150,0,min,31,1
+calibration,,gpu_temp,dcgm.csv field 150,0,max,31,1
+calibration,,gpu_temp_margin,dcgm.csv field 153,0,median,56,1
+calibration,,gpu_temp_margin,dcgm.csv field 153,0,min,56,1
+calibration,,gpu_temp_margin,dcgm.csv field 153,0,max,56,1
+calibration,,board_power,dcgm.csv field 155,0,median,121.890000,1
+calibration,,board_power,dcgm.csv field 155,0,min,121.890000,1
+calibration,,board_power,dcgm.csv field 155,0,max,121.890000,1
+calibration,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,median,0,1
+calibration,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,min,0,1
+calibration,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,max,0,1
+calibration,,pcie_replay_total,dcgm.csv field 202,0,median,0,1
+calibration,,pcie_replay_total,dcgm.csv field 202,0,min,0,1
+calibration,,pcie_replay_total,dcgm.csv field 202,0,max,0,1
+calibration,,gpu_util,dcgm.csv field 203,0,median,0,1
+calibration,,gpu_util,dcgm.csv field 203,0,min,0,1
+calibration,,gpu_util,dcgm.csv field 203,0,max,0,1
+calibration,,mem_copy_util,dcgm.csv field 204,0,median,0,1
+calibration,,mem_copy_util,dcgm.csv field 204,0,min,0,1
+calibration,,mem_copy_util,dcgm.csv field 204,0,max,0,1
+calibration,,fb_used,dcgm.csv field 252,0,median,67458,1
+calibration,,fb_used,dcgm.csv field 252,0,min,67458,1
+calibration,,fb_used,dcgm.csv field 252,0,max,67458,1
+calibration,,fb_used,dcgm.csv field 252,0,last,67458,1
+calibration,,nvlink_throughput_total,dcgm.csv field 449,0,median,0,1
+calibration,,nvlink_throughput_total,dcgm.csv field 449,0,min,0,1
+calibration,,nvlink_throughput_total,dcgm.csv field 449,0,max,0,1
+calibration,,nvlink_p2p_status,dcgm.csv field 64,0,median,0,1
+calibration,,nvlink_p2p_status,dcgm.csv field 64,0,min,0,1
+calibration,,nvlink_p2p_status,dcgm.csv field 64,0,max,0,1
+calibration,,nvlink_tx_throughput_total,dcgm.csv field 843,0,median,0,1
+calibration,,nvlink_tx_throughput_total,dcgm.csv field 843,0,min,0,1
+calibration,,nvlink_tx_throughput_total,dcgm.csv field 843,0,max,0,1
+calibration,,nvlink_rx_throughput_total,dcgm.csv field 897,0,median,0,1
+calibration,,nvlink_rx_throughput_total,dcgm.csv field 897,0,min,0,1
+calibration,,nvlink_rx_throughput_total,dcgm.csv field 897,0,max,0,1
+idle,,sm_clock,dcgm.csv field 100,0,median,1980,10
+idle,,sm_clock,dcgm.csv field 100,0,min,1980,10
+idle,,sm_clock,dcgm.csv field 100,0,max,1980,10
+idle,,mem_clock,dcgm.csv field 101,0,median,2619,10
+idle,,mem_clock,dcgm.csv field 101,0,min,2619,10
+idle,,mem_clock,dcgm.csv field 101,0,max,2619,10
+idle,,clock_event_reasons,dcgm.csv field 112,0,share_nonzero,0,10
+idle,,memory_temp,dcgm.csv field 140,0,median,37,10
+idle,,memory_temp,dcgm.csv field 140,0,min,36,10
+idle,,memory_temp,dcgm.csv field 140,0,max,38,10
+idle,,gpu_temp,dcgm.csv field 150,0,median,31,10
+idle,,gpu_temp,dcgm.csv field 150,0,min,30,10
+idle,,gpu_temp,dcgm.csv field 150,0,max,32,10
+idle,,gpu_temp_margin,dcgm.csv field 153,0,median,56.500000,10
+idle,,gpu_temp_margin,dcgm.csv field 153,0,min,55,10
+idle,,gpu_temp_margin,dcgm.csv field 153,0,max,57,10
+idle,,board_power,dcgm.csv field 155,0,median,120.940000,10
+idle,,board_power,dcgm.csv field 155,0,min,120.468000,10
+idle,,board_power,dcgm.csv field 155,0,max,158.260000,10
+idle,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,median,0,10
+idle,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,min,0,10
+idle,,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,max,0,10
+idle,,pcie_replay_total,dcgm.csv field 202,0,median,0,10
+idle,,pcie_replay_total,dcgm.csv field 202,0,min,0,10
+idle,,pcie_replay_total,dcgm.csv field 202,0,max,0,10
+idle,,gpu_util,dcgm.csv field 203,0,median,0,10
+idle,,gpu_util,dcgm.csv field 203,0,min,0,10
+idle,,gpu_util,dcgm.csv field 203,0,max,0,10
+idle,,mem_copy_util,dcgm.csv field 204,0,median,0,10
+idle,,mem_copy_util,dcgm.csv field 204,0,min,0,10
+idle,,mem_copy_util,dcgm.csv field 204,0,max,0,10
+idle,,fb_used,dcgm.csv field 252,0,median,67566,10
+idle,,fb_used,dcgm.csv field 252,0,min,67566,10
+idle,,fb_used,dcgm.csv field 252,0,max,67566,10
+idle,,fb_used,dcgm.csv field 252,0,last,67566,10
+idle,,nvlink_throughput_total,dcgm.csv field 449,0,median,0,10
+idle,,nvlink_throughput_total,dcgm.csv field 449,0,min,0,10
+idle,,nvlink_throughput_total,dcgm.csv field 449,0,max,0,10
+idle,,nvlink_p2p_status,dcgm.csv field 64,0,median,0,10
+idle,,nvlink_p2p_status,dcgm.csv field 64,0,min,0,10
+idle,,nvlink_p2p_status,dcgm.csv field 64,0,max,0,10
+idle,,nvlink_tx_throughput_total,dcgm.csv field 843,0,median,0,10
+idle,,nvlink_tx_throughput_total,dcgm.csv field 843,0,min,0,10
+idle,,nvlink_tx_throughput_total,dcgm.csv field 843,0,max,0,10
+idle,,nvlink_rx_throughput_total,dcgm.csv field 897,0,median,0,10
+idle,,nvlink_rx_throughput_total,dcgm.csv field 897,0,min,0,10
+idle,,nvlink_rx_throughput_total,dcgm.csv field 897,0,max,0,10
+idle,,clocks.current.memory,nvsmi.csv clocks.current.memory,0,median,2619,11
+idle,,clocks.current.memory,nvsmi.csv clocks.current.memory,0,min,2619,11
+idle,,clocks.current.memory,nvsmi.csv clocks.current.memory,0,max,2619,11
+idle,,clocks.current.sm,nvsmi.csv clocks.current.sm,0,median,1980,11
+idle,,clocks.current.sm,nvsmi.csv clocks.current.sm,0,min,1980,11
+idle,,clocks.current.sm,nvsmi.csv clocks.current.sm,0,max,1980,11
+idle,,clocks.max.sm,nvsmi.csv clocks.max.sm,0,median,1980,11
+idle,,clocks.max.sm,nvsmi.csv clocks.max.sm,0,min,1980,11
+idle,,clocks.max.sm,nvsmi.csv clocks.max.sm,0,max,1980,11
+idle,,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,0,share_active,0,11
+idle,,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,0,share_active,0,11
+idle,,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,0,share_active,0,11
+idle,,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,0,share_active,0,11
+idle,,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,0,share_active,0,11
+idle,,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,0,share_active,0,11
+idle,,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,0,share_active,0,11
+idle,,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,0,share_active,0,11
+idle,,enforced.power.limit,nvsmi.csv enforced.power.limit,0,median,700,11
+idle,,enforced.power.limit,nvsmi.csv enforced.power.limit,0,min,700,11
+idle,,enforced.power.limit,nvsmi.csv enforced.power.limit,0,max,700,11
+idle,,memory.total,nvsmi.csv memory.total,0,median,81559,11
+idle,,memory.total,nvsmi.csv memory.total,0,min,81559,11
+idle,,memory.total,nvsmi.csv memory.total,0,max,81559,11
+idle,,memory.used,nvsmi.csv memory.used,0,median,67567,11
+idle,,memory.used,nvsmi.csv memory.used,0,min,67567,11
+idle,,memory.used,nvsmi.csv memory.used,0,max,67567,11
+idle,,memory.used,nvsmi.csv memory.used,0,last,67567,11
+idle,,power.default_limit,nvsmi.csv power.default_limit,0,median,700,11
+idle,,power.default_limit,nvsmi.csv power.default_limit,0,min,700,11
+idle,,power.default_limit,nvsmi.csv power.default_limit,0,max,700,11
+idle,,power.draw,nvsmi.csv power.draw,0,median,121.110000,11
+idle,,power.draw,nvsmi.csv power.draw,0,min,120.600000,11
+idle,,power.draw,nvsmi.csv power.draw,0,max,158.320000,11
+idle,,power.limit,nvsmi.csv power.limit,0,median,700,11
+idle,,power.limit,nvsmi.csv power.limit,0,min,700,11
+idle,,power.limit,nvsmi.csv power.limit,0,max,700,11
+idle,,power.max_limit,nvsmi.csv power.max_limit,0,median,700,11
+idle,,power.max_limit,nvsmi.csv power.max_limit,0,min,700,11
+idle,,power.max_limit,nvsmi.csv power.max_limit,0,max,700,11
+idle,,power.min_limit,nvsmi.csv power.min_limit,0,median,200,11
+idle,,power.min_limit,nvsmi.csv power.min_limit,0,min,200,11
+idle,,power.min_limit,nvsmi.csv power.min_limit,0,max,200,11
+idle,,temperature.gpu,nvsmi.csv temperature.gpu,0,median,31,11
+idle,,temperature.gpu,nvsmi.csv temperature.gpu,0,min,30,11
+idle,,temperature.gpu,nvsmi.csv temperature.gpu,0,max,34,11
+idle,,temperature.memory,nvsmi.csv temperature.memory,0,median,38,11
+idle,,temperature.memory,nvsmi.csv temperature.memory,0,min,36,11
+idle,,temperature.memory,nvsmi.csv temperature.memory,0,max,40,11
+idle,,utilization.gpu,nvsmi.csv utilization.gpu,0,median,0,11
+idle,,utilization.gpu,nvsmi.csv utilization.gpu,0,min,0,11
+idle,,utilization.gpu,nvsmi.csv utilization.gpu,0,max,42,11
+idle,,utilization.memory,nvsmi.csv utilization.memory,0,median,0,11
+idle,,utilization.memory,nvsmi.csv utilization.memory,0,min,0,11
+idle,,utilization.memory,nvsmi.csv utilization.memory,0,max,33,11
+load,1,sm_clock,dcgm.csv field 100,0,median,1980,14
+load,1,sm_clock,dcgm.csv field 100,0,min,1980,14
+load,1,sm_clock,dcgm.csv field 100,0,max,1980,14
+load,1,mem_clock,dcgm.csv field 101,0,median,2619,14
+load,1,mem_clock,dcgm.csv field 101,0,min,2619,14
+load,1,mem_clock,dcgm.csv field 101,0,max,2619,14
+load,1,clock_event_reasons,dcgm.csv field 112,0,share_nonzero,0,14
+load,1,memory_temp,dcgm.csv field 140,0,median,54,14
+load,1,memory_temp,dcgm.csv field 140,0,min,48,14
+load,1,memory_temp,dcgm.csv field 140,0,max,56,14
+load,1,gpu_temp,dcgm.csv field 150,0,median,39,14
+load,1,gpu_temp,dcgm.csv field 150,0,min,35,14
+load,1,gpu_temp,dcgm.csv field 150,0,max,41,14
+load,1,gpu_temp_margin,dcgm.csv field 153,0,median,41,14
+load,1,gpu_temp_margin,dcgm.csv field 153,0,min,40,14
+load,1,gpu_temp_margin,dcgm.csv field 153,0,max,46,14
+load,1,board_power,dcgm.csv field 155,0,median,447.105500,14
+load,1,board_power,dcgm.csv field 155,0,min,279.803000,14
+load,1,board_power,dcgm.csv field 155,0,max,451.389000,14
+load,1,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,median,0,14
+load,1,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,min,0,14
+load,1,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,max,0,14
+load,1,pcie_replay_total,dcgm.csv field 202,0,median,0,14
+load,1,pcie_replay_total,dcgm.csv field 202,0,min,0,14
+load,1,pcie_replay_total,dcgm.csv field 202,0,max,0,14
+load,1,gpu_util,dcgm.csv field 203,0,median,100,14
+load,1,gpu_util,dcgm.csv field 203,0,min,100,14
+load,1,gpu_util,dcgm.csv field 203,0,max,100,14
+load,1,mem_copy_util,dcgm.csv field 204,0,median,85,14
+load,1,mem_copy_util,dcgm.csv field 204,0,min,71,14
+load,1,mem_copy_util,dcgm.csv field 204,0,max,85,14
+load,1,fb_used,dcgm.csv field 252,0,median,67566,14
+load,1,fb_used,dcgm.csv field 252,0,min,67566,14
+load,1,fb_used,dcgm.csv field 252,0,max,67566,14
+load,1,fb_used,dcgm.csv field 252,0,last,67566,14
+load,1,nvlink_throughput_total,dcgm.csv field 449,0,median,0,14
+load,1,nvlink_throughput_total,dcgm.csv field 449,0,min,0,14
+load,1,nvlink_throughput_total,dcgm.csv field 449,0,max,0,14
+load,1,nvlink_p2p_status,dcgm.csv field 64,0,median,0,14
+load,1,nvlink_p2p_status,dcgm.csv field 64,0,min,0,14
+load,1,nvlink_p2p_status,dcgm.csv field 64,0,max,0,14
+load,1,nvlink_tx_throughput_total,dcgm.csv field 843,0,median,0,14
+load,1,nvlink_tx_throughput_total,dcgm.csv field 843,0,min,0,14
+load,1,nvlink_tx_throughput_total,dcgm.csv field 843,0,max,0,14
+load,1,nvlink_rx_throughput_total,dcgm.csv field 897,0,median,0,14
+load,1,nvlink_rx_throughput_total,dcgm.csv field 897,0,min,0,14
+load,1,nvlink_rx_throughput_total,dcgm.csv field 897,0,max,0,14
+load,1,clocks.current.memory,nvsmi.csv clocks.current.memory,0,median,2619,15
+load,1,clocks.current.memory,nvsmi.csv clocks.current.memory,0,min,2619,15
+load,1,clocks.current.memory,nvsmi.csv clocks.current.memory,0,max,2619,15
+load,1,clocks.current.sm,nvsmi.csv clocks.current.sm,0,median,1980,15
+load,1,clocks.current.sm,nvsmi.csv clocks.current.sm,0,min,1980,15
+load,1,clocks.current.sm,nvsmi.csv clocks.current.sm,0,max,1980,15
+load,1,clocks.max.sm,nvsmi.csv clocks.max.sm,0,median,1980,15
+load,1,clocks.max.sm,nvsmi.csv clocks.max.sm,0,min,1980,15
+load,1,clocks.max.sm,nvsmi.csv clocks.max.sm,0,max,1980,15
+load,1,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,0,share_active,0,15
+load,1,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,0,share_active,0,15
+load,1,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,0,share_active,0,15
+load,1,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,0,share_active,0,15
+load,1,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,0,share_active,0,15
+load,1,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,0,share_active,0,15
+load,1,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,0,share_active,0,15
+load,1,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,0,share_active,0,15
+load,1,enforced.power.limit,nvsmi.csv enforced.power.limit,0,median,700,15
+load,1,enforced.power.limit,nvsmi.csv enforced.power.limit,0,min,700,15
+load,1,enforced.power.limit,nvsmi.csv enforced.power.limit,0,max,700,15
+load,1,memory.total,nvsmi.csv memory.total,0,median,81559,15
+load,1,memory.total,nvsmi.csv memory.total,0,min,81559,15
+load,1,memory.total,nvsmi.csv memory.total,0,max,81559,15
+load,1,memory.used,nvsmi.csv memory.used,0,median,67567,15
+load,1,memory.used,nvsmi.csv memory.used,0,min,67567,15
+load,1,memory.used,nvsmi.csv memory.used,0,max,67567,15
+load,1,memory.used,nvsmi.csv memory.used,0,last,67567,15
+load,1,power.default_limit,nvsmi.csv power.default_limit,0,median,700,15
+load,1,power.default_limit,nvsmi.csv power.default_limit,0,min,700,15
+load,1,power.default_limit,nvsmi.csv power.default_limit,0,max,700,15
+load,1,power.draw,nvsmi.csv power.draw,0,median,447.290000,15
+load,1,power.draw,nvsmi.csv power.draw,0,min,120.740000,15
+load,1,power.draw,nvsmi.csv power.draw,0,max,453.440000,15
+load,1,power.limit,nvsmi.csv power.limit,0,median,700,15
+load,1,power.limit,nvsmi.csv power.limit,0,min,700,15
+load,1,power.limit,nvsmi.csv power.limit,0,max,700,15
+load,1,power.max_limit,nvsmi.csv power.max_limit,0,median,700,15
+load,1,power.max_limit,nvsmi.csv power.max_limit,0,min,700,15
+load,1,power.max_limit,nvsmi.csv power.max_limit,0,max,700,15
+load,1,power.min_limit,nvsmi.csv power.min_limit,0,median,200,15
+load,1,power.min_limit,nvsmi.csv power.min_limit,0,min,200,15
+load,1,power.min_limit,nvsmi.csv power.min_limit,0,max,200,15
+load,1,temperature.gpu,nvsmi.csv temperature.gpu,0,median,39,15
+load,1,temperature.gpu,nvsmi.csv temperature.gpu,0,min,30,15
+load,1,temperature.gpu,nvsmi.csv temperature.gpu,0,max,41,15
+load,1,temperature.memory,nvsmi.csv temperature.memory,0,median,54,15
+load,1,temperature.memory,nvsmi.csv temperature.memory,0,min,36,15
+load,1,temperature.memory,nvsmi.csv temperature.memory,0,max,56,15
+load,1,utilization.gpu,nvsmi.csv utilization.gpu,0,median,100,15
+load,1,utilization.gpu,nvsmi.csv utilization.gpu,0,min,0,15
+load,1,utilization.gpu,nvsmi.csv utilization.gpu,0,max,100,15
+load,1,utilization.memory,nvsmi.csv utilization.memory,0,median,85,15
+load,1,utilization.memory,nvsmi.csv utilization.memory,0,min,0,15
+load,1,utilization.memory,nvsmi.csv utilization.memory,0,max,85,15
+idle,1,sm_clock,dcgm.csv field 100,0,median,1980,10
+idle,1,sm_clock,dcgm.csv field 100,0,min,1980,10
+idle,1,sm_clock,dcgm.csv field 100,0,max,1980,10
+idle,1,mem_clock,dcgm.csv field 101,0,median,2619,10
+idle,1,mem_clock,dcgm.csv field 101,0,min,2619,10
+idle,1,mem_clock,dcgm.csv field 101,0,max,2619,10
+idle,1,clock_event_reasons,dcgm.csv field 112,0,share_nonzero,0,10
+idle,1,memory_temp,dcgm.csv field 140,0,median,39,10
+idle,1,memory_temp,dcgm.csv field 140,0,min,38,10
+idle,1,memory_temp,dcgm.csv field 140,0,max,56,10
+idle,1,gpu_temp,dcgm.csv field 150,0,median,32.500000,10
+idle,1,gpu_temp,dcgm.csv field 150,0,min,32,10
+idle,1,gpu_temp,dcgm.csv field 150,0,max,41,10
+idle,1,gpu_temp_margin,dcgm.csv field 153,0,median,54.500000,10
+idle,1,gpu_temp_margin,dcgm.csv field 153,0,min,39,10
+idle,1,gpu_temp_margin,dcgm.csv field 153,0,max,56,10
+idle,1,board_power,dcgm.csv field 155,0,median,123.333500,10
+idle,1,board_power,dcgm.csv field 155,0,min,122.186000,10
+idle,1,board_power,dcgm.csv field 155,0,max,445.213000,10
+idle,1,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,median,0,10
+idle,1,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,min,0,10
+idle,1,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,max,0,10
+idle,1,pcie_replay_total,dcgm.csv field 202,0,median,0,10
+idle,1,pcie_replay_total,dcgm.csv field 202,0,min,0,10
+idle,1,pcie_replay_total,dcgm.csv field 202,0,max,0,10
+idle,1,gpu_util,dcgm.csv field 203,0,median,0,10
+idle,1,gpu_util,dcgm.csv field 203,0,min,0,10
+idle,1,gpu_util,dcgm.csv field 203,0,max,100,10
+idle,1,mem_copy_util,dcgm.csv field 204,0,median,0,10
+idle,1,mem_copy_util,dcgm.csv field 204,0,min,0,10
+idle,1,mem_copy_util,dcgm.csv field 204,0,max,85,10
+idle,1,fb_used,dcgm.csv field 252,0,median,67566,10
+idle,1,fb_used,dcgm.csv field 252,0,min,67566,10
+idle,1,fb_used,dcgm.csv field 252,0,max,67566,10
+idle,1,fb_used,dcgm.csv field 252,0,last,67566,10
+idle,1,nvlink_throughput_total,dcgm.csv field 449,0,median,0,10
+idle,1,nvlink_throughput_total,dcgm.csv field 449,0,min,0,10
+idle,1,nvlink_throughput_total,dcgm.csv field 449,0,max,0,10
+idle,1,nvlink_p2p_status,dcgm.csv field 64,0,median,0,10
+idle,1,nvlink_p2p_status,dcgm.csv field 64,0,min,0,10
+idle,1,nvlink_p2p_status,dcgm.csv field 64,0,max,0,10
+idle,1,nvlink_tx_throughput_total,dcgm.csv field 843,0,median,0,10
+idle,1,nvlink_tx_throughput_total,dcgm.csv field 843,0,min,0,10
+idle,1,nvlink_tx_throughput_total,dcgm.csv field 843,0,max,0,10
+idle,1,nvlink_rx_throughput_total,dcgm.csv field 897,0,median,0,10
+idle,1,nvlink_rx_throughput_total,dcgm.csv field 897,0,min,0,10
+idle,1,nvlink_rx_throughput_total,dcgm.csv field 897,0,max,0,10
+idle,1,clocks.current.memory,nvsmi.csv clocks.current.memory,0,median,2619,11
+idle,1,clocks.current.memory,nvsmi.csv clocks.current.memory,0,min,2619,11
+idle,1,clocks.current.memory,nvsmi.csv clocks.current.memory,0,max,2619,11
+idle,1,clocks.current.sm,nvsmi.csv clocks.current.sm,0,median,1980,11
+idle,1,clocks.current.sm,nvsmi.csv clocks.current.sm,0,min,1980,11
+idle,1,clocks.current.sm,nvsmi.csv clocks.current.sm,0,max,1980,11
+idle,1,clocks.max.sm,nvsmi.csv clocks.max.sm,0,median,1980,11
+idle,1,clocks.max.sm,nvsmi.csv clocks.max.sm,0,min,1980,11
+idle,1,clocks.max.sm,nvsmi.csv clocks.max.sm,0,max,1980,11
+idle,1,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,0,share_active,0,11
+idle,1,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,0,share_active,0,11
+idle,1,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,0,share_active,0,11
+idle,1,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,0,share_active,0,11
+idle,1,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,0,share_active,0,11
+idle,1,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,0,share_active,0,11
+idle,1,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,0,share_active,0,11
+idle,1,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,0,share_active,0,11
+idle,1,enforced.power.limit,nvsmi.csv enforced.power.limit,0,median,700,11
+idle,1,enforced.power.limit,nvsmi.csv enforced.power.limit,0,min,700,11
+idle,1,enforced.power.limit,nvsmi.csv enforced.power.limit,0,max,700,11
+idle,1,memory.total,nvsmi.csv memory.total,0,median,81559,11
+idle,1,memory.total,nvsmi.csv memory.total,0,min,81559,11
+idle,1,memory.total,nvsmi.csv memory.total,0,max,81559,11
+idle,1,memory.used,nvsmi.csv memory.used,0,median,67567,11
+idle,1,memory.used,nvsmi.csv memory.used,0,min,67567,11
+idle,1,memory.used,nvsmi.csv memory.used,0,max,67567,11
+idle,1,memory.used,nvsmi.csv memory.used,0,last,67567,11
+idle,1,power.default_limit,nvsmi.csv power.default_limit,0,median,700,11
+idle,1,power.default_limit,nvsmi.csv power.default_limit,0,min,700,11
+idle,1,power.default_limit,nvsmi.csv power.default_limit,0,max,700,11
+idle,1,power.draw,nvsmi.csv power.draw,0,median,123.380000,11
+idle,1,power.draw,nvsmi.csv power.draw,0,min,122.060000,11
+idle,1,power.draw,nvsmi.csv power.draw,0,max,416.820000,11
+idle,1,power.limit,nvsmi.csv power.limit,0,median,700,11
+idle,1,power.limit,nvsmi.csv power.limit,0,min,700,11
+idle,1,power.limit,nvsmi.csv power.limit,0,max,700,11
+idle,1,power.max_limit,nvsmi.csv power.max_limit,0,median,700,11
+idle,1,power.max_limit,nvsmi.csv power.max_limit,0,min,700,11
+idle,1,power.max_limit,nvsmi.csv power.max_limit,0,max,700,11
+idle,1,power.min_limit,nvsmi.csv power.min_limit,0,median,200,11
+idle,1,power.min_limit,nvsmi.csv power.min_limit,0,min,200,11
+idle,1,power.min_limit,nvsmi.csv power.min_limit,0,max,200,11
+idle,1,temperature.gpu,nvsmi.csv temperature.gpu,0,median,33,11
+idle,1,temperature.gpu,nvsmi.csv temperature.gpu,0,min,31,11
+idle,1,temperature.gpu,nvsmi.csv temperature.gpu,0,max,39,11
+idle,1,temperature.memory,nvsmi.csv temperature.memory,0,median,40,11
+idle,1,temperature.memory,nvsmi.csv temperature.memory,0,min,38,11
+idle,1,temperature.memory,nvsmi.csv temperature.memory,0,max,50,11
+idle,1,utilization.gpu,nvsmi.csv utilization.gpu,0,median,0,11
+idle,1,utilization.gpu,nvsmi.csv utilization.gpu,0,min,0,11
+idle,1,utilization.gpu,nvsmi.csv utilization.gpu,0,max,95,11
+idle,1,utilization.memory,nvsmi.csv utilization.memory,0,median,0,11
+idle,1,utilization.memory,nvsmi.csv utilization.memory,0,min,0,11
+idle,1,utilization.memory,nvsmi.csv utilization.memory,0,max,81,11
+load,16,sm_clock,dcgm.csv field 100,0,median,1807.500000,8
+load,16,sm_clock,dcgm.csv field 100,0,min,1695,8
+load,16,sm_clock,dcgm.csv field 100,0,max,1965,8
+load,16,mem_clock,dcgm.csv field 101,0,median,2619,8
+load,16,mem_clock,dcgm.csv field 101,0,min,2619,8
+load,16,mem_clock,dcgm.csv field 101,0,max,2619,8
+load,16,clock_event_reasons,dcgm.csv field 112,0,share_nonzero,1,8
+load,16,memory_temp,dcgm.csv field 140,0,median,55,8
+load,16,memory_temp,dcgm.csv field 140,0,min,51,8
+load,16,memory_temp,dcgm.csv field 140,0,max,58,8
+load,16,gpu_temp,dcgm.csv field 150,0,median,51,8
+load,16,gpu_temp,dcgm.csv field 150,0,min,45,8
+load,16,gpu_temp,dcgm.csv field 150,0,max,53,8
+load,16,gpu_temp_margin,dcgm.csv field 153,0,median,35.500000,8
+load,16,gpu_temp_margin,dcgm.csv field 153,0,min,30,8
+load,16,gpu_temp_margin,dcgm.csv field 153,0,max,42,8
+load,16,board_power,dcgm.csv field 155,0,median,689.107000,8
+load,16,board_power,dcgm.csv field 155,0,min,430.953000,8
+load,16,board_power,dcgm.csv field 155,0,max,692.556000,8
+load,16,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,median,0,8
+load,16,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,min,0,8
+load,16,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,max,0,8
+load,16,pcie_replay_total,dcgm.csv field 202,0,median,0,8
+load,16,pcie_replay_total,dcgm.csv field 202,0,min,0,8
+load,16,pcie_replay_total,dcgm.csv field 202,0,max,0,8
+load,16,gpu_util,dcgm.csv field 203,0,median,100,8
+load,16,gpu_util,dcgm.csv field 203,0,min,100,8
+load,16,gpu_util,dcgm.csv field 203,0,max,100,8
+load,16,mem_copy_util,dcgm.csv field 204,0,median,75.500000,8
+load,16,mem_copy_util,dcgm.csv field 204,0,min,71,8
+load,16,mem_copy_util,dcgm.csv field 204,0,max,80,8
+load,16,fb_used,dcgm.csv field 252,0,median,68440,8
+load,16,fb_used,dcgm.csv field 252,0,min,68440,8
+load,16,fb_used,dcgm.csv field 252,0,max,68440,8
+load,16,fb_used,dcgm.csv field 252,0,last,68440,8
+load,16,nvlink_throughput_total,dcgm.csv field 449,0,median,0,8
+load,16,nvlink_throughput_total,dcgm.csv field 449,0,min,0,8
+load,16,nvlink_throughput_total,dcgm.csv field 449,0,max,0,8
+load,16,nvlink_p2p_status,dcgm.csv field 64,0,median,0,8
+load,16,nvlink_p2p_status,dcgm.csv field 64,0,min,0,8
+load,16,nvlink_p2p_status,dcgm.csv field 64,0,max,0,8
+load,16,nvlink_tx_throughput_total,dcgm.csv field 843,0,median,0,8
+load,16,nvlink_tx_throughput_total,dcgm.csv field 843,0,min,0,8
+load,16,nvlink_tx_throughput_total,dcgm.csv field 843,0,max,0,8
+load,16,nvlink_rx_throughput_total,dcgm.csv field 897,0,median,0,8
+load,16,nvlink_rx_throughput_total,dcgm.csv field 897,0,min,0,8
+load,16,nvlink_rx_throughput_total,dcgm.csv field 897,0,max,0,8
+load,16,clocks.current.memory,nvsmi.csv clocks.current.memory,0,median,2619,9
+load,16,clocks.current.memory,nvsmi.csv clocks.current.memory,0,min,2619,9
+load,16,clocks.current.memory,nvsmi.csv clocks.current.memory,0,max,2619,9
+load,16,clocks.current.sm,nvsmi.csv clocks.current.sm,0,median,1830,9
+load,16,clocks.current.sm,nvsmi.csv clocks.current.sm,0,min,1665,9
+load,16,clocks.current.sm,nvsmi.csv clocks.current.sm,0,max,1965,9
+load,16,clocks.max.sm,nvsmi.csv clocks.max.sm,0,median,1980,9
+load,16,clocks.max.sm,nvsmi.csv clocks.max.sm,0,min,1980,9
+load,16,clocks.max.sm,nvsmi.csv clocks.max.sm,0,max,1980,9
+load,16,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,0,share_active,0,9
+load,16,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,0,share_active,0,9
+load,16,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,0,share_active,0,9
+load,16,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,0,share_active,0,9
+load,16,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,0,share_active,0,9
+load,16,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,0,share_active,1,9
+load,16,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,0,share_active,0,9
+load,16,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,0,share_active,0,9
+load,16,enforced.power.limit,nvsmi.csv enforced.power.limit,0,median,700,9
+load,16,enforced.power.limit,nvsmi.csv enforced.power.limit,0,min,700,9
+load,16,enforced.power.limit,nvsmi.csv enforced.power.limit,0,max,700,9
+load,16,memory.total,nvsmi.csv memory.total,0,median,81559,9
+load,16,memory.total,nvsmi.csv memory.total,0,min,81559,9
+load,16,memory.total,nvsmi.csv memory.total,0,max,81559,9
+load,16,memory.used,nvsmi.csv memory.used,0,median,68441,9
+load,16,memory.used,nvsmi.csv memory.used,0,min,68441,9
+load,16,memory.used,nvsmi.csv memory.used,0,max,68441,9
+load,16,memory.used,nvsmi.csv memory.used,0,last,68441,9
+load,16,power.default_limit,nvsmi.csv power.default_limit,0,median,700,9
+load,16,power.default_limit,nvsmi.csv power.default_limit,0,min,700,9
+load,16,power.default_limit,nvsmi.csv power.default_limit,0,max,700,9
+load,16,power.draw,nvsmi.csv power.draw,0,median,687.350000,9
+load,16,power.draw,nvsmi.csv power.draw,0,min,195.640000,9
+load,16,power.draw,nvsmi.csv power.draw,0,max,695.010000,9
+load,16,power.limit,nvsmi.csv power.limit,0,median,700,9
+load,16,power.limit,nvsmi.csv power.limit,0,min,700,9
+load,16,power.limit,nvsmi.csv power.limit,0,max,700,9
+load,16,power.max_limit,nvsmi.csv power.max_limit,0,median,700,9
+load,16,power.max_limit,nvsmi.csv power.max_limit,0,min,700,9
+load,16,power.max_limit,nvsmi.csv power.max_limit,0,max,700,9
+load,16,power.min_limit,nvsmi.csv power.min_limit,0,median,200,9
+load,16,power.min_limit,nvsmi.csv power.min_limit,0,min,200,9
+load,16,power.min_limit,nvsmi.csv power.min_limit,0,max,200,9
+load,16,temperature.gpu,nvsmi.csv temperature.gpu,0,median,50,9
+load,16,temperature.gpu,nvsmi.csv temperature.gpu,0,min,42,9
+load,16,temperature.gpu,nvsmi.csv temperature.gpu,0,max,52,9
+load,16,temperature.memory,nvsmi.csv temperature.memory,0,median,54,9
+load,16,temperature.memory,nvsmi.csv temperature.memory,0,min,42,9
+load,16,temperature.memory,nvsmi.csv temperature.memory,0,max,56,9
+load,16,utilization.gpu,nvsmi.csv utilization.gpu,0,median,100,9
+load,16,utilization.gpu,nvsmi.csv utilization.gpu,0,min,32,9
+load,16,utilization.gpu,nvsmi.csv utilization.gpu,0,max,100,9
+load,16,utilization.memory,nvsmi.csv utilization.memory,0,median,75,9
+load,16,utilization.memory,nvsmi.csv utilization.memory,0,min,18,9
+load,16,utilization.memory,nvsmi.csv utilization.memory,0,max,80,9
+idle,16,sm_clock,dcgm.csv field 100,0,median,1980,10
+idle,16,sm_clock,dcgm.csv field 100,0,min,1980,10
+idle,16,sm_clock,dcgm.csv field 100,0,max,1980,10
+idle,16,mem_clock,dcgm.csv field 101,0,median,2619,10
+idle,16,mem_clock,dcgm.csv field 101,0,min,2619,10
+idle,16,mem_clock,dcgm.csv field 101,0,max,2619,10
+idle,16,clock_event_reasons,dcgm.csv field 112,0,share_nonzero,0,10
+idle,16,memory_temp,dcgm.csv field 140,0,median,40,10
+idle,16,memory_temp,dcgm.csv field 140,0,min,39,10
+idle,16,memory_temp,dcgm.csv field 140,0,max,58,10
+idle,16,gpu_temp,dcgm.csv field 150,0,median,34,10
+idle,16,gpu_temp,dcgm.csv field 150,0,min,33,10
+idle,16,gpu_temp,dcgm.csv field 150,0,max,47,10
+idle,16,gpu_temp_margin,dcgm.csv field 153,0,median,53,10
+idle,16,gpu_temp_margin,dcgm.csv field 153,0,min,38,10
+idle,16,gpu_temp_margin,dcgm.csv field 153,0,max,54,10
+idle,16,board_power,dcgm.csv field 155,0,median,123.694500,10
+idle,16,board_power,dcgm.csv field 155,0,min,122.571000,10
+idle,16,board_power,dcgm.csv field 155,0,max,586.557000,10
+idle,16,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,median,0,10
+idle,16,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,min,0,10
+idle,16,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,max,0,10
+idle,16,pcie_replay_total,dcgm.csv field 202,0,median,0,10
+idle,16,pcie_replay_total,dcgm.csv field 202,0,min,0,10
+idle,16,pcie_replay_total,dcgm.csv field 202,0,max,0,10
+idle,16,gpu_util,dcgm.csv field 203,0,median,0,10
+idle,16,gpu_util,dcgm.csv field 203,0,min,0,10
+idle,16,gpu_util,dcgm.csv field 203,0,max,99,10
+idle,16,mem_copy_util,dcgm.csv field 204,0,median,0,10
+idle,16,mem_copy_util,dcgm.csv field 204,0,min,0,10
+idle,16,mem_copy_util,dcgm.csv field 204,0,max,84,10
+idle,16,fb_used,dcgm.csv field 252,0,median,68440,10
+idle,16,fb_used,dcgm.csv field 252,0,min,68440,10
+idle,16,fb_used,dcgm.csv field 252,0,max,68440,10
+idle,16,fb_used,dcgm.csv field 252,0,last,68440,10
+idle,16,nvlink_throughput_total,dcgm.csv field 449,0,median,0,10
+idle,16,nvlink_throughput_total,dcgm.csv field 449,0,min,0,10
+idle,16,nvlink_throughput_total,dcgm.csv field 449,0,max,0,10
+idle,16,nvlink_p2p_status,dcgm.csv field 64,0,median,0,10
+idle,16,nvlink_p2p_status,dcgm.csv field 64,0,min,0,10
+idle,16,nvlink_p2p_status,dcgm.csv field 64,0,max,0,10
+idle,16,nvlink_tx_throughput_total,dcgm.csv field 843,0,median,0,10
+idle,16,nvlink_tx_throughput_total,dcgm.csv field 843,0,min,0,10
+idle,16,nvlink_tx_throughput_total,dcgm.csv field 843,0,max,0,10
+idle,16,nvlink_rx_throughput_total,dcgm.csv field 897,0,median,0,10
+idle,16,nvlink_rx_throughput_total,dcgm.csv field 897,0,min,0,10
+idle,16,nvlink_rx_throughput_total,dcgm.csv field 897,0,max,0,10
+idle,16,clocks.current.memory,nvsmi.csv clocks.current.memory,0,median,2619,11
+idle,16,clocks.current.memory,nvsmi.csv clocks.current.memory,0,min,2619,11
+idle,16,clocks.current.memory,nvsmi.csv clocks.current.memory,0,max,2619,11
+idle,16,clocks.current.sm,nvsmi.csv clocks.current.sm,0,median,1980,11
+idle,16,clocks.current.sm,nvsmi.csv clocks.current.sm,0,min,1980,11
+idle,16,clocks.current.sm,nvsmi.csv clocks.current.sm,0,max,1980,11
+idle,16,clocks.max.sm,nvsmi.csv clocks.max.sm,0,median,1980,11
+idle,16,clocks.max.sm,nvsmi.csv clocks.max.sm,0,min,1980,11
+idle,16,clocks.max.sm,nvsmi.csv clocks.max.sm,0,max,1980,11
+idle,16,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,0,share_active,0,11
+idle,16,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,0,share_active,0,11
+idle,16,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,0,share_active,0,11
+idle,16,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,0,share_active,0,11
+idle,16,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,0,share_active,0,11
+idle,16,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,0,share_active,0,11
+idle,16,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,0,share_active,0,11
+idle,16,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,0,share_active,0,11
+idle,16,enforced.power.limit,nvsmi.csv enforced.power.limit,0,median,700,11
+idle,16,enforced.power.limit,nvsmi.csv enforced.power.limit,0,min,700,11
+idle,16,enforced.power.limit,nvsmi.csv enforced.power.limit,0,max,700,11
+idle,16,memory.total,nvsmi.csv memory.total,0,median,81559,11
+idle,16,memory.total,nvsmi.csv memory.total,0,min,81559,11
+idle,16,memory.total,nvsmi.csv memory.total,0,max,81559,11
+idle,16,memory.used,nvsmi.csv memory.used,0,median,68441,11
+idle,16,memory.used,nvsmi.csv memory.used,0,min,68441,11
+idle,16,memory.used,nvsmi.csv memory.used,0,max,68441,11
+idle,16,memory.used,nvsmi.csv memory.used,0,last,68441,11
+idle,16,power.default_limit,nvsmi.csv power.default_limit,0,median,700,11
+idle,16,power.default_limit,nvsmi.csv power.default_limit,0,min,700,11
+idle,16,power.default_limit,nvsmi.csv power.default_limit,0,max,700,11
+idle,16,power.draw,nvsmi.csv power.draw,0,median,123.730000,11
+idle,16,power.draw,nvsmi.csv power.draw,0,min,122.300000,11
+idle,16,power.draw,nvsmi.csv power.draw,0,max,540.010000,11
+idle,16,power.limit,nvsmi.csv power.limit,0,median,700,11
+idle,16,power.limit,nvsmi.csv power.limit,0,min,700,11
+idle,16,power.limit,nvsmi.csv power.limit,0,max,700,11
+idle,16,power.max_limit,nvsmi.csv power.max_limit,0,median,700,11
+idle,16,power.max_limit,nvsmi.csv power.max_limit,0,min,700,11
+idle,16,power.max_limit,nvsmi.csv power.max_limit,0,max,700,11
+idle,16,power.min_limit,nvsmi.csv power.min_limit,0,median,200,11
+idle,16,power.min_limit,nvsmi.csv power.min_limit,0,min,200,11
+idle,16,power.min_limit,nvsmi.csv power.min_limit,0,max,200,11
+idle,16,temperature.gpu,nvsmi.csv temperature.gpu,0,median,34,11
+idle,16,temperature.gpu,nvsmi.csv temperature.gpu,0,min,32,11
+idle,16,temperature.gpu,nvsmi.csv temperature.gpu,0,max,46,11
+idle,16,temperature.memory,nvsmi.csv temperature.memory,0,median,40,11
+idle,16,temperature.memory,nvsmi.csv temperature.memory,0,min,38,11
+idle,16,temperature.memory,nvsmi.csv temperature.memory,0,max,56,11
+idle,16,utilization.gpu,nvsmi.csv utilization.gpu,0,median,0,11
+idle,16,utilization.gpu,nvsmi.csv utilization.gpu,0,min,0,11
+idle,16,utilization.gpu,nvsmi.csv utilization.gpu,0,max,15,11
+idle,16,utilization.memory,nvsmi.csv utilization.memory,0,median,0,11
+idle,16,utilization.memory,nvsmi.csv utilization.memory,0,min,0,11
+idle,16,utilization.memory,nvsmi.csv utilization.memory,0,max,12,11
+load,64,sm_clock,dcgm.csv field 100,0,median,1590,17
+load,64,sm_clock,dcgm.csv field 100,0,min,1530,17
+load,64,sm_clock,dcgm.csv field 100,0,max,1980,17
+load,64,mem_clock,dcgm.csv field 101,0,median,2619,17
+load,64,mem_clock,dcgm.csv field 101,0,min,2619,17
+load,64,mem_clock,dcgm.csv field 101,0,max,2619,17
+load,64,clock_event_reasons,dcgm.csv field 112,0,share_nonzero,0.941176,17
+load,64,memory_temp,dcgm.csv field 140,0,median,53,17
+load,64,memory_temp,dcgm.csv field 140,0,min,38,17
+load,64,memory_temp,dcgm.csv field 140,0,max,55,17
+load,64,gpu_temp,dcgm.csv field 150,0,median,56,17
+load,64,gpu_temp,dcgm.csv field 150,0,min,32,17
+load,64,gpu_temp,dcgm.csv field 150,0,max,58,17
+load,64,gpu_temp_margin,dcgm.csv field 153,0,median,27,17
+load,64,gpu_temp_margin,dcgm.csv field 153,0,min,26,17
+load,64,gpu_temp_margin,dcgm.csv field 153,0,max,55,17
+load,64,board_power,dcgm.csv field 155,0,median,690.808000,17
+load,64,board_power,dcgm.csv field 155,0,min,122.726000,17
+load,64,board_power,dcgm.csv field 155,0,max,694.320000,17
+load,64,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,median,0,17
+load,64,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,min,0,17
+load,64,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,max,0,17
+load,64,pcie_replay_total,dcgm.csv field 202,0,median,0,17
+load,64,pcie_replay_total,dcgm.csv field 202,0,min,0,17
+load,64,pcie_replay_total,dcgm.csv field 202,0,max,0,17
+load,64,gpu_util,dcgm.csv field 203,0,median,100,17
+load,64,gpu_util,dcgm.csv field 203,0,min,0,17
+load,64,gpu_util,dcgm.csv field 203,0,max,100,17
+load,64,mem_copy_util,dcgm.csv field 204,0,median,49,17
+load,64,mem_copy_util,dcgm.csv field 204,0,min,0,17
+load,64,mem_copy_util,dcgm.csv field 204,0,max,55,17
+load,64,fb_used,dcgm.csv field 252,0,median,69468,17
+load,64,fb_used,dcgm.csv field 252,0,min,68440,17
+load,64,fb_used,dcgm.csv field 252,0,max,69468,17
+load,64,fb_used,dcgm.csv field 252,0,last,69468,17
+load,64,nvlink_throughput_total,dcgm.csv field 449,0,median,0,17
+load,64,nvlink_throughput_total,dcgm.csv field 449,0,min,0,17
+load,64,nvlink_throughput_total,dcgm.csv field 449,0,max,0,17
+load,64,nvlink_p2p_status,dcgm.csv field 64,0,median,0,17
+load,64,nvlink_p2p_status,dcgm.csv field 64,0,min,0,17
+load,64,nvlink_p2p_status,dcgm.csv field 64,0,max,0,17
+load,64,nvlink_tx_throughput_total,dcgm.csv field 843,0,median,0,17
+load,64,nvlink_tx_throughput_total,dcgm.csv field 843,0,min,0,17
+load,64,nvlink_tx_throughput_total,dcgm.csv field 843,0,max,0,17
+load,64,nvlink_rx_throughput_total,dcgm.csv field 897,0,median,0,17
+load,64,nvlink_rx_throughput_total,dcgm.csv field 897,0,min,0,17
+load,64,nvlink_rx_throughput_total,dcgm.csv field 897,0,max,0,17
+load,64,clocks.current.memory,nvsmi.csv clocks.current.memory,0,median,2619,17
+load,64,clocks.current.memory,nvsmi.csv clocks.current.memory,0,min,2619,17
+load,64,clocks.current.memory,nvsmi.csv clocks.current.memory,0,max,2619,17
+load,64,clocks.current.sm,nvsmi.csv clocks.current.sm,0,median,1590,17
+load,64,clocks.current.sm,nvsmi.csv clocks.current.sm,0,min,1515,17
+load,64,clocks.current.sm,nvsmi.csv clocks.current.sm,0,max,1650,17
+load,64,clocks.max.sm,nvsmi.csv clocks.max.sm,0,median,1980,17
+load,64,clocks.max.sm,nvsmi.csv clocks.max.sm,0,min,1980,17
+load,64,clocks.max.sm,nvsmi.csv clocks.max.sm,0,max,1980,17
+load,64,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,0,share_active,0,17
+load,64,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,0,share_active,0,17
+load,64,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,0,share_active,0,17
+load,64,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,0,share_active,0,17
+load,64,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,0,share_active,0,17
+load,64,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,0,share_active,1,17
+load,64,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,0,share_active,0,17
+load,64,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,0,share_active,0,17
+load,64,enforced.power.limit,nvsmi.csv enforced.power.limit,0,median,700,17
+load,64,enforced.power.limit,nvsmi.csv enforced.power.limit,0,min,700,17
+load,64,enforced.power.limit,nvsmi.csv enforced.power.limit,0,max,700,17
+load,64,memory.total,nvsmi.csv memory.total,0,median,81559,17
+load,64,memory.total,nvsmi.csv memory.total,0,min,81559,17
+load,64,memory.total,nvsmi.csv memory.total,0,max,81559,17
+load,64,memory.used,nvsmi.csv memory.used,0,median,69469,17
+load,64,memory.used,nvsmi.csv memory.used,0,min,69469,17
+load,64,memory.used,nvsmi.csv memory.used,0,max,69469,17
+load,64,memory.used,nvsmi.csv memory.used,0,last,69469,17
+load,64,power.default_limit,nvsmi.csv power.default_limit,0,median,700,17
+load,64,power.default_limit,nvsmi.csv power.default_limit,0,min,700,17
+load,64,power.default_limit,nvsmi.csv power.default_limit,0,max,700,17
+load,64,power.draw,nvsmi.csv power.draw,0,median,691.060000,17
+load,64,power.draw,nvsmi.csv power.draw,0,min,319.730000,17
+load,64,power.draw,nvsmi.csv power.draw,0,max,695.400000,17
+load,64,power.limit,nvsmi.csv power.limit,0,median,700,17
+load,64,power.limit,nvsmi.csv power.limit,0,min,700,17
+load,64,power.limit,nvsmi.csv power.limit,0,max,700,17
+load,64,power.max_limit,nvsmi.csv power.max_limit,0,median,700,17
+load,64,power.max_limit,nvsmi.csv power.max_limit,0,min,700,17
+load,64,power.max_limit,nvsmi.csv power.max_limit,0,max,700,17
+load,64,power.min_limit,nvsmi.csv power.min_limit,0,median,200,17
+load,64,power.min_limit,nvsmi.csv power.min_limit,0,min,200,17
+load,64,power.min_limit,nvsmi.csv power.min_limit,0,max,200,17
+load,64,temperature.gpu,nvsmi.csv temperature.gpu,0,median,55,17
+load,64,temperature.gpu,nvsmi.csv temperature.gpu,0,min,46,17
+load,64,temperature.gpu,nvsmi.csv temperature.gpu,0,max,57,17
+load,64,temperature.memory,nvsmi.csv temperature.memory,0,median,52,17
+load,64,temperature.memory,nvsmi.csv temperature.memory,0,min,46,17
+load,64,temperature.memory,nvsmi.csv temperature.memory,0,max,55,17
+load,64,utilization.gpu,nvsmi.csv utilization.gpu,0,median,100,17
+load,64,utilization.gpu,nvsmi.csv utilization.gpu,0,min,100,17
+load,64,utilization.gpu,nvsmi.csv utilization.gpu,0,max,100,17
+load,64,utilization.memory,nvsmi.csv utilization.memory,0,median,47,17
+load,64,utilization.memory,nvsmi.csv utilization.memory,0,min,43,17
+load,64,utilization.memory,nvsmi.csv utilization.memory,0,max,52,17
+idle,64,sm_clock,dcgm.csv field 100,0,median,1980,10
+idle,64,sm_clock,dcgm.csv field 100,0,min,1965,10
+idle,64,sm_clock,dcgm.csv field 100,0,max,1980,10
+idle,64,mem_clock,dcgm.csv field 101,0,median,2619,10
+idle,64,mem_clock,dcgm.csv field 101,0,min,2619,10
+idle,64,mem_clock,dcgm.csv field 101,0,max,2619,10
+idle,64,clock_event_reasons,dcgm.csv field 112,0,share_nonzero,0.100000,10
+idle,64,memory_temp,dcgm.csv field 140,0,median,42.500000,10
+idle,64,memory_temp,dcgm.csv field 140,0,min,40,10
+idle,64,memory_temp,dcgm.csv field 140,0,max,60,10
+idle,64,gpu_temp,dcgm.csv field 150,0,median,36.500000,10
+idle,64,gpu_temp,dcgm.csv field 150,0,min,34,10
+idle,64,gpu_temp,dcgm.csv field 150,0,max,51,10
+idle,64,gpu_temp_margin,dcgm.csv field 153,0,median,51,10
+idle,64,gpu_temp_margin,dcgm.csv field 153,0,min,36,10
+idle,64,gpu_temp_margin,dcgm.csv field 153,0,max,53,10
+idle,64,board_power,dcgm.csv field 155,0,median,126.039500,10
+idle,64,board_power,dcgm.csv field 155,0,min,123.954000,10
+idle,64,board_power,dcgm.csv field 155,0,max,651.595000,10
+idle,64,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,median,0,10
+idle,64,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,min,0,10
+idle,64,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,max,0,10
+idle,64,pcie_replay_total,dcgm.csv field 202,0,median,0,10
+idle,64,pcie_replay_total,dcgm.csv field 202,0,min,0,10
+idle,64,pcie_replay_total,dcgm.csv field 202,0,max,0,10
+idle,64,gpu_util,dcgm.csv field 203,0,median,0,10
+idle,64,gpu_util,dcgm.csv field 203,0,min,0,10
+idle,64,gpu_util,dcgm.csv field 203,0,max,100,10
+idle,64,mem_copy_util,dcgm.csv field 204,0,median,0,10
+idle,64,mem_copy_util,dcgm.csv field 204,0,min,0,10
+idle,64,mem_copy_util,dcgm.csv field 204,0,max,84,10
+idle,64,fb_used,dcgm.csv field 252,0,median,69468,10
+idle,64,fb_used,dcgm.csv field 252,0,min,69468,10
+idle,64,fb_used,dcgm.csv field 252,0,max,69468,10
+idle,64,fb_used,dcgm.csv field 252,0,last,69468,10
+idle,64,nvlink_throughput_total,dcgm.csv field 449,0,median,0,10
+idle,64,nvlink_throughput_total,dcgm.csv field 449,0,min,0,10
+idle,64,nvlink_throughput_total,dcgm.csv field 449,0,max,0,10
+idle,64,nvlink_p2p_status,dcgm.csv field 64,0,median,0,10
+idle,64,nvlink_p2p_status,dcgm.csv field 64,0,min,0,10
+idle,64,nvlink_p2p_status,dcgm.csv field 64,0,max,0,10
+idle,64,nvlink_tx_throughput_total,dcgm.csv field 843,0,median,0,10
+idle,64,nvlink_tx_throughput_total,dcgm.csv field 843,0,min,0,10
+idle,64,nvlink_tx_throughput_total,dcgm.csv field 843,0,max,0,10
+idle,64,nvlink_rx_throughput_total,dcgm.csv field 897,0,median,0,10
+idle,64,nvlink_rx_throughput_total,dcgm.csv field 897,0,min,0,10
+idle,64,nvlink_rx_throughput_total,dcgm.csv field 897,0,max,0,10
+idle,64,clocks.current.memory,nvsmi.csv clocks.current.memory,0,median,2619,11
+idle,64,clocks.current.memory,nvsmi.csv clocks.current.memory,0,min,2619,11
+idle,64,clocks.current.memory,nvsmi.csv clocks.current.memory,0,max,2619,11
+idle,64,clocks.current.sm,nvsmi.csv clocks.current.sm,0,median,1980,11
+idle,64,clocks.current.sm,nvsmi.csv clocks.current.sm,0,min,1965,11
+idle,64,clocks.current.sm,nvsmi.csv clocks.current.sm,0,max,1980,11
+idle,64,clocks.max.sm,nvsmi.csv clocks.max.sm,0,median,1980,11
+idle,64,clocks.max.sm,nvsmi.csv clocks.max.sm,0,min,1980,11
+idle,64,clocks.max.sm,nvsmi.csv clocks.max.sm,0,max,1980,11
+idle,64,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,0,share_active,0,11
+idle,64,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,0,share_active,0,11
+idle,64,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,0,share_active,0,11
+idle,64,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,0,share_active,0,11
+idle,64,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,0,share_active,0,11
+idle,64,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,0,share_active,0.090909,11
+idle,64,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,0,share_active,0,11
+idle,64,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,0,share_active,0,11
+idle,64,enforced.power.limit,nvsmi.csv enforced.power.limit,0,median,700,11
+idle,64,enforced.power.limit,nvsmi.csv enforced.power.limit,0,min,700,11
+idle,64,enforced.power.limit,nvsmi.csv enforced.power.limit,0,max,700,11
+idle,64,memory.total,nvsmi.csv memory.total,0,median,81559,11
+idle,64,memory.total,nvsmi.csv memory.total,0,min,81559,11
+idle,64,memory.total,nvsmi.csv memory.total,0,max,81559,11
+idle,64,memory.used,nvsmi.csv memory.used,0,median,69469,11
+idle,64,memory.used,nvsmi.csv memory.used,0,min,69469,11
+idle,64,memory.used,nvsmi.csv memory.used,0,max,69469,11
+idle,64,memory.used,nvsmi.csv memory.used,0,last,69469,11
+idle,64,power.default_limit,nvsmi.csv power.default_limit,0,median,700,11
+idle,64,power.default_limit,nvsmi.csv power.default_limit,0,min,700,11
+idle,64,power.default_limit,nvsmi.csv power.default_limit,0,max,700,11
+idle,64,power.draw,nvsmi.csv power.draw,0,median,126.020000,11
+idle,64,power.draw,nvsmi.csv power.draw,0,min,124.020000,11
+idle,64,power.draw,nvsmi.csv power.draw,0,max,651.590000,11
+idle,64,power.limit,nvsmi.csv power.limit,0,median,700,11
+idle,64,power.limit,nvsmi.csv power.limit,0,min,700,11
+idle,64,power.limit,nvsmi.csv power.limit,0,max,700,11
+idle,64,power.max_limit,nvsmi.csv power.max_limit,0,median,700,11
+idle,64,power.max_limit,nvsmi.csv power.max_limit,0,min,700,11
+idle,64,power.max_limit,nvsmi.csv power.max_limit,0,max,700,11
+idle,64,power.min_limit,nvsmi.csv power.min_limit,0,median,200,11
+idle,64,power.min_limit,nvsmi.csv power.min_limit,0,min,200,11
+idle,64,power.min_limit,nvsmi.csv power.min_limit,0,max,200,11
+idle,64,temperature.gpu,nvsmi.csv temperature.gpu,0,median,36,11
+idle,64,temperature.gpu,nvsmi.csv temperature.gpu,0,min,34,11
+idle,64,temperature.gpu,nvsmi.csv temperature.gpu,0,max,50,11
+idle,64,temperature.memory,nvsmi.csv temperature.memory,0,median,43,11
+idle,64,temperature.memory,nvsmi.csv temperature.memory,0,min,40,11
+idle,64,temperature.memory,nvsmi.csv temperature.memory,0,max,60,11
+idle,64,utilization.gpu,nvsmi.csv utilization.gpu,0,median,0,11
+idle,64,utilization.gpu,nvsmi.csv utilization.gpu,0,min,0,11
+idle,64,utilization.gpu,nvsmi.csv utilization.gpu,0,max,100,11
+idle,64,utilization.memory,nvsmi.csv utilization.memory,0,median,0,11
+idle,64,utilization.memory,nvsmi.csv utilization.memory,0,min,0,11
+idle,64,utilization.memory,nvsmi.csv utilization.memory,0,max,84,11
+load,256,sm_clock,dcgm.csv field 100,0,median,1530,57
+load,256,sm_clock,dcgm.csv field 100,0,min,1440,57
+load,256,sm_clock,dcgm.csv field 100,0,max,1620,57
+load,256,mem_clock,dcgm.csv field 101,0,median,2619,57
+load,256,mem_clock,dcgm.csv field 101,0,min,2619,57
+load,256,mem_clock,dcgm.csv field 101,0,max,2619,57
+load,256,clock_event_reasons,dcgm.csv field 112,0,share_nonzero,1,57
+load,256,memory_temp,dcgm.csv field 140,0,median,57,57
+load,256,memory_temp,dcgm.csv field 140,0,min,46,57
+load,256,memory_temp,dcgm.csv field 140,0,max,59,57
+load,256,gpu_temp,dcgm.csv field 150,0,median,60,57
+load,256,gpu_temp,dcgm.csv field 150,0,min,43,57
+load,256,gpu_temp,dcgm.csv field 150,0,max,61,57
+load,256,gpu_temp_margin,dcgm.csv field 153,0,median,24,57
+load,256,gpu_temp_margin,dcgm.csv field 153,0,min,22,57
+load,256,gpu_temp_margin,dcgm.csv field 153,0,max,38,57
+load,256,board_power,dcgm.csv field 155,0,median,692.477000,57
+load,256,board_power,dcgm.csv field 155,0,min,211.316000,57
+load,256,board_power,dcgm.csv field 155,0,max,700.201000,57
+load,256,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,median,0,57
+load,256,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,min,0,57
+load,256,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,max,0,57
+load,256,pcie_replay_total,dcgm.csv field 202,0,median,0,57
+load,256,pcie_replay_total,dcgm.csv field 202,0,min,0,57
+load,256,pcie_replay_total,dcgm.csv field 202,0,max,0,57
+load,256,gpu_util,dcgm.csv field 203,0,median,100,57
+load,256,gpu_util,dcgm.csv field 203,0,min,35,57
+load,256,gpu_util,dcgm.csv field 203,0,max,100,57
+load,256,mem_copy_util,dcgm.csv field 204,0,median,45,57
+load,256,mem_copy_util,dcgm.csv field 204,0,min,24,57
+load,256,mem_copy_util,dcgm.csv field 204,0,max,49,57
+load,256,fb_used,dcgm.csv field 252,0,median,70528,57
+load,256,fb_used,dcgm.csv field 252,0,min,70528,57
+load,256,fb_used,dcgm.csv field 252,0,max,70528,57
+load,256,fb_used,dcgm.csv field 252,0,last,70528,57
+load,256,nvlink_throughput_total,dcgm.csv field 449,0,median,0,57
+load,256,nvlink_throughput_total,dcgm.csv field 449,0,min,0,57
+load,256,nvlink_throughput_total,dcgm.csv field 449,0,max,0,57
+load,256,nvlink_p2p_status,dcgm.csv field 64,0,median,0,57
+load,256,nvlink_p2p_status,dcgm.csv field 64,0,min,0,57
+load,256,nvlink_p2p_status,dcgm.csv field 64,0,max,0,57
+load,256,nvlink_tx_throughput_total,dcgm.csv field 843,0,median,0,57
+load,256,nvlink_tx_throughput_total,dcgm.csv field 843,0,min,0,57
+load,256,nvlink_tx_throughput_total,dcgm.csv field 843,0,max,0,57
+load,256,nvlink_rx_throughput_total,dcgm.csv field 897,0,median,0,57
+load,256,nvlink_rx_throughput_total,dcgm.csv field 897,0,min,0,57
+load,256,nvlink_rx_throughput_total,dcgm.csv field 897,0,max,0,57
+load,256,clocks.current.memory,nvsmi.csv clocks.current.memory,0,median,2619,57
+load,256,clocks.current.memory,nvsmi.csv clocks.current.memory,0,min,2619,57
+load,256,clocks.current.memory,nvsmi.csv clocks.current.memory,0,max,2619,57
+load,256,clocks.current.sm,nvsmi.csv clocks.current.sm,0,median,1530,57
+load,256,clocks.current.sm,nvsmi.csv clocks.current.sm,0,min,1410,57
+load,256,clocks.current.sm,nvsmi.csv clocks.current.sm,0,max,1965,57
+load,256,clocks.max.sm,nvsmi.csv clocks.max.sm,0,median,1980,57
+load,256,clocks.max.sm,nvsmi.csv clocks.max.sm,0,min,1980,57
+load,256,clocks.max.sm,nvsmi.csv clocks.max.sm,0,max,1980,57
+load,256,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,0,share_active,0,57
+load,256,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,0,share_active,0,57
+load,256,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,0,share_active,0,57
+load,256,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,0,share_active,0,57
+load,256,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,0,share_active,0,57
+load,256,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,0,share_active,1,57
+load,256,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,0,share_active,0,57
+load,256,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,0,share_active,0,57
+load,256,enforced.power.limit,nvsmi.csv enforced.power.limit,0,median,700,57
+load,256,enforced.power.limit,nvsmi.csv enforced.power.limit,0,min,700,57
+load,256,enforced.power.limit,nvsmi.csv enforced.power.limit,0,max,700,57
+load,256,memory.total,nvsmi.csv memory.total,0,median,81559,57
+load,256,memory.total,nvsmi.csv memory.total,0,min,81559,57
+load,256,memory.total,nvsmi.csv memory.total,0,max,81559,57
+load,256,memory.used,nvsmi.csv memory.used,0,median,70529,57
+load,256,memory.used,nvsmi.csv memory.used,0,min,70529,57
+load,256,memory.used,nvsmi.csv memory.used,0,max,70529,57
+load,256,memory.used,nvsmi.csv memory.used,0,last,70529,57
+load,256,power.default_limit,nvsmi.csv power.default_limit,0,median,700,57
+load,256,power.default_limit,nvsmi.csv power.default_limit,0,min,700,57
+load,256,power.default_limit,nvsmi.csv power.default_limit,0,max,700,57
+load,256,power.draw,nvsmi.csv power.draw,0,median,692.750000,57
+load,256,power.draw,nvsmi.csv power.draw,0,min,495.330000,57
+load,256,power.draw,nvsmi.csv power.draw,0,max,699.640000,57
+load,256,power.limit,nvsmi.csv power.limit,0,median,700,57
+load,256,power.limit,nvsmi.csv power.limit,0,min,700,57
+load,256,power.limit,nvsmi.csv power.limit,0,max,700,57
+load,256,power.max_limit,nvsmi.csv power.max_limit,0,median,700,57
+load,256,power.max_limit,nvsmi.csv power.max_limit,0,min,700,57
+load,256,power.max_limit,nvsmi.csv power.max_limit,0,max,700,57
+load,256,power.min_limit,nvsmi.csv power.min_limit,0,median,200,57
+load,256,power.min_limit,nvsmi.csv power.min_limit,0,min,200,57
+load,256,power.min_limit,nvsmi.csv power.min_limit,0,max,200,57
+load,256,temperature.gpu,nvsmi.csv temperature.gpu,0,median,60,57
+load,256,temperature.gpu,nvsmi.csv temperature.gpu,0,min,50,57
+load,256,temperature.gpu,nvsmi.csv temperature.gpu,0,max,61,57
+load,256,temperature.memory,nvsmi.csv temperature.memory,0,median,57,57
+load,256,temperature.memory,nvsmi.csv temperature.memory,0,min,48,57
+load,256,temperature.memory,nvsmi.csv temperature.memory,0,max,63,57
+load,256,utilization.gpu,nvsmi.csv utilization.gpu,0,median,100,57
+load,256,utilization.gpu,nvsmi.csv utilization.gpu,0,min,73,57
+load,256,utilization.gpu,nvsmi.csv utilization.gpu,0,max,100,57
+load,256,utilization.memory,nvsmi.csv utilization.memory,0,median,45,57
+load,256,utilization.memory,nvsmi.csv utilization.memory,0,min,34,57
+load,256,utilization.memory,nvsmi.csv utilization.memory,0,max,65,57
+idle,256,sm_clock,dcgm.csv field 100,0,median,1980,10
+idle,256,sm_clock,dcgm.csv field 100,0,min,1980,10
+idle,256,sm_clock,dcgm.csv field 100,0,max,1980,10
+idle,256,mem_clock,dcgm.csv field 101,0,median,2619,10
+idle,256,mem_clock,dcgm.csv field 101,0,min,2619,10
+idle,256,mem_clock,dcgm.csv field 101,0,max,2619,10
+idle,256,clock_event_reasons,dcgm.csv field 112,0,share_nonzero,0,10
+idle,256,memory_temp,dcgm.csv field 140,0,median,46,10
+idle,256,memory_temp,dcgm.csv field 140,0,min,44,10
+idle,256,memory_temp,dcgm.csv field 140,0,max,54,10
+idle,256,gpu_temp,dcgm.csv field 150,0,median,39,10
+idle,256,gpu_temp,dcgm.csv field 150,0,min,37,10
+idle,256,gpu_temp,dcgm.csv field 150,0,max,48,10
+idle,256,gpu_temp_margin,dcgm.csv field 153,0,median,48,10
+idle,256,gpu_temp_margin,dcgm.csv field 153,0,min,37,10
+idle,256,gpu_temp_margin,dcgm.csv field 153,0,max,50,10
+idle,256,board_power,dcgm.csv field 155,0,median,129.296500,10
+idle,256,board_power,dcgm.csv field 155,0,min,126.751000,10
+idle,256,board_power,dcgm.csv field 155,0,max,539.331000,10
+idle,256,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,median,0,10
+idle,256,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,min,0,10
+idle,256,nvlink_throughput_bytes_per_s,dcgm.csv field 1648,0,max,0,10
+idle,256,pcie_replay_total,dcgm.csv field 202,0,median,0,10
+idle,256,pcie_replay_total,dcgm.csv field 202,0,min,0,10
+idle,256,pcie_replay_total,dcgm.csv field 202,0,max,0,10
+idle,256,gpu_util,dcgm.csv field 203,0,median,0,10
+idle,256,gpu_util,dcgm.csv field 203,0,min,0,10
+idle,256,gpu_util,dcgm.csv field 203,0,max,89,10
+idle,256,mem_copy_util,dcgm.csv field 204,0,median,0,10
+idle,256,mem_copy_util,dcgm.csv field 204,0,min,0,10
+idle,256,mem_copy_util,dcgm.csv field 204,0,max,75,10
+idle,256,fb_used,dcgm.csv field 252,0,median,70528,10
+idle,256,fb_used,dcgm.csv field 252,0,min,70528,10
+idle,256,fb_used,dcgm.csv field 252,0,max,70528,10
+idle,256,fb_used,dcgm.csv field 252,0,last,70528,10
+idle,256,nvlink_throughput_total,dcgm.csv field 449,0,median,0,10
+idle,256,nvlink_throughput_total,dcgm.csv field 449,0,min,0,10
+idle,256,nvlink_throughput_total,dcgm.csv field 449,0,max,0,10
+idle,256,nvlink_p2p_status,dcgm.csv field 64,0,median,0,10
+idle,256,nvlink_p2p_status,dcgm.csv field 64,0,min,0,10
+idle,256,nvlink_p2p_status,dcgm.csv field 64,0,max,0,10
+idle,256,nvlink_tx_throughput_total,dcgm.csv field 843,0,median,0,10
+idle,256,nvlink_tx_throughput_total,dcgm.csv field 843,0,min,0,10
+idle,256,nvlink_tx_throughput_total,dcgm.csv field 843,0,max,0,10
+idle,256,nvlink_rx_throughput_total,dcgm.csv field 897,0,median,0,10
+idle,256,nvlink_rx_throughput_total,dcgm.csv field 897,0,min,0,10
+idle,256,nvlink_rx_throughput_total,dcgm.csv field 897,0,max,0,10
+idle,256,clocks.current.memory,nvsmi.csv clocks.current.memory,0,median,2619,11
+idle,256,clocks.current.memory,nvsmi.csv clocks.current.memory,0,min,2619,11
+idle,256,clocks.current.memory,nvsmi.csv clocks.current.memory,0,max,2619,11
+idle,256,clocks.current.sm,nvsmi.csv clocks.current.sm,0,median,1980,11
+idle,256,clocks.current.sm,nvsmi.csv clocks.current.sm,0,min,1980,11
+idle,256,clocks.current.sm,nvsmi.csv clocks.current.sm,0,max,1980,11
+idle,256,clocks.max.sm,nvsmi.csv clocks.max.sm,0,median,1980,11
+idle,256,clocks.max.sm,nvsmi.csv clocks.max.sm,0,min,1980,11
+idle,256,clocks.max.sm,nvsmi.csv clocks.max.sm,0,max,1980,11
+idle,256,clocks_event_reasons.applications_clocks_setting,nvsmi.csv clocks_event_reasons.applications_clocks_setting,0,share_active,0,11
+idle,256,clocks_event_reasons.gpu_idle,nvsmi.csv clocks_event_reasons.gpu_idle,0,share_active,0,11
+idle,256,clocks_event_reasons.hw_power_brake_slowdown,nvsmi.csv clocks_event_reasons.hw_power_brake_slowdown,0,share_active,0,11
+idle,256,clocks_event_reasons.hw_slowdown,nvsmi.csv clocks_event_reasons.hw_slowdown,0,share_active,0,11
+idle,256,clocks_event_reasons.hw_thermal_slowdown,nvsmi.csv clocks_event_reasons.hw_thermal_slowdown,0,share_active,0,11
+idle,256,clocks_event_reasons.sw_power_cap,nvsmi.csv clocks_event_reasons.sw_power_cap,0,share_active,0.090909,11
+idle,256,clocks_event_reasons.sw_thermal_slowdown,nvsmi.csv clocks_event_reasons.sw_thermal_slowdown,0,share_active,0,11
+idle,256,clocks_event_reasons.sync_boost,nvsmi.csv clocks_event_reasons.sync_boost,0,share_active,0,11
+idle,256,enforced.power.limit,nvsmi.csv enforced.power.limit,0,median,700,11
+idle,256,enforced.power.limit,nvsmi.csv enforced.power.limit,0,min,700,11
+idle,256,enforced.power.limit,nvsmi.csv enforced.power.limit,0,max,700,11
+idle,256,memory.total,nvsmi.csv memory.total,0,median,81559,11
+idle,256,memory.total,nvsmi.csv memory.total,0,min,81559,11
+idle,256,memory.total,nvsmi.csv memory.total,0,max,81559,11
+idle,256,memory.used,nvsmi.csv memory.used,0,median,70529,11
+idle,256,memory.used,nvsmi.csv memory.used,0,min,70529,11
+idle,256,memory.used,nvsmi.csv memory.used,0,max,70529,11
+idle,256,memory.used,nvsmi.csv memory.used,0,last,70529,11
+idle,256,power.default_limit,nvsmi.csv power.default_limit,0,median,700,11
+idle,256,power.default_limit,nvsmi.csv power.default_limit,0,min,700,11
+idle,256,power.default_limit,nvsmi.csv power.default_limit,0,max,700,11
+idle,256,power.draw,nvsmi.csv power.draw,0,median,129.400000,11
+idle,256,power.draw,nvsmi.csv power.draw,0,min,126.970000,11
+idle,256,power.draw,nvsmi.csv power.draw,0,max,597.730000,11
+idle,256,power.limit,nvsmi.csv power.limit,0,median,700,11
+idle,256,power.limit,nvsmi.csv power.limit,0,min,700,11
+idle,256,power.limit,nvsmi.csv power.limit,0,max,700,11
+idle,256,power.max_limit,nvsmi.csv power.max_limit,0,median,700,11
+idle,256,power.max_limit,nvsmi.csv power.max_limit,0,min,700,11
+idle,256,power.max_limit,nvsmi.csv power.max_limit,0,max,700,11
+idle,256,power.min_limit,nvsmi.csv power.min_limit,0,median,200,11
+idle,256,power.min_limit,nvsmi.csv power.min_limit,0,min,200,11
+idle,256,power.min_limit,nvsmi.csv power.min_limit,0,max,200,11
+idle,256,temperature.gpu,nvsmi.csv temperature.gpu,0,median,39,11
+idle,256,temperature.gpu,nvsmi.csv temperature.gpu,0,min,36,11
+idle,256,temperature.gpu,nvsmi.csv temperature.gpu,0,max,50,11
+idle,256,temperature.memory,nvsmi.csv temperature.memory,0,median,46,11
+idle,256,temperature.memory,nvsmi.csv temperature.memory,0,min,44,11
+idle,256,temperature.memory,nvsmi.csv temperature.memory,0,max,56,11
+idle,256,utilization.gpu,nvsmi.csv utilization.gpu,0,median,0,11
+idle,256,utilization.gpu,nvsmi.csv utilization.gpu,0,min,0,11
+idle,256,utilization.gpu,nvsmi.csv utilization.gpu,0,max,89,11
+idle,256,utilization.memory,nvsmi.csv utilization.memory,0,median,0,11
+idle,256,utilization.memory,nvsmi.csv utilization.memory,0,min,0,11
+idle,256,utilization.memory,nvsmi.csv utilization.memory,0,max,75,11
