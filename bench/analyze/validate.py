@@ -2,7 +2,8 @@
 
 1. every request in calibration.csv and requests.csv has http_status 200 and no error;
 2. every measured request (warmup 0) has finish_reason length and completion_tokens equal
-   to the max_tokens the client asked for;
+   to the max_tokens the client asked for; when the client asked with ignore_eos=false, a
+   request may instead have finish_reason stop and from 1 to max_tokens completion_tokens;
 3. prompt_tokens is the same for every request and equals the target the client asked for;
    when the header has prompt_tokens_max (whole questions in a band), every prompt_tokens
    is instead from the target to prompt_tokens_max;
@@ -23,8 +24,9 @@
     empty tpot_p50_ms or tpot_p50_ms_sent when max_tokens is above 1;
 11. no sampler tick failed inside a load phase of metrics.csv, where the peaks are taken.
 
-What the client asked for is read from the requests.csv header ('# request: max_tokens=...',
-'# target_prompt_tokens: ...', and '# prompt_tokens_max: ...' when present). The files are
+What the client asked for is read from the requests.csv header ('# request: max_tokens=...
+ignore_eos=...', '# target_prompt_tokens: ...', and '# prompt_tokens_max: ...' when present).
+The files are
 read from metrics/ and config/ of a run directory, or from its top for an old flat run, plain
 or gzip-compressed as <name>.gz. Exit code 0 for VALID, 1 for INVALID.
 
@@ -74,15 +76,23 @@ def check_http(name: str, rows: Sequence[Row]) -> list[str]:
             f"error '{first['error']}'"]
 
 
-def check_finish(rows: Sequence[Row], max_tokens: int) -> list[str]:
+def stopped_early(row: Row, max_tokens: int) -> bool:
+    """The model ended the answer itself, within max_tokens."""
+    tokens = row["completion_tokens"]
+    return row["finish_reason"] == "stop" and tokens.isdigit() and 0 < int(tokens) <= max_tokens
+
+
+def check_finish(rows: Sequence[Row], max_tokens: int, may_stop: bool) -> list[str]:
     measured = [r for r in rows if r["warmup"] == "0"]
     bad = [r for r in measured
-           if r["finish_reason"] != "length" or r["completion_tokens"] != str(max_tokens)]
+           if (r["finish_reason"] != "length" or r["completion_tokens"] != str(max_tokens))
+           and not (may_stop and stopped_early(r, max_tokens))]
     if not bad:
         return []
     first = bad[0]
     return [f"FAIL: {len(bad)} of {len(measured)} measured requests do not end by length at "
-            f"max_tokens={max_tokens}, first {first['request_id']} finish_reason "
+            f"max_tokens={max_tokens}{' or by stop within it' if may_stop else ''}, "
+            f"first {first['request_id']} finish_reason "
             f"{first['finish_reason']} completion_tokens {first['completion_tokens']}"]
 
 
@@ -329,7 +339,8 @@ def main() -> None:
 
     fails = check_http("calibration.csv", calibration) + check_http("requests.csv", requests)
     fails += check_counts(requests, header)
-    fails += check_finish(requests, int(found.group(1))) + check_content(requests)
+    may_stop = "ignore_eos=false" in header["request"]
+    fails += check_finish(requests, int(found.group(1)), may_stop) + check_content(requests)
     fails += check_content_spread(requests)
     target = int(header["target_prompt_tokens"])
     if "prompt_tokens_max" in header:

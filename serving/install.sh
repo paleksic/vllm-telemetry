@@ -89,6 +89,8 @@ install_vllm() {
   # shellcheck disable=SC2086
   HF_HOME="$hf_home" "$vllm_bin_dir/hf" download "$wildchat_repo" $wildchat_file \
     --repo-type dataset --revision "$wildchat_revision"
+  HF_HOME="$hf_home" "$vllm_bin_dir/hf" download "$editpack_repo" "$editpack_file" \
+    --repo-type dataset --revision "$editpack_revision"
 }
 
 install_dcgm() {

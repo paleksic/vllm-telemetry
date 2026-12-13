@@ -34,8 +34,12 @@ Optional: [server] health_timeout_s (a finite number above 0: how many seconds s
 for /health; without it server.py's own default), model with revision (the model to serve and
 send the load to; without them serving/runtime.env's model and revision, as before),
 vllm_version (the server starts only if the installed vllm is this version), [load] prompt_set
-(filler, ultrachat, magicoder or wildchat; default filler), mode (stream or routing; default
-stream), and prompt_part (conversation or question; default conversation) with
+(filler, ultrachat, magicoder, wildchat or editpack; default filler), mode (stream or routing;
+default stream), stop_at_eos (true: an answer of the sweep ends at the model's end of sequence
+or at max_tokens; default false, every answer runs to max_tokens), answer_hash (true:
+requests.csv of the sweep gets the column answer_sha256; default false), both for mode stream
+only and never for the profile load, and prompt_part (conversation or question; default
+conversation) with
 prompt_tokens_max: question needs a dataset prompt_set and prompt_tokens_max >=
 target_prompt_tokens, and takes each row's question whole when its prompt has from
 target_prompt_tokens to prompt_tokens_max tokens. Without these two keys a prompt has exactly
@@ -86,9 +90,10 @@ NAME_WORDS = re.compile(r"[_-]")
 URL_CREDENTIALS = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*://)[^/?#\s]*@")
 STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 SYSTEM_SOURCES = ("host", "nvsmi", "dcgm", "nvlink")
-PROMPT_SETS = ("filler", "ultrachat", "magicoder", "wildchat")
+PROMPT_SETS = ("filler", "ultrachat", "magicoder", "wildchat", "editpack")
 PROMPT_PARTS = ("conversation", "question")
 MODES = ("stream", "routing")
+STREAM_ONLY = {"stop_at_eos": "--stop-at-eos", "answer_hash": "--answer-hash"}  # [load] keys
 ROUTING_FLAGS = ("--enable-return-routed-experts", "--enable-prefix-caching")
 PARALLEL_FLAGS = ("--tensor-parallel-size", "-tp", "--pipeline-parallel-size", "-pp",
                   "--data-parallel-size", "-dp")
@@ -106,9 +111,10 @@ class RunError(Exception):
 
 @dataclass(frozen=True)
 class LoadChoice:
-    """What [load] prompt_set and mode add to load.py's arguments; nothing for an absent key."""
+    """What [load] prompt_set, mode, stop_at_eos and answer_hash add to load.py's arguments;
+    nothing for an absent key."""
     routing: bool
-    mode_args: tuple[str, ...]
+    mode_args: tuple[str, ...]  # only the sweep's
     prompt_args: tuple[str, ...]  # also the profile load's
 
 
@@ -289,7 +295,9 @@ OPTIONAL: dict[str, dict[str, Kind]] = {
         "prompt_set": (lambda value: value in PROMPT_SETS, f"one of {', '.join(PROMPT_SETS)}"),
         "mode": (lambda value: value in MODES, f"one of {', '.join(MODES)}"),
         "prompt_part": (lambda value: value in PROMPT_PARTS, f"one of {', '.join(PROMPT_PARTS)}"),
-        "prompt_tokens_max": POSITIVE_INT},
+        "prompt_tokens_max": POSITIVE_INT,
+        "stop_at_eos": TRUE_OR_FALSE,
+        "answer_hash": TRUE_OR_FALSE},
     "measure": {"profile_level": POSITIVE_INT}}
 
 
@@ -345,6 +353,8 @@ def cross_problems(config: Mapping[str, Any], runtime: Mapping[str, str]) -> lis
     problems: list[str] = []
     if routing and measure.get("profile") is True:
         problems.append("mode routing measures no timing; set profile = false")
+    problems += [f"mode routing cannot take {key} = true"
+                 for key in STREAM_ONLY if routing and load.get(key) is True]
     flags: list[str] = []
     if list_of(server.get("flags", []), is_text):
         flags = server.get("flags", [])
@@ -398,6 +408,7 @@ def load_choice(config: dict[str, Any], runtime: Mapping[str, str]) -> LoadChoic
     load = config["load"]
     prompt_set, mode = load.get("prompt_set", "filler"), load.get("mode", "stream")
     mode_args = ("--mode", mode) if "mode" in load else ()
+    mode_args += tuple(flag for key, flag in STREAM_ONLY.items() if load.get(key) is True)
     prompt_args = ("--prompt-set", prompt_set) if "prompt_set" in load else ()
     if prompt_set != "filler":
         prompt_args += ("--dataset-file", *map(str, dataset_files(runtime, prompt_set)))

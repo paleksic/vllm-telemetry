@@ -8,12 +8,13 @@ The parent starts every process together, and is the only one writing results.
 
 A prompt is the fixed-width request id and then the text of --prompt-set. Before the first
 level a calibration makes the server report prompt_tokens == --target-prompt-tokens: for
-filler it sets the number of filler words; for ultrachat, magicoder and wildchat it cuts the
-rows of --dataset-file with the server's tokenizer, one row per request in file order (a row
-that cannot land on the target is skipped), and checks three prompts from the rows after those.
-A row's text is the whole conversation (every turn, answers included) or, with --prompt-part
-question, only its question: the first user turn of ultrachat and wildchat, the problem of
-magicoder. A question is never cut: it is used whole when its prompt lands between
+filler it sets the number of filler words; for ultrachat, magicoder, wildchat and editpack it
+cuts the rows of --dataset-file with the server's tokenizer, one row per request in file order
+(a row that cannot land on the target is skipped), and checks three prompts from the rows after
+those. A row's text is the whole conversation (every turn, answers included) or, with
+--prompt-part question, only its question: the first user turn of ultrachat and wildchat, the
+problem of magicoder, and for editpack the instruction, a request for the complete file and the
+file before the change. A question is never cut: it is used whole when its prompt lands between
 --target-prompt-tokens and --prompt-tokens-max, and a question seen before is skipped.
 wildchat keeps only English conversations that are neither toxic nor redacted.
 One clock anchor (bench/clock.py, given by run.py or taken before the calibration) is in the
@@ -21,8 +22,11 @@ One clock anchor (bench/clock.py, given by run.py or taken before the calibratio
 
 --mode stream (default) sends streaming requests and times them. --mode routing sends the same
 requests with stream false, times none of them and saves which experts every token went to; the
-server needs --enable-return-routed-experts. The calibration is the same in both. Output, and
-the program that reads it:
+server needs --enable-return-routed-experts. The calibration is the same in both.
+Every answer runs to --max-tokens (ignore_eos). With --stop-at-eos a streamed answer of the
+levels instead ends at the model's end of sequence, or at --max-tokens. With --answer-hash
+requests.csv gets one more column, answer_sha256: the fingerprint of the answer's text, to
+compare the same request between two runs. Output, and the program that reads it:
   metrics/requests.csv          stream: one row per request, with its times
                                 (summarize.py, validate.py)
   metrics/routing.csv           routing: one row per request, with the shape of its array and
@@ -35,7 +39,7 @@ the program that reads it:
   metrics/client_processes.csv  one row per client process and level, with its start offset
                                 (no program)
   config/calibration.csv        every calibration request (validate.py)
-  config/prompts.jsonl          ultrachat and magicoder: request_id, row, prompt of every request
+  config/prompts.jsonl          a dataset prompt set: request_id, row, prompt of every request
                                 (no program)
   logs/load.pid                 the pid of this process (run.py)
 With --profile the server's profiler runs from before the first level to after the last load.
@@ -45,9 +49,10 @@ A level ends the run with an error when C requests in a row fail. Request number
 the same number is the same prompt, and a server with prefix caching answers it from cache.
 
 Usage: python3 bench/run/load.py --model M --run-dir DIR --levels 4,16,64 --per-client 4
-           [--prompt-set ultrachat|magicoder|wildchat --dataset-file PATH [PATH ...]
-            [--prompt-part question --prompt-tokens-max N]]
-ultrachat and wildchat read parquet with pyarrow, from the data group that uv sync installs.
+           [--prompt-set ultrachat|magicoder|wildchat|editpack --dataset-file PATH [PATH ...]
+            [--prompt-part question --prompt-tokens-max N]] [--stop-at-eos] [--answer-hash]
+ultrachat, wildchat and editpack read parquet with pyarrow, from the data group that uv sync
+installs.
 """
 
 import argparse
@@ -55,6 +60,7 @@ import ast
 import base64
 import csv
 import gzip
+import hashlib
 import http.client
 import json
 import math
@@ -91,6 +97,7 @@ QUESTION_CHARS_PER_TOKEN_MAX = 8  # a question longer than this x the band is no
 # /tokenize must see what the chat request renders, so both take these
 CHAT_TEMPLATE_KWARGS = {"enable_thinking": False}
 PROMPT_PARTS = ("conversation", "question")
+EDIT_REQUEST = "Return the complete file after the change."
 FILLER = ("river stone garden window paper candle forest bridge morning silver "
           "harbor lantern meadow pencil valley thunder orchard compass blanket mirror").split()
 
@@ -99,6 +106,8 @@ REQUEST_FIELDS = [
     "t_last_content", "t_end", "ttft_ms", "e2e_ms", "prompt_tokens", "completion_tokens",
     "finish_reason", "http_status", "reasoning_chunks", "error", "content_chunks",
     "max_gap_ms", "median_gap_ms"]
+ANSWER_HASH = "answer_sha256"
+ANSWER_HASH_METHOD = "sha256 of the content chunks of the stream, joined, as UTF-8"
 PHASE_FIELDS = [
     "phase", "level", "t_start", "t_end", "wall_start_unix", "wall_end_unix",
     "wall_start_utc", "wall_end_utc"]
@@ -138,6 +147,8 @@ class LevelPlan:
     prompts: Sequence[str]  # one per request, in the order of their numbers
     warmup: int
     routing: bool
+    stop_at_eos: bool
+    answer_hash: bool
 
 
 @dataclass
@@ -145,6 +156,7 @@ class Result:
     t_send: float = 0.0
     t_end: float = 0.0
     content_times: list[float] = field(default_factory=list[float])
+    content: list[str] = field(default_factory=list[str])  # the text of every content chunk
     reasoning_chunks: int = 0
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
@@ -160,6 +172,10 @@ class Result:
     @property
     def t_last_content(self) -> float | None:
         return self.content_times[-1] if self.content_times else None
+
+    @property
+    def answer_sha256(self) -> str:
+        return hashlib.sha256("".join(self.content).encode()).hexdigest()
 
     @property
     def gaps_ms(self) -> list[float]:
@@ -307,8 +323,26 @@ def magicoder_texts(path: Path, question: bool) -> Iterator[str]:
         yield row["problem"] if question else f"{row['problem']}\n\n{row['solution']}"
 
 
+def editpack_rows(path: Path) -> Iterator[tuple[str, str, str]]:
+    """Every commit of the parquet file: its instruction, the file before and the file after."""
+    import pyarrow.parquet as parquet  # the data group; filler runs without it
+
+    columns = ["instruction", "old_contents", "new_contents"]
+    for batch in parquet.ParquetFile(path).iter_batches(columns=columns):
+        values = [batch.column(name).to_pylist() for name in columns]
+        yield from zip(*values)
+
+
+def editpack_texts(path: Path, question: bool) -> Iterator[str]:
+    """Every commit of the parquet file: the instruction, the request for the complete file and
+    the file before the change, and after them the file after the change, or only the former."""
+    for instruction, before, after in editpack_rows(path):
+        task = f"{instruction}\n\n{EDIT_REQUEST}\n\n{before}"
+        yield task if question else f"{task}\n\n{after}"
+
+
 DATASET_TEXTS = {"ultrachat": ultrachat_texts, "magicoder": magicoder_texts,
-                 "wildchat": wildchat_texts}
+                 "wildchat": wildchat_texts, "editpack": editpack_texts}
 
 
 def dataset_texts(prompt_set: str, paths: Sequence[Path], question: bool) -> Iterator[str]:
@@ -330,23 +364,25 @@ def chat_messages(prompt: str) -> list[dict[str, str]]:
     return [{"role": "user", "content": prompt}]
 
 
-def chat_body(server: Server, prompt: str, max_tokens: int, stream: bool) -> dict[str, Any]:
+def chat_body(server: Server, prompt: str, max_tokens: int, stream: bool,
+              ignore_eos: bool = True) -> dict[str, Any]:
     """The chat request of both modes; only streaming asks for the usage chunk."""
-    return {"model": server.model, "messages": chat_messages(prompt),
-            "max_tokens": max_tokens, "temperature": 0, "ignore_eos": True, "stream": stream,
+    return {"model": server.model, "messages": chat_messages(prompt), "max_tokens": max_tokens,
+            "temperature": 0, "ignore_eos": ignore_eos, "stream": stream,
             **({"stream_options": {"include_usage": True}} if stream else {}),
             "chat_template_kwargs": CHAT_TEMPLATE_KWARGS,
             # with ignore_eos the model goes on after <|im_end|>; each token must come as content
             "skip_special_tokens": False}
 
 
-def stream_chat(server: Server, prompt: str, max_tokens: int) -> Result:
+def stream_chat(server: Server, prompt: str, max_tokens: int,
+                ignore_eos: bool = True) -> Result:
     """One streaming chat request. Never raises: a failure goes into Result.error.
 
     Tokens come from the server's usage chunk; stream chunks only give timestamps. The request
     ends with an error once server.timeout_s has passed since the send.
     """
-    body = chat_body(server, prompt, max_tokens, stream=True)
+    body = chat_body(server, prompt, max_tokens, stream=True, ignore_eos=ignore_eos)
     result = Result()
     errors: list[str] = []
     connection = http.client.HTTPConnection(server.host, server.port, timeout=server.timeout_s)
@@ -427,6 +463,7 @@ def read_stream(events: Iterator[tuple[float, str]], result: Result, errors: lis
             delta: dict[str, Any] = choice.get("delta") or {}
             if delta.get("content"):
                 result.content_times.append(now)
+                result.content.append(delta["content"])
             if delta.get("reasoning_content") or delta.get("reasoning"):
                 result.reasoning_chunks += 1
             if choice.get("finish_reason") is not None:
@@ -808,8 +845,10 @@ def client_process(plan: LevelPlan, process: int, first_worker: int, threads: in
                 result = routed_chat(plan.server, prompt, plan.max_tokens)
                 rows.put(routing_row(plan.level, rid, warmup, result))
             else:
-                result = stream_chat(plan.server, prompt, plan.max_tokens)
-                rows.put(request_row(plan.level, worker_id, seq, rid, warmup, result))
+                result = stream_chat(plan.server, prompt, plan.max_tokens,
+                                     ignore_eos=not plan.stop_at_eos)
+                row = request_row(plan.level, worker_id, seq, rid, warmup, result)
+                rows.put({**row, ANSWER_HASH: result.answer_sha256} if plan.answer_hash else row)
 
     workers = [threading.Thread(target=worker, args=(first_worker + i,)) for i in range(threads)]
     for thread in workers:
@@ -936,7 +975,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--prompt-set", choices=["filler", *DATASET_TEXTS], default="filler",
                         help="the text after the request id (default: filler)")
     parser.add_argument("--dataset-file", type=Path, nargs="+",
-                        help="the ultrachat or wildchat parquet files or the magicoder jsonl")
+                        help="the ultrachat, wildchat or editpack parquet files or the "
+                             "magicoder jsonl")
     parser.add_argument("--prompt-part", choices=PROMPT_PARTS, default="conversation",
                         help="the part of a dataset row in the prompt (default: conversation)")
     parser.add_argument("--prompt-tokens-max", type=int,
@@ -945,6 +985,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--timeout-s", type=float, default=600.0,
                         help="per request, from the send to the end of its stream; "
                              "routing: per wait on the socket")
+    parser.add_argument("--stop-at-eos", action="store_true",
+                        help="stream: an answer ends at the model's end of sequence, or at "
+                             "--max-tokens (default: every answer runs to --max-tokens)")
+    parser.add_argument("--answer-hash", action="store_true",
+                        help=f"stream: add {ANSWER_HASH} to requests.csv")
     parser.add_argument("--profile", action="store_true",
                         help="profile the server from before the first level to after the last")
     add_anchor_arguments(parser)
@@ -958,6 +1003,8 @@ def parse_args() -> argparse.Namespace:
         parser.error("--prompt-part question and --prompt-tokens-max go together")
     if question and args.prompt_tokens_max < args.target_prompt_tokens:
         parser.error("--prompt-tokens-max is below --target-prompt-tokens")
+    if args.mode == "routing" and (args.stop_at_eos or args.answer_hash):
+        parser.error("--stop-at-eos and --answer-hash need --mode stream")
     return args
 
 
@@ -989,7 +1036,8 @@ def requests_header(args: argparse.Namespace, set_header: dict[str, str]) -> dic
     routing = args.mode == "routing"
     return {
         "token_count_method": ROUTED_COUNT_METHOD if routing else TOKEN_COUNT_METHOD,
-        "request": f"max_tokens={args.max_tokens} ignore_eos=true temperature=0 "
+        "request": f"max_tokens={args.max_tokens} "
+                   f"ignore_eos={'false' if args.stop_at_eos else 'true'} temperature=0 "
                    "chat_template_kwargs.enable_thinking=false skip_special_tokens=false "
                    f"stream={'false' if routing else 'true'}",
         "levels": args.levels,
@@ -1002,6 +1050,7 @@ def requests_header(args: argparse.Namespace, set_header: dict[str, str]) -> dic
         **set_header,
         "client_processes_per_level": processes,
         **({"mode": args.mode} if routing else {}),
+        **({ANSWER_HASH: ANSWER_HASH_METHOD} if args.answer_hash else {}),
     }
 
 
@@ -1011,7 +1060,8 @@ def open_request_log(args: argparse.Namespace,
     metrics: Path = args.run_dir / "metrics"
     if args.mode == "routing":
         return RoutingLog(metrics, header, args.max_tokens, prompt_rule(args))
-    return CsvFile(metrics / "requests.csv", REQUEST_FIELDS, header)
+    fields = [*REQUEST_FIELDS, ANSWER_HASH] if args.answer_hash else REQUEST_FIELDS
+    return CsvFile(metrics / "requests.csv", fields, header)
 
 
 def main() -> None:
@@ -1058,6 +1108,8 @@ def main() -> None:
             prompts=prompts[sent:sent + total],
             warmup=args.warmup,
             routing=args.mode == "routing",
+            stop_at_eos=args.stop_at_eos,
+            answer_hash=args.answer_hash,
         )
         sent += total
         start, end = run_level(plan, requests.write, processes)
