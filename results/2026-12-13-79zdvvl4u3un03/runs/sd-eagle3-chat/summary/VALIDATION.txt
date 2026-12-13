@@ -1,0 +1,5 @@
+VALID
+NOTE: C=1: client held 1.00 requests in flight, shortfall 0.0004
+NOTE: C=16: client held 15.98 requests in flight, shortfall 0.0013
+NOTE: C=64: client held 63.92 requests in flight, shortfall 0.0013
+NOTE: C=256: client held 255.97 requests in flight, shortfall 0.0001

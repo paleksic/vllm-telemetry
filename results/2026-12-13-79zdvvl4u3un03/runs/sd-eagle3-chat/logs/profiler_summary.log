@@ -1,0 +1,6 @@
+read rank0.1797161773880437097.pt.trace.json.gz: 62375 kernels, 1.1 s so far
+wrote results/2026-12-13-79zdvvl4u3un03/runs/sd-eagle3-chat/summary/profiler_summary.csv: 53 rows
+wrote results/2026-12-13-79zdvvl4u3un03/runs/sd-eagle3-chat/summary/profiler_pairs.csv: 109 rows
+wrote results/2026-12-13-79zdvvl4u3un03/runs/sd-eagle3-chat/summary/profiler_steps.csv: 218 rows
+wrote results/2026-12-13-79zdvvl4u3un03/runs/sd-eagle3-chat/summary/profiler_timeline.csv: 10740 rows
+profiler_summary took 2.1 s
