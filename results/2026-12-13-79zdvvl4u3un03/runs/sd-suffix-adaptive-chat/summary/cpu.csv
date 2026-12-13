@@ -1,0 +1,754 @@
+# source: bench/analyze/cpu.py; host.csv, metrics/phases.csv, logs/server.log
+# cores = change of utime + stime ticks between the ticks t0 and t1 at the window bounds / clk_tck / (t1 - t0); a task first seen after t0 counts from 0 (first_sample_s)
+phase,level,label,pid,tid,role,comm,cores,first_sample_s
+calibration,,client,all,,,,0.236415,
+calibration,,server,all,,,,0.923719,
+calibration,,server,45617,,ApiServer_0,VLLM::APIServer,0.504840,
+calibration,,server,45618,,ApiServer_1,VLLM::APIServer,0.387026,
+calibration,,client,46725,,?,python,0.236415,1.000
+calibration,,server,45616,,EngineCore,VLLM::EngineCor,0.031774,
+calibration,,server,45357,,MainProcess,vllm,0.000079,
+calibration,,server,45617,45617,ApiServer_0,VLLM::APIServer,0.263549,
+calibration,,server,45617,46806,ApiServer_0,ThreadPoolExecu,0.233505,3.000
+calibration,,server,45618,45618,ApiServer_1,VLLM::APIServer,0.214158,
+calibration,,client,46725,46725,?,python,0.190721,1.000
+calibration,,server,45618,46805,ApiServer_1,ThreadPoolExecu,0.163273,3.000
+calibration,,client,46725,46791,?,python,0.009516,1.000
+calibration,,server,45618,46799,ApiServer_1,AnyIO worker th,0.009359,2.000
+calibration,,server,45617,46667,ApiServer_0,AnyIO worker th,0.007786,
+calibration,,server,45616,46117,EngineCore,gloo_tcp_loop,0.004404,
+calibration,,server,45616,46122,EngineCore,gloo_tcp_loop,0.004404,
+calibration,,server,45616,46137,EngineCore,gloo_tcp_loop,0.004404,
+calibration,,server,45616,46113,EngineCore,gloo_tcp_loop,0.004326,
+calibration,,server,45616,46127,EngineCore,gloo_tcp_loop,0.004326,
+calibration,,server,45616,46132,EngineCore,gloo_tcp_loop,0.004326,
+calibration,,client,46725,46790,?,python,0.001180,1.000
+calibration,,server,45616,46141,EngineCore,cuda-EvtHandlr,0.000786,
+calibration,,server,45616,46109,EngineCore,pt_nccl_watchdg,0.000629,
+calibration,,server,45616,46142,EngineCore,VLLM::EngineCor,0.000551,
+calibration,,client,46725,46729,?,python,0.000551,1.000
+calibration,,client,46725,46732,?,python,0.000551,1.000
+calibration,,client,46725,46737,?,python,0.000551,1.000
+calibration,,client,46725,46742,?,python,0.000551,1.000
+calibration,,client,46725,46744,?,python,0.000551,1.000
+calibration,,client,46725,46748,?,python,0.000551,1.000
+calibration,,client,46725,46753,?,python,0.000551,1.000
+calibration,,client,46725,46756,?,python,0.000551,1.000
+calibration,,client,46725,46761,?,python,0.000551,1.000
+calibration,,client,46725,46762,?,python,0.000551,1.000
+calibration,,client,46725,46765,?,python,0.000551,1.000
+calibration,,client,46725,46769,?,python,0.000551,1.000
+calibration,,client,46725,46771,?,python,0.000551,1.000
+calibration,,client,46725,46773,?,python,0.000551,1.000
+calibration,,client,46725,46776,?,python,0.000551,1.000
+calibration,,client,46725,46777,?,python,0.000551,1.000
+calibration,,client,46725,46779,?,python,0.000551,1.000
+calibration,,client,46725,46781,?,python,0.000551,1.000
+calibration,,client,46725,46782,?,python,0.000551,1.000
+calibration,,client,46725,46784,?,python,0.000551,1.000
+calibration,,client,46725,46785,?,python,0.000551,1.000
+calibration,,client,46725,46786,?,python,0.000551,1.000
+calibration,,client,46725,46787,?,python,0.000551,1.000
+calibration,,client,46725,46788,?,python,0.000551,1.000
+calibration,,client,46725,46789,?,python,0.000551,1.000
+calibration,,server,45616,45616,EngineCore,VLLM::EngineCor,0.000472,
+calibration,,server,45616,46110,EngineCore,pt_nccl_watchdg,0.000472,
+calibration,,server,45616,46116,EngineCore,pt_nccl_watchdg,0.000472,
+calibration,,server,45616,46121,EngineCore,pt_nccl_watchdg,0.000472,
+calibration,,server,45616,46126,EngineCore,pt_nccl_watchdg,0.000472,
+calibration,,server,45616,46131,EngineCore,pt_nccl_watchdg,0.000472,
+calibration,,server,45616,46136,EngineCore,pt_nccl_watchdg,0.000472,
+calibration,,client,46725,46727,?,python,0.000472,1.000
+calibration,,client,46725,46728,?,python,0.000472,1.000
+calibration,,client,46725,46730,?,python,0.000472,1.000
+calibration,,client,46725,46731,?,python,0.000472,1.000
+calibration,,client,46725,46733,?,python,0.000472,1.000
+calibration,,client,46725,46734,?,python,0.000472,1.000
+calibration,,client,46725,46735,?,python,0.000472,1.000
+calibration,,client,46725,46736,?,python,0.000472,1.000
+calibration,,client,46725,46738,?,python,0.000472,1.000
+calibration,,client,46725,46739,?,python,0.000472,1.000
+calibration,,client,46725,46740,?,python,0.000472,1.000
+calibration,,client,46725,46741,?,python,0.000472,1.000
+calibration,,client,46725,46743,?,python,0.000472,1.000
+calibration,,client,46725,46745,?,python,0.000472,1.000
+calibration,,client,46725,46746,?,python,0.000472,1.000
+calibration,,client,46725,46747,?,python,0.000472,1.000
+calibration,,client,46725,46749,?,python,0.000472,1.000
+calibration,,client,46725,46750,?,python,0.000472,1.000
+calibration,,client,46725,46751,?,python,0.000472,1.000
+calibration,,client,46725,46752,?,python,0.000472,1.000
+calibration,,client,46725,46754,?,python,0.000472,1.000
+calibration,,client,46725,46755,?,python,0.000472,1.000
+calibration,,client,46725,46757,?,python,0.000472,1.000
+calibration,,client,46725,46758,?,python,0.000472,1.000
+calibration,,client,46725,46759,?,python,0.000472,1.000
+calibration,,client,46725,46760,?,python,0.000472,1.000
+calibration,,client,46725,46763,?,python,0.000472,1.000
+calibration,,client,46725,46764,?,python,0.000472,1.000
+calibration,,client,46725,46766,?,python,0.000472,1.000
+calibration,,client,46725,46767,?,python,0.000472,1.000
+calibration,,client,46725,46768,?,python,0.000472,1.000
+calibration,,client,46725,46770,?,python,0.000472,1.000
+calibration,,client,46725,46772,?,python,0.000472,1.000
+calibration,,client,46725,46774,?,python,0.000472,1.000
+calibration,,client,46725,46775,?,python,0.000472,1.000
+calibration,,client,46725,46778,?,python,0.000472,1.000
+calibration,,client,46725,46780,?,python,0.000472,1.000
+calibration,,client,46725,46783,?,python,0.000472,1.000
+calibration,,server,45616,46111,EngineCore,pt_nccl_heartbt,0.000157,
+calibration,,server,45357,46611,MainProcess,Thread-1 (monit,0.000157,
+calibration,,server,45616,46604,EngineCore,Thread-3 (proce,0.000079,
+calibration,,client,46725,46792,?,python,0.000079,1.000
+idle,,client,all,,,,0.006001,
+idle,,server,all,,,,0.064009,
+idle,,server,45616,,EngineCore,VLLM::EngineCor,0.036005,
+idle,,server,45617,,ApiServer_0,VLLM::APIServer,0.020003,
+idle,,server,45618,,ApiServer_1,VLLM::APIServer,0.007001,
+idle,,client,46725,,?,python,0.002000,
+idle,,client,47406,,?,python,0.002000,9.999
+idle,,client,47405,,?,python,0.002000,9.999
+idle,,server,45357,,MainProcess,vllm,0.001000,
+idle,,server,45617,46667,ApiServer_0,AnyIO worker th,0.016002,
+idle,,server,45616,46132,EngineCore,gloo_tcp_loop,0.006001,
+idle,,server,45617,45617,ApiServer_0,VLLM::APIServer,0.005001,
+idle,,server,45616,46113,EngineCore,gloo_tcp_loop,0.005001,
+idle,,server,45616,46122,EngineCore,gloo_tcp_loop,0.005001,
+idle,,server,45616,46127,EngineCore,gloo_tcp_loop,0.005001,
+idle,,server,45616,46137,EngineCore,gloo_tcp_loop,0.005001,
+idle,,server,45618,46799,ApiServer_1,AnyIO worker th,0.005001,
+idle,,server,45616,46117,EngineCore,gloo_tcp_loop,0.004001,
+idle,,client,47406,47406,?,python,0.004001,9.999
+idle,,server,45618,45618,ApiServer_1,VLLM::APIServer,0.003000,
+idle,,client,47405,47405,?,python,0.003000,9.999
+idle,,server,45616,46141,EngineCore,cuda-EvtHandlr,0.002000,
+idle,,server,45616,46116,EngineCore,pt_nccl_watchdg,0.001000,
+idle,,server,45616,46121,EngineCore,pt_nccl_watchdg,0.001000,
+idle,,server,45616,46126,EngineCore,pt_nccl_watchdg,0.001000,
+idle,,server,45616,46136,EngineCore,pt_nccl_watchdg,0.001000,
+idle,,client,46725,46725,?,python,0.001000,
+load,1,client,all,,,,0.044532,
+load,1,server,all,,,,1.293036,
+load,1,server,45616,,EngineCore,VLLM::EngineCor,1.045683,
+load,1,server,45618,,ApiServer_1,VLLM::APIServer,0.156265,
+load,1,server,45617,,ApiServer_0,VLLM::APIServer,0.091087,
+load,1,client,47406,,?,python,0.043722,
+load,1,client,46725,,?,python,0.000405,
+load,1,client,47405,,?,python,0.000405,
+load,1,server,45616,45616,EngineCore,VLLM::EngineCor,0.966336,
+load,1,server,45618,45618,ApiServer_1,VLLM::APIServer,0.138858,
+load,1,server,45617,45617,ApiServer_0,VLLM::APIServer,0.074894,
+load,1,client,47406,47407,?,Thread-1 (worke,0.040888,0.853
+load,1,server,45616,46607,EngineCore,Thread-4 (proce,0.036840,
+load,1,server,45616,46609,EngineCore,ZMQbg/IO/0,0.012955,
+load,1,server,45617,46667,ApiServer_0,AnyIO worker th,0.010930,
+load,1,server,45618,46168,ApiServer_1,ZMQbg/IO/1,0.007287,
+load,1,server,45618,46799,ApiServer_1,AnyIO worker th,0.006882,
+load,1,server,45616,46117,EngineCore,gloo_tcp_loop,0.004453,
+load,1,server,45616,46137,EngineCore,gloo_tcp_loop,0.004453,
+load,1,server,45616,46113,EngineCore,gloo_tcp_loop,0.004048,
+load,1,server,45616,46122,EngineCore,gloo_tcp_loop,0.004048,
+load,1,server,45616,46127,EngineCore,gloo_tcp_loop,0.003643,
+load,1,server,45616,46132,EngineCore,gloo_tcp_loop,0.003643,
+load,1,server,45617,46165,ApiServer_0,ZMQbg/IO/1,0.003643,
+load,1,server,45618,46805,ApiServer_1,ThreadPoolExecu,0.002429,
+load,1,client,47406,47406,?,python,0.001619,
+load,1,server,45616,46131,EngineCore,pt_nccl_watchdg,0.000810,
+load,1,server,45616,46141,EngineCore,cuda-EvtHandlr,0.000810,
+load,1,server,45616,46142,EngineCore,VLLM::EngineCor,0.000810,
+load,1,client,46725,46725,?,python,0.000810,
+load,1,server,45617,46806,ApiServer_0,ThreadPoolExecu,0.000810,
+load,1,server,45616,46109,EngineCore,pt_nccl_watchdg,0.000405,
+load,1,server,45616,46110,EngineCore,pt_nccl_watchdg,0.000405,
+load,1,server,45616,46116,EngineCore,pt_nccl_watchdg,0.000405,
+load,1,server,45616,46121,EngineCore,pt_nccl_watchdg,0.000405,
+load,1,server,45616,46126,EngineCore,pt_nccl_watchdg,0.000405,
+load,1,server,45616,46136,EngineCore,pt_nccl_watchdg,0.000405,
+load,1,server,45616,46604,EngineCore,Thread-3 (proce,0.000405,
+idle,1,server,all,,,,0.055983,
+idle,1,server,45616,,EngineCore,VLLM::EngineCor,0.030991,
+idle,1,server,45617,,ApiServer_0,VLLM::APIServer,0.015995,
+idle,1,server,45618,,ApiServer_1,VLLM::APIServer,0.008997,
+idle,1,server,45617,46667,ApiServer_0,AnyIO worker th,0.011996,
+idle,1,server,45618,46799,ApiServer_1,AnyIO worker th,0.006998,
+idle,1,server,45616,46122,EngineCore,gloo_tcp_loop,0.004998,
+idle,1,server,45616,46127,EngineCore,gloo_tcp_loop,0.004998,
+idle,1,server,45618,45618,ApiServer_1,VLLM::APIServer,0.003999,
+idle,1,server,45617,45617,ApiServer_0,VLLM::APIServer,0.003999,
+idle,1,server,45616,46113,EngineCore,gloo_tcp_loop,0.003999,
+idle,1,server,45616,46117,EngineCore,gloo_tcp_loop,0.003999,
+idle,1,server,45616,46132,EngineCore,gloo_tcp_loop,0.003999,
+idle,1,server,45616,46137,EngineCore,gloo_tcp_loop,0.002999,
+idle,1,client,47566,47566,?,python,0.002999,10.003
+idle,1,server,45616,46110,EngineCore,pt_nccl_watchdg,0.001000,
+idle,1,server,45616,46131,EngineCore,pt_nccl_watchdg,0.001000,
+load,16,client,all,,,,1.040160,
+load,16,server,all,,,,1.917029,
+load,16,server,45616,,EngineCore,VLLM::EngineCor,1.053631,
+load,16,client,47566,,?,python,1.036078,
+load,16,server,45617,,ApiServer_0,VLLM::APIServer,0.435577,
+load,16,server,45618,,ApiServer_1,VLLM::APIServer,0.427821,
+load,16,client,46725,,?,python,0.004082,
+load,16,server,45616,45616,EngineCore,VLLM::EngineCor,0.964638,
+load,16,server,45617,45617,ApiServer_0,VLLM::APIServer,0.389039,
+load,16,server,45618,45618,ApiServer_1,VLLM::APIServer,0.388631,
+load,16,client,47566,47582,?,Thread-14 (work,0.065316,0.148
+load,16,client,47566,47584,?,Thread-16 (work,0.065316,0.148
+load,16,client,47566,47581,?,Thread-13 (work,0.064908,0.148
+load,16,client,47566,47572,?,Thread-4 (worke,0.063683,0.148
+load,16,client,47566,47575,?,Thread-7 (worke,0.063683,0.148
+load,16,client,47566,47571,?,Thread-3 (worke,0.063275,0.148
+load,16,client,47566,47579,?,Thread-11 (work,0.063275,0.148
+load,16,client,47566,47583,?,Thread-15 (work,0.063275,0.148
+load,16,client,47566,47570,?,Thread-2 (worke,0.062867,0.148
+load,16,client,47566,47578,?,Thread-10 (work,0.062867,0.148
+load,16,client,47566,47573,?,Thread-5 (worke,0.062459,0.148
+load,16,client,47566,47577,?,Thread-9 (worke,0.062050,0.148
+load,16,client,47566,47580,?,Thread-12 (work,0.062050,0.148
+load,16,client,47566,47576,?,Thread-8 (worke,0.061234,0.148
+load,16,client,47566,47569,?,Thread-1 (worke,0.060826,0.148
+load,16,client,47566,47574,?,Thread-6 (worke,0.060009,0.148
+load,16,server,45616,46607,EngineCore,Thread-4 (proce,0.038373,
+load,16,server,45616,46609,EngineCore,ZMQbg/IO/0,0.016329,
+load,16,server,45617,46667,ApiServer_0,AnyIO worker th,0.014696,
+load,16,server,45617,46165,ApiServer_0,ZMQbg/IO/1,0.011430,
+load,16,server,45618,46168,ApiServer_1,ZMQbg/IO/1,0.010614,
+load,16,server,45618,46799,ApiServer_1,AnyIO worker th,0.008165,
+load,16,server,45617,47591,ApiServer_0,ThreadPoolExecu,0.007348,0.148
+load,16,server,45618,47590,ApiServer_1,ThreadPoolExecu,0.006123,0.148
+load,16,server,45618,46805,ApiServer_1,ThreadPoolExecu,0.005715,
+load,16,server,45617,47593,ApiServer_0,ThreadPoolExecu,0.005715,0.148
+load,16,server,45616,46604,EngineCore,Thread-3 (proce,0.005307,
+load,16,server,45617,46806,ApiServer_0,ThreadPoolExecu,0.004490,
+load,16,server,45616,46113,EngineCore,gloo_tcp_loop,0.004082,
+load,16,server,45616,46132,EngineCore,gloo_tcp_loop,0.004082,
+load,16,server,45616,46137,EngineCore,gloo_tcp_loop,0.004082,
+load,16,server,45616,46117,EngineCore,gloo_tcp_loop,0.003674,
+load,16,server,45616,46122,EngineCore,gloo_tcp_loop,0.003674,
+load,16,server,45616,46127,EngineCore,gloo_tcp_loop,0.003674,
+load,16,client,46725,46725,?,python,0.003674,
+load,16,server,45618,47592,ApiServer_1,ThreadPoolExecu,0.003674,1.148
+load,16,client,47566,47598,?,QueueFeederThre,0.003674,1.148
+load,16,client,47566,47566,?,python,0.002449,
+load,16,server,45618,47589,ApiServer_1,ThreadPoolExecu,0.002041,0.148
+load,16,server,45617,47588,ApiServer_0,ThreadPoolExecu,0.001633,0.148
+load,16,server,45616,46136,EngineCore,pt_nccl_watchdg,0.000816,
+load,16,server,45616,46141,EngineCore,cuda-EvtHandlr,0.000816,
+load,16,server,45616,46142,EngineCore,VLLM::EngineCor,0.000816,
+load,16,server,45616,46606,EngineCore,ZMQbg/IO/0,0.000816,
+load,16,server,45616,46109,EngineCore,pt_nccl_watchdg,0.000408,
+load,16,server,45616,46110,EngineCore,pt_nccl_watchdg,0.000408,
+load,16,server,45616,46111,EngineCore,pt_nccl_heartbt,0.000408,
+load,16,server,45616,46116,EngineCore,pt_nccl_watchdg,0.000408,
+load,16,server,45616,46121,EngineCore,pt_nccl_watchdg,0.000408,
+load,16,server,45616,46126,EngineCore,pt_nccl_watchdg,0.000408,
+idle,16,client,all,,,,0.003000,
+idle,16,server,all,,,,0.066999,
+idle,16,server,45616,,EngineCore,VLLM::EngineCor,0.036999,
+idle,16,server,45618,,ApiServer_1,VLLM::APIServer,0.016000,
+idle,16,server,45617,,ApiServer_0,VLLM::APIServer,0.014000,
+idle,16,client,47750,,?,python,0.002000,10.000
+idle,16,client,46725,,?,python,0.001000,
+idle,16,server,45618,46799,ApiServer_1,AnyIO worker th,0.012000,
+idle,16,server,45617,46667,ApiServer_0,AnyIO worker th,0.009000,
+idle,16,server,45616,46117,EngineCore,gloo_tcp_loop,0.006000,
+idle,16,server,45616,46122,EngineCore,gloo_tcp_loop,0.006000,
+idle,16,client,47750,47750,?,python,0.006000,10.000
+idle,16,server,45618,45618,ApiServer_1,VLLM::APIServer,0.005000,
+idle,16,server,45616,46113,EngineCore,gloo_tcp_loop,0.005000,
+idle,16,server,45616,46127,EngineCore,gloo_tcp_loop,0.005000,
+idle,16,server,45616,46132,EngineCore,gloo_tcp_loop,0.005000,
+idle,16,server,45616,46137,EngineCore,gloo_tcp_loop,0.005000,
+idle,16,server,45617,45617,ApiServer_0,VLLM::APIServer,0.004000,
+idle,16,server,45616,46109,EngineCore,pt_nccl_watchdg,0.002000,
+idle,16,server,45616,46126,EngineCore,pt_nccl_watchdg,0.002000,
+idle,16,server,45616,46110,EngineCore,pt_nccl_watchdg,0.001000,
+idle,16,server,45616,46116,EngineCore,pt_nccl_watchdg,0.001000,
+idle,16,server,45616,46131,EngineCore,pt_nccl_watchdg,0.001000,
+idle,16,server,45616,46141,EngineCore,cuda-EvtHandlr,0.001000,
+idle,16,client,46725,46725,?,python,0.001000,
+load,64,client,all,,,,2.581432,
+load,64,server,all,,,,2.346838,
+load,64,client,47750,,?,python,1.287582,
+load,64,client,47754,,?,python,1.283702,0.651
+load,64,server,45616,,EngineCore,VLLM::EngineCor,1.049406,
+load,64,server,45617,,ApiServer_0,VLLM::APIServer,0.649760,
+load,64,server,45618,,ApiServer_1,VLLM::APIServer,0.647373,
+load,64,client,46725,,?,python,0.010148,
+load,64,server,45357,,MainProcess,vllm,0.000298,
+load,64,server,45616,45616,EngineCore,VLLM::EngineCor,0.950017,
+load,64,server,45617,45617,ApiServer_0,VLLM::APIServer,0.577532,
+load,64,server,45618,45618,ApiServer_1,VLLM::APIServer,0.576935,
+load,64,client,47750,47757,?,Thread-4 (worke,0.041188,0.651
+load,64,client,47754,47796,?,Thread-8 (worke,0.040890,0.651
+load,64,client,47754,47805,?,Thread-17 (work,0.040890,0.651
+load,64,client,47750,47775,?,Thread-21 (work,0.040890,0.651
+load,64,server,45616,46607,EngineCore,Thread-4 (proce,0.040591,
+load,64,client,47754,47797,?,Thread-9 (worke,0.040591,0.651
+load,64,client,47754,47815,?,Thread-27 (work,0.040293,0.651
+load,64,client,47754,47817,?,Thread-29 (work,0.040293,0.651
+load,64,client,47750,47755,?,Thread-2 (worke,0.040293,0.651
+load,64,client,47750,47768,?,Thread-14 (work,0.040293,0.651
+load,64,client,47750,47771,?,Thread-17 (work,0.040293,0.651
+load,64,client,47750,47781,?,Thread-27 (work,0.040293,0.651
+load,64,client,47750,47782,?,Thread-28 (work,0.040293,0.651
+load,64,client,47750,47784,?,Thread-30 (work,0.040293,0.651
+load,64,client,47750,47786,?,Thread-32 (work,0.040293,0.651
+load,64,client,47754,47790,?,Thread-2 (worke,0.039994,0.651
+load,64,client,47754,47804,?,Thread-16 (work,0.039994,0.651
+load,64,client,47754,47807,?,Thread-19 (work,0.039994,0.651
+load,64,client,47754,47813,?,Thread-25 (work,0.039994,0.651
+load,64,client,47754,47818,?,Thread-30 (work,0.039994,0.651
+load,64,client,47750,47760,?,Thread-6 (worke,0.039994,0.651
+load,64,client,47750,47772,?,Thread-18 (work,0.039994,0.651
+load,64,client,47750,47778,?,Thread-24 (work,0.039994,0.651
+load,64,client,47750,47779,?,Thread-25 (work,0.039994,0.651
+load,64,client,47750,47783,?,Thread-29 (work,0.039994,0.651
+load,64,client,47754,47799,?,Thread-11 (work,0.039696,0.651
+load,64,client,47754,47812,?,Thread-24 (work,0.039696,0.651
+load,64,client,47754,47816,?,Thread-28 (work,0.039696,0.651
+load,64,client,47750,47758,?,Thread-5 (worke,0.039696,0.651
+load,64,client,47750,47780,?,Thread-26 (work,0.039696,0.651
+load,64,client,47754,47806,?,Thread-18 (work,0.039398,0.651
+load,64,client,47750,47761,?,Thread-7 (worke,0.039398,0.651
+load,64,client,47754,47801,?,Thread-13 (work,0.039099,0.651
+load,64,client,47750,47769,?,Thread-15 (work,0.039099,0.651
+load,64,client,47750,47770,?,Thread-16 (work,0.039099,0.651
+load,64,client,47750,47773,?,Thread-19 (work,0.039099,0.651
+load,64,client,47754,47789,?,Thread-1 (worke,0.038801,0.651
+load,64,client,47754,47791,?,Thread-3 (worke,0.038801,0.651
+load,64,client,47754,47793,?,Thread-5 (worke,0.038801,0.651
+load,64,client,47754,47811,?,Thread-23 (work,0.038801,0.651
+load,64,client,47750,47756,?,Thread-3 (worke,0.038801,0.651
+load,64,client,47750,47765,?,Thread-11 (work,0.038801,0.651
+load,64,client,47750,47767,?,Thread-13 (work,0.038801,0.651
+load,64,client,47754,47800,?,Thread-12 (work,0.038502,0.651
+load,64,client,47754,47802,?,Thread-14 (work,0.038502,0.651
+load,64,client,47754,47803,?,Thread-15 (work,0.038502,0.651
+load,64,client,47754,47808,?,Thread-20 (work,0.038502,0.651
+load,64,client,47754,47820,?,Thread-32 (work,0.038502,0.651
+load,64,client,47750,47753,?,Thread-1 (worke,0.038502,0.651
+load,64,client,47750,47762,?,Thread-8 (worke,0.038502,0.651
+load,64,client,47750,47763,?,Thread-9 (worke,0.038502,0.651
+load,64,client,47750,47764,?,Thread-10 (work,0.038502,0.651
+load,64,client,47750,47766,?,Thread-12 (work,0.038502,0.651
+load,64,client,47750,47777,?,Thread-23 (work,0.038502,0.651
+load,64,client,47750,47785,?,Thread-31 (work,0.038502,0.651
+load,64,client,47754,47794,?,Thread-6 (worke,0.038204,0.651
+load,64,client,47754,47809,?,Thread-21 (work,0.038204,0.651
+load,64,client,47754,47819,?,Thread-31 (work,0.038204,0.651
+load,64,client,47750,47774,?,Thread-20 (work,0.038204,0.651
+load,64,client,47754,47810,?,Thread-22 (work,0.037905,0.651
+load,64,client,47754,47814,?,Thread-26 (work,0.037905,0.651
+load,64,client,47750,47776,?,Thread-22 (work,0.037905,0.651
+load,64,client,47754,47792,?,Thread-4 (worke,0.037607,0.651
+load,64,client,47754,47798,?,Thread-10 (work,0.037607,0.651
+load,64,client,47754,47795,?,Thread-7 (worke,0.037308,0.651
+load,64,server,45616,46604,EngineCore,Thread-3 (proce,0.016117,
+load,64,server,45618,47590,ApiServer_1,ThreadPoolExecu,0.014923,
+load,64,server,45617,47588,ApiServer_0,ThreadPoolExecu,0.014923,
+load,64,server,45617,46806,ApiServer_0,ThreadPoolExecu,0.013431,
+load,64,server,45616,46609,EngineCore,ZMQbg/IO/0,0.012834,
+load,64,server,45618,47589,ApiServer_1,ThreadPoolExecu,0.012536,
+load,64,server,45617,46667,ApiServer_0,AnyIO worker th,0.011640,
+load,64,server,45617,47591,ApiServer_0,ThreadPoolExecu,0.011640,
+load,64,server,45617,47593,ApiServer_0,ThreadPoolExecu,0.011640,
+load,64,server,45618,46805,ApiServer_1,ThreadPoolExecu,0.011342,
+load,64,server,45618,47592,ApiServer_1,ThreadPoolExecu,0.011342,
+load,64,server,45618,46799,ApiServer_1,AnyIO worker th,0.011043,
+load,64,client,46725,46725,?,python,0.010148,
+load,64,server,45617,46165,ApiServer_0,ZMQbg/IO/1,0.009551,
+load,64,server,45618,46168,ApiServer_1,ZMQbg/IO/1,0.008357,
+load,64,client,47754,47828,?,QueueFeederThre,0.005074,1.652
+load,64,client,47750,47827,?,QueueFeederThre,0.004775,1.652
+load,64,server,45616,46113,EngineCore,gloo_tcp_loop,0.003880,
+load,64,server,45616,46127,EngineCore,gloo_tcp_loop,0.003880,
+load,64,server,45616,46132,EngineCore,gloo_tcp_loop,0.003880,
+load,64,server,45616,46117,EngineCore,gloo_tcp_loop,0.003582,
+load,64,server,45616,46122,EngineCore,gloo_tcp_loop,0.003582,
+load,64,server,45616,46137,EngineCore,gloo_tcp_loop,0.003582,
+load,64,server,45616,46606,EngineCore,ZMQbg/IO/0,0.002686,
+load,64,client,47754,47754,?,python,0.002388,0.651
+load,64,server,45618,46167,ApiServer_1,ZMQbg/IO/0,0.001791,
+load,64,server,45616,46121,EngineCore,pt_nccl_watchdg,0.000895,
+load,64,server,45616,46141,EngineCore,cuda-EvtHandlr,0.000895,
+load,64,client,47750,47750,?,python,0.000895,
+load,64,server,45616,46116,EngineCore,pt_nccl_watchdg,0.000597,
+load,64,server,45616,46131,EngineCore,pt_nccl_watchdg,0.000597,
+load,64,server,45616,46110,EngineCore,pt_nccl_watchdg,0.000298,
+load,64,server,45616,46126,EngineCore,pt_nccl_watchdg,0.000298,
+load,64,server,45616,46136,EngineCore,pt_nccl_watchdg,0.000298,
+load,64,server,45616,46142,EngineCore,VLLM::EngineCor,0.000298,
+load,64,server,45357,46611,MainProcess,Thread-1 (monit,0.000298,
+idle,64,client,all,,,,0.025623,
+idle,64,server,all,,,,0.065043,
+idle,64,server,45616,,EngineCore,VLLM::EngineCor,0.035478,
+idle,64,server,45617,,ApiServer_0,VLLM::APIServer,0.015768,
+idle,64,server,45618,,ApiServer_1,VLLM::APIServer,0.013797,
+idle,64,client,48040,,?,python,0.010840,10.002
+idle,64,client,48055,,?,python,0.009855,10.147
+idle,64,client,46725,,?,python,0.004927,
+idle,64,server,45617,46667,ApiServer_0,AnyIO worker th,0.010840,
+idle,64,server,45618,46799,ApiServer_1,AnyIO worker th,0.009855,
+idle,64,client,48040,48040,?,python,0.009855,10.002
+idle,64,client,48055,48055,?,python,0.008869,10.147
+idle,64,server,45616,46127,EngineCore,gloo_tcp_loop,0.005913,
+idle,64,server,45616,46113,EngineCore,gloo_tcp_loop,0.004927,
+idle,64,server,45616,46117,EngineCore,gloo_tcp_loop,0.004927,
+idle,64,server,45616,46122,EngineCore,gloo_tcp_loop,0.004927,
+idle,64,server,45616,46132,EngineCore,gloo_tcp_loop,0.004927,
+idle,64,server,45616,46137,EngineCore,gloo_tcp_loop,0.004927,
+idle,64,server,45618,45618,ApiServer_1,VLLM::APIServer,0.003942,
+idle,64,server,45617,45617,ApiServer_0,VLLM::APIServer,0.003942,
+idle,64,client,46725,46725,?,python,0.003942,
+idle,64,client,48088,48088,?,python,0.002956,10.147
+idle,64,server,45616,46109,EngineCore,pt_nccl_watchdg,0.000985,
+idle,64,server,45616,46110,EngineCore,pt_nccl_watchdg,0.000985,
+idle,64,server,45616,46111,EngineCore,pt_nccl_heartbt,0.000985,
+idle,64,server,45616,46136,EngineCore,pt_nccl_watchdg,0.000985,
+load,256,client,all,,,,3.984436,
+load,256,server,all,,,,2.322836,
+load,256,server,45616,,EngineCore,VLLM::EngineCor,1.049133,
+load,256,server,45618,,ApiServer_1,VLLM::APIServer,0.638175,
+load,256,server,45617,,ApiServer_0,VLLM::APIServer,0.635403,
+load,256,client,48193,,?,python,0.505096,1.000
+load,256,client,48260,,?,python,0.499173,1.000
+load,256,client,48088,,?,python,0.496778,
+load,256,client,48229,,?,python,0.494888,1.000
+load,256,client,48055,,?,python,0.494384,
+load,256,client,48159,,?,python,0.493376,1.000
+load,256,client,48127,,?,python,0.491738,1.000
+load,256,client,48040,,?,python,0.491486,
+load,256,client,46725,,?,python,0.017517,
+load,256,server,45357,,MainProcess,vllm,0.000126,
+load,256,server,45616,45616,EngineCore,VLLM::EngineCor,0.960665,
+load,256,server,45617,45617,ApiServer_0,VLLM::APIServer,0.542146,
+load,256,server,45618,45618,ApiServer_1,VLLM::APIServer,0.540382,
+load,256,server,45616,46607,EngineCore,Thread-4 (proce,0.025961,
+load,256,server,45616,46604,EngineCore,Thread-3 (proce,0.024700,
+load,256,server,45618,47589,ApiServer_1,ThreadPoolExecu,0.020164,
+load,256,server,45617,47593,ApiServer_0,ThreadPoolExecu,0.020164,
+load,256,server,45618,47590,ApiServer_1,ThreadPoolExecu,0.019785,
+load,256,server,45617,47591,ApiServer_0,ThreadPoolExecu,0.019785,
+load,256,server,45618,47592,ApiServer_1,ThreadPoolExecu,0.019659,
+load,256,server,45617,47588,ApiServer_0,ThreadPoolExecu,0.019281,
+load,256,server,45617,46806,ApiServer_0,ThreadPoolExecu,0.019155,
+load,256,server,45618,46805,ApiServer_1,ThreadPoolExecu,0.018777,
+load,256,client,46725,46725,?,python,0.017643,
+load,256,client,48260,48300,?,Thread-21 (work,0.016509,1.000
+load,256,client,48193,48221,?,Thread-8 (worke,0.016509,1.000
+load,256,client,48193,48232,?,Thread-18 (work,0.016383,1.000
+load,256,client,48055,48097,?,Thread-19 (work,0.016131,
+load,256,client,48260,48296,?,Thread-17 (work,0.016131,1.000
+load,256,client,48260,48297,?,Thread-18 (work,0.016131,1.000
+load,256,client,48229,48261,?,Thread-14 (work,0.016131,1.000
+load,256,client,48193,48233,?,Thread-19 (work,0.016131,1.000
+load,256,client,48193,48234,?,Thread-20 (work,0.016131,1.000
+load,256,client,48193,48246,?,Thread-32 (work,0.016131,1.000
+load,256,client,48040,48051,?,Thread-7 (worke,0.016005,
+load,256,client,48260,48293,?,Thread-14 (work,0.016005,1.000
+load,256,client,48127,48175,?,Thread-27 (work,0.016005,1.000
+load,256,client,48040,48053,?,Thread-9 (worke,0.015879,
+load,256,client,48040,48059,?,Thread-14 (work,0.015879,
+load,256,client,48260,48281,?,Thread-2 (worke,0.015753,1.000
+load,256,client,48260,48286,?,Thread-7 (worke,0.015753,1.000
+load,256,client,48229,48275,?,Thread-28 (work,0.015753,1.000
+load,256,client,48193,48238,?,Thread-24 (work,0.015753,1.000
+load,256,client,48127,48160,?,Thread-12 (work,0.015753,1.000
+load,256,client,48055,48100,?,Thread-22 (work,0.015627,
+load,256,client,48260,48298,?,Thread-19 (work,0.015627,1.000
+load,256,client,48229,48254,?,Thread-8 (worke,0.015627,1.000
+load,256,client,48193,48220,?,Thread-7 (worke,0.015627,1.000
+load,256,client,48193,48222,?,Thread-9 (worke,0.015627,1.000
+load,256,client,48193,48236,?,Thread-22 (work,0.015627,1.000
+load,256,client,48127,48173,?,Thread-25 (work,0.015627,1.000
+load,256,client,48088,48123,?,Thread-9 (worke,0.015627,1.000
+load,256,client,48088,48132,?,Thread-17 (work,0.015627,1.000
+load,256,client,48088,48147,?,Thread-32 (work,0.015627,1.000
+load,256,client,48040,48048,?,Thread-4 (worke,0.015501,
+load,256,client,48040,48052,?,Thread-8 (worke,0.015501,
+load,256,client,48040,48071,?,Thread-26 (work,0.015501,
+load,256,client,48040,48073,?,Thread-28 (work,0.015501,
+load,256,client,48055,48107,?,Thread-29 (work,0.015501,
+load,256,client,48055,48108,?,Thread-30 (work,0.015501,
+load,256,client,48229,48256,?,Thread-10 (work,0.015501,1.000
+load,256,client,48229,48259,?,Thread-13 (work,0.015501,1.000
+load,256,client,48229,48264,?,Thread-17 (work,0.015501,1.000
+load,256,client,48229,48265,?,Thread-18 (work,0.015501,1.000
+load,256,client,48229,48268,?,Thread-21 (work,0.015501,1.000
+load,256,client,48193,48218,?,Thread-5 (worke,0.015501,1.000
+load,256,client,48193,48224,?,Thread-11 (work,0.015501,1.000
+load,256,client,48193,48225,?,Thread-12 (work,0.015501,1.000
+load,256,client,48193,48226,?,Thread-13 (work,0.015501,1.000
+load,256,client,48127,48161,?,Thread-13 (work,0.015501,1.000
+load,256,client,48088,48130,?,Thread-15 (work,0.015501,1.000
+load,256,client,48088,48138,?,Thread-23 (work,0.015501,1.000
+load,256,client,48040,48075,?,Thread-30 (work,0.015375,
+load,256,client,48055,48087,?,Thread-10 (work,0.015375,
+load,256,client,48055,48104,?,Thread-26 (work,0.015375,
+load,256,client,48260,48289,?,Thread-10 (work,0.015375,1.000
+load,256,client,48260,48303,?,Thread-24 (work,0.015375,1.000
+load,256,client,48229,48252,?,Thread-6 (worke,0.015375,1.000
+load,256,client,48229,48257,?,Thread-11 (work,0.015375,1.000
+load,256,client,48229,48258,?,Thread-12 (work,0.015375,1.000
+load,256,client,48229,48263,?,Thread-16 (work,0.015375,1.000
+load,256,client,48229,48270,?,Thread-23 (work,0.015375,1.000
+load,256,client,48193,48214,?,Thread-1 (worke,0.015375,1.000
+load,256,client,48193,48228,?,Thread-15 (work,0.015375,1.000
+load,256,client,48159,48190,?,Thread-10 (work,0.015375,1.000
+load,256,client,48159,48196,?,Thread-15 (work,0.015375,1.000
+load,256,client,48159,48203,?,Thread-22 (work,0.015375,1.000
+load,256,client,48159,48204,?,Thread-23 (work,0.015375,1.000
+load,256,client,48159,48209,?,Thread-28 (work,0.015375,1.000
+load,256,client,48159,48210,?,Thread-29 (work,0.015375,1.000
+load,256,client,48159,48212,?,Thread-31 (work,0.015375,1.000
+load,256,client,48127,48167,?,Thread-19 (work,0.015375,1.000
+load,256,client,48127,48170,?,Thread-22 (work,0.015375,1.000
+load,256,client,48088,48124,?,Thread-10 (work,0.015375,1.000
+load,256,client,48088,48129,?,Thread-14 (work,0.015375,1.000
+load,256,client,48088,48143,?,Thread-28 (work,0.015375,1.000
+load,256,client,48088,48144,?,Thread-29 (work,0.015375,1.000
+load,256,client,48088,48146,?,Thread-31 (work,0.015375,1.000
+load,256,client,48040,48064,?,Thread-19 (work,0.015249,
+load,256,client,48040,48065,?,Thread-20 (work,0.015249,
+load,256,client,48040,48068,?,Thread-23 (work,0.015249,
+load,256,client,48055,48081,?,Thread-4 (worke,0.015249,
+load,256,client,48055,48083,?,Thread-6 (worke,0.015249,
+load,256,client,48055,48090,?,Thread-12 (work,0.015249,
+load,256,client,48055,48099,?,Thread-21 (work,0.015249,
+load,256,client,48055,48105,?,Thread-27 (work,0.015249,
+load,256,client,48260,48294,?,Thread-15 (work,0.015249,1.000
+load,256,client,48260,48295,?,Thread-16 (work,0.015249,1.000
+load,256,client,48260,48305,?,Thread-26 (work,0.015249,1.000
+load,256,client,48229,48278,?,Thread-31 (work,0.015249,1.000
+load,256,client,48193,48219,?,Thread-6 (worke,0.015249,1.000
+load,256,client,48193,48230,?,Thread-16 (work,0.015249,1.000
+load,256,client,48193,48239,?,Thread-25 (work,0.015249,1.000
+load,256,client,48159,48181,?,Thread-1 (worke,0.015249,1.000
+load,256,client,48159,48192,?,Thread-12 (work,0.015249,1.000
+load,256,client,48159,48205,?,Thread-24 (work,0.015249,1.000
+load,256,client,48159,48208,?,Thread-27 (work,0.015249,1.000
+load,256,client,48159,48211,?,Thread-30 (work,0.015249,1.000
+load,256,client,48127,48148,?,Thread-1 (worke,0.015249,1.000
+load,256,client,48088,48128,?,Thread-13 (work,0.015249,1.000
+load,256,client,48088,48141,?,Thread-26 (work,0.015249,1.000
+load,256,client,48088,48145,?,Thread-30 (work,0.015249,1.000
+load,256,client,48040,48050,?,Thread-6 (worke,0.015123,
+load,256,client,48040,48063,?,Thread-18 (work,0.015123,
+load,256,client,48040,48066,?,Thread-21 (work,0.015123,
+load,256,client,48040,48072,?,Thread-27 (work,0.015123,
+load,256,client,48040,48077,?,Thread-32 (work,0.015123,
+load,256,client,48055,48080,?,Thread-3 (worke,0.015123,
+load,256,client,48055,48085,?,Thread-8 (worke,0.015123,
+load,256,client,48055,48086,?,Thread-9 (worke,0.015123,
+load,256,client,48055,48093,?,Thread-15 (work,0.015123,
+load,256,client,48055,48103,?,Thread-25 (work,0.015123,
+load,256,client,48055,48106,?,Thread-28 (work,0.015123,
+load,256,client,48260,48284,?,Thread-5 (worke,0.015123,1.000
+load,256,client,48260,48292,?,Thread-13 (work,0.015123,1.000
+load,256,client,48260,48301,?,Thread-22 (work,0.015123,1.000
+load,256,client,48260,48302,?,Thread-23 (work,0.015123,1.000
+load,256,client,48260,48308,?,Thread-29 (work,0.015123,1.000
+load,256,client,48229,48269,?,Thread-22 (work,0.015123,1.000
+load,256,client,48193,48215,?,Thread-2 (worke,0.015123,1.000
+load,256,client,48193,48216,?,Thread-3 (worke,0.015123,1.000
+load,256,client,48193,48217,?,Thread-4 (worke,0.015123,1.000
+load,256,client,48193,48237,?,Thread-23 (work,0.015123,1.000
+load,256,client,48193,48240,?,Thread-26 (work,0.015123,1.000
+load,256,client,48193,48242,?,Thread-28 (work,0.015123,1.000
+load,256,client,48193,48245,?,Thread-31 (work,0.015123,1.000
+load,256,client,48159,48185,?,Thread-5 (worke,0.015123,1.000
+load,256,client,48127,48176,?,Thread-28 (work,0.015123,1.000
+load,256,client,48088,48117,?,Thread-3 (worke,0.015123,1.000
+load,256,client,48088,48118,?,Thread-4 (worke,0.015123,1.000
+load,256,client,48088,48125,?,Thread-11 (work,0.015123,1.000
+load,256,client,48088,48133,?,Thread-18 (work,0.015123,1.000
+load,256,client,48088,48136,?,Thread-21 (work,0.015123,1.000
+load,256,client,48040,48045,?,Thread-1 (worke,0.014997,
+load,256,client,48040,48056,?,Thread-11 (work,0.014997,
+load,256,client,48040,48076,?,Thread-31 (work,0.014997,
+load,256,client,48055,48078,?,Thread-1 (worke,0.014997,
+load,256,client,48055,48091,?,Thread-13 (work,0.014997,
+load,256,client,48055,48110,?,Thread-32 (work,0.014997,
+load,256,client,48260,48285,?,Thread-6 (worke,0.014997,1.000
+load,256,client,48260,48287,?,Thread-8 (worke,0.014997,1.000
+load,256,client,48260,48290,?,Thread-11 (work,0.014997,1.000
+load,256,client,48260,48304,?,Thread-25 (work,0.014997,1.000
+load,256,client,48260,48311,?,Thread-32 (work,0.014997,1.000
+load,256,client,48229,48250,?,Thread-4 (worke,0.014997,1.000
+load,256,client,48229,48251,?,Thread-5 (worke,0.014997,1.000
+load,256,client,48229,48253,?,Thread-7 (worke,0.014997,1.000
+load,256,client,48193,48227,?,Thread-14 (work,0.014997,1.000
+load,256,client,48193,48241,?,Thread-27 (work,0.014997,1.000
+load,256,client,48159,48186,?,Thread-6 (worke,0.014997,1.000
+load,256,client,48159,48187,?,Thread-7 (worke,0.014997,1.000
+load,256,client,48159,48188,?,Thread-8 (worke,0.014997,1.000
+load,256,client,48159,48189,?,Thread-9 (worke,0.014997,1.000
+load,256,client,48159,48191,?,Thread-11 (work,0.014997,1.000
+load,256,client,48159,48194,?,Thread-13 (work,0.014997,1.000
+load,256,client,48159,48201,?,Thread-20 (work,0.014997,1.000
+load,256,client,48159,48202,?,Thread-21 (work,0.014997,1.000
+load,256,client,48127,48149,?,Thread-2 (worke,0.014997,1.000
+load,256,client,48127,48150,?,Thread-3 (worke,0.014997,1.000
+load,256,client,48127,48153,?,Thread-6 (worke,0.014997,1.000
+load,256,client,48127,48158,?,Thread-11 (work,0.014997,1.000
+load,256,client,48127,48164,?,Thread-16 (work,0.014997,1.000
+load,256,client,48127,48174,?,Thread-26 (work,0.014997,1.000
+load,256,client,48127,48177,?,Thread-29 (work,0.014997,1.000
+load,256,client,48127,48180,?,Thread-32 (work,0.014997,1.000
+load,256,client,48040,48047,?,Thread-3 (worke,0.014871,
+load,256,client,48055,48089,?,Thread-11 (work,0.014871,
+load,256,client,48055,48092,?,Thread-14 (work,0.014871,
+load,256,client,48055,48095,?,Thread-17 (work,0.014871,
+load,256,client,48055,48098,?,Thread-20 (work,0.014871,
+load,256,client,48055,48101,?,Thread-23 (work,0.014871,
+load,256,client,48055,48102,?,Thread-24 (work,0.014871,
+load,256,client,48260,48280,?,Thread-1 (worke,0.014871,1.000
+load,256,client,48260,48291,?,Thread-12 (work,0.014871,1.000
+load,256,client,48260,48306,?,Thread-27 (work,0.014871,1.000
+load,256,client,48260,48307,?,Thread-28 (work,0.014871,1.000
+load,256,client,48229,48247,?,Thread-1 (worke,0.014871,1.000
+load,256,client,48229,48255,?,Thread-9 (worke,0.014871,1.000
+load,256,client,48229,48267,?,Thread-20 (work,0.014871,1.000
+load,256,client,48229,48271,?,Thread-24 (work,0.014871,1.000
+load,256,client,48229,48276,?,Thread-29 (work,0.014871,1.000
+load,256,client,48193,48231,?,Thread-17 (work,0.014871,1.000
+load,256,client,48159,48198,?,Thread-17 (work,0.014871,1.000
+load,256,client,48159,48213,?,Thread-32 (work,0.014871,1.000
+load,256,client,48127,48154,?,Thread-7 (worke,0.014871,1.000
+load,256,client,48127,48157,?,Thread-10 (work,0.014871,1.000
+load,256,client,48127,48162,?,Thread-14 (work,0.014871,1.000
+load,256,client,48088,48119,?,Thread-5 (worke,0.014871,1.000
+load,256,client,48088,48120,?,Thread-6 (worke,0.014871,1.000
+load,256,client,48088,48122,?,Thread-8 (worke,0.014871,1.000
+load,256,client,48088,48126,?,Thread-12 (work,0.014871,1.000
+load,256,client,48088,48131,?,Thread-16 (work,0.014871,1.000
+load,256,client,48088,48135,?,Thread-20 (work,0.014871,1.000
+load,256,client,48040,48049,?,Thread-5 (worke,0.014745,
+load,256,client,48040,48054,?,Thread-10 (work,0.014745,
+load,256,client,48040,48061,?,Thread-16 (work,0.014745,
+load,256,client,48040,48069,?,Thread-24 (work,0.014745,
+load,256,client,48040,48070,?,Thread-25 (work,0.014745,
+load,256,client,48040,48074,?,Thread-29 (work,0.014745,
+load,256,client,48055,48079,?,Thread-2 (worke,0.014745,
+load,256,client,48260,48283,?,Thread-4 (worke,0.014745,1.000
+load,256,client,48260,48288,?,Thread-9 (worke,0.014745,1.000
+load,256,client,48260,48309,?,Thread-30 (work,0.014745,1.000
+load,256,client,48260,48310,?,Thread-31 (work,0.014745,1.000
+load,256,client,48229,48266,?,Thread-19 (work,0.014745,1.000
+load,256,client,48229,48273,?,Thread-26 (work,0.014745,1.000
+load,256,client,48229,48277,?,Thread-30 (work,0.014745,1.000
+load,256,client,48193,48235,?,Thread-21 (work,0.014745,1.000
+load,256,client,48193,48243,?,Thread-29 (work,0.014745,1.000
+load,256,client,48159,48183,?,Thread-3 (worke,0.014745,1.000
+load,256,client,48159,48195,?,Thread-14 (work,0.014745,1.000
+load,256,client,48159,48199,?,Thread-18 (work,0.014745,1.000
+load,256,client,48159,48206,?,Thread-25 (work,0.014745,1.000
+load,256,client,48159,48207,?,Thread-26 (work,0.014745,1.000
+load,256,client,48127,48155,?,Thread-8 (worke,0.014745,1.000
+load,256,client,48127,48156,?,Thread-9 (worke,0.014745,1.000
+load,256,client,48127,48163,?,Thread-15 (work,0.014745,1.000
+load,256,client,48127,48168,?,Thread-20 (work,0.014745,1.000
+load,256,client,48127,48169,?,Thread-21 (work,0.014745,1.000
+load,256,client,48127,48172,?,Thread-24 (work,0.014745,1.000
+load,256,client,48088,48137,?,Thread-22 (work,0.014745,1.000
+load,256,client,48088,48142,?,Thread-27 (work,0.014745,1.000
+load,256,client,48040,48062,?,Thread-17 (work,0.014619,
+load,256,client,48055,48082,?,Thread-5 (worke,0.014619,
+load,256,client,48055,48084,?,Thread-7 (worke,0.014619,
+load,256,client,48055,48109,?,Thread-31 (work,0.014619,
+load,256,client,48260,48282,?,Thread-3 (worke,0.014619,1.000
+load,256,client,48260,48299,?,Thread-20 (work,0.014619,1.000
+load,256,client,48229,48274,?,Thread-27 (work,0.014619,1.000
+load,256,client,48193,48244,?,Thread-30 (work,0.014619,1.000
+load,256,client,48159,48182,?,Thread-2 (worke,0.014619,1.000
+load,256,client,48159,48184,?,Thread-4 (worke,0.014619,1.000
+load,256,client,48127,48151,?,Thread-4 (worke,0.014619,1.000
+load,256,client,48127,48171,?,Thread-23 (work,0.014619,1.000
+load,256,client,48127,48179,?,Thread-31 (work,0.014619,1.000
+load,256,client,48088,48134,?,Thread-19 (work,0.014619,1.000
+load,256,client,48088,48139,?,Thread-24 (work,0.014619,1.000
+load,256,client,48040,48046,?,Thread-2 (worke,0.014493,
+load,256,client,48055,48096,?,Thread-18 (work,0.014493,
+load,256,client,48229,48249,?,Thread-3 (worke,0.014493,1.000
+load,256,client,48229,48262,?,Thread-15 (work,0.014493,1.000
+load,256,client,48193,48223,?,Thread-10 (work,0.014493,1.000
+load,256,client,48159,48197,?,Thread-16 (work,0.014493,1.000
+load,256,client,48127,48165,?,Thread-17 (work,0.014493,1.000
+load,256,client,48127,48166,?,Thread-18 (work,0.014493,1.000
+load,256,client,48088,48114,?,Thread-1 (worke,0.014493,1.000
+load,256,client,48040,48057,?,Thread-12 (work,0.014367,
+load,256,client,48040,48058,?,Thread-13 (work,0.014367,
+load,256,client,48040,48060,?,Thread-15 (work,0.014367,
+load,256,client,48055,48094,?,Thread-16 (work,0.014367,
+load,256,client,48229,48248,?,Thread-2 (worke,0.014367,1.000
+load,256,client,48229,48272,?,Thread-25 (work,0.014367,1.000
+load,256,client,48159,48200,?,Thread-19 (work,0.014367,1.000
+load,256,client,48088,48121,?,Thread-7 (worke,0.014367,1.000
+load,256,client,48040,48067,?,Thread-22 (work,0.014240,
+load,256,client,48127,48178,?,Thread-30 (work,0.014240,1.000
+load,256,client,48088,48115,?,Thread-2 (worke,0.014240,1.000
+load,256,client,48088,48140,?,Thread-25 (work,0.014240,1.000
+load,256,client,48229,48279,?,Thread-32 (work,0.014114,1.000
+load,256,client,48127,48152,?,Thread-5 (worke,0.014114,1.000
+load,256,server,45618,46799,ApiServer_1,AnyIO worker th,0.013484,
+load,256,server,45617,46667,ApiServer_0,AnyIO worker th,0.008822,
+load,256,server,45616,46609,EngineCore,ZMQbg/IO/0,0.006301,
+load,256,server,45617,46165,ApiServer_0,ZMQbg/IO/1,0.006049,
+load,256,server,45616,46113,EngineCore,gloo_tcp_loop,0.003907,
+load,256,server,45616,46117,EngineCore,gloo_tcp_loop,0.003907,
+load,256,server,45616,46122,EngineCore,gloo_tcp_loop,0.003907,
+load,256,server,45616,46132,EngineCore,gloo_tcp_loop,0.003907,
+load,256,server,45616,46137,EngineCore,gloo_tcp_loop,0.003907,
+load,256,server,45616,46127,EngineCore,gloo_tcp_loop,0.003781,
+load,256,server,45616,46606,EngineCore,ZMQbg/IO/0,0.003781,
+load,256,server,45618,46168,ApiServer_1,ZMQbg/IO/1,0.003529,
+load,256,server,45618,46167,ApiServer_1,ZMQbg/IO/0,0.002520,
+load,256,client,48088,48332,?,QueueFeederThre,0.002142,3.000
+load,256,client,48229,48330,?,QueueFeederThre,0.002016,3.000
+load,256,client,48127,48329,?,QueueFeederThre,0.002016,3.000
+load,256,client,48260,48337,?,QueueFeederThre,0.002016,4.000
+load,256,client,48193,48339,?,QueueFeederThre,0.002016,4.000
+load,256,client,48055,48338,?,QueueFeederThre,0.002016,4.000
+load,256,client,48040,48331,?,QueueFeederThre,0.001890,3.000
+load,256,client,48159,48344,?,QueueFeederThre,0.001890,5.000
+load,256,client,48159,48159,?,python,0.001638,1.000
+load,256,client,48229,48229,?,python,0.001008,1.000
+load,256,client,48127,48127,?,python,0.001008,1.000
+load,256,client,48260,48260,?,python,0.000882,1.000
+load,256,client,48193,48193,?,python,0.000882,1.000
+load,256,server,45616,46141,EngineCore,cuda-EvtHandlr,0.000756,
+load,256,server,45616,46142,EngineCore,VLLM::EngineCor,0.000630,
+load,256,client,48088,48088,?,python,0.000630,
+load,256,server,45616,46109,EngineCore,pt_nccl_watchdg,0.000504,
+load,256,server,45616,46116,EngineCore,pt_nccl_watchdg,0.000504,
+load,256,server,45616,46121,EngineCore,pt_nccl_watchdg,0.000504,
+load,256,server,45616,46126,EngineCore,pt_nccl_watchdg,0.000504,
+load,256,server,45616,46131,EngineCore,pt_nccl_watchdg,0.000504,
+load,256,server,45616,46110,EngineCore,pt_nccl_watchdg,0.000378,
+load,256,server,45616,46136,EngineCore,pt_nccl_watchdg,0.000378,
+load,256,server,45616,46111,EngineCore,pt_nccl_heartbt,0.000252,
+load,256,server,45357,46611,MainProcess,Thread-1 (monit,0.000126,
+idle,256,client,all,,,,0.012876,
+idle,256,server,all,,,,0.064381,
+idle,256,server,45616,,EngineCore,VLLM::EngineCor,0.031695,
+idle,256,server,45617,,ApiServer_0,VLLM::APIServer,0.019810,
+idle,256,server,45618,,ApiServer_1,VLLM::APIServer,0.011886,
+idle,256,client,46725,,?,python,0.010895,
+idle,256,client,47405,,?,python,0.001981,
+idle,256,server,45357,,MainProcess,vllm,0.000990,
+idle,256,server,45617,46667,ApiServer_0,AnyIO worker th,0.015848,
+idle,256,client,46725,46725,?,python,0.011886,
+idle,256,server,45618,46799,ApiServer_1,AnyIO worker th,0.006933,
+idle,256,server,45617,45617,ApiServer_0,VLLM::APIServer,0.004952,
+idle,256,server,45616,46117,EngineCore,gloo_tcp_loop,0.004952,
+idle,256,server,45616,46132,EngineCore,gloo_tcp_loop,0.004952,
+idle,256,server,45616,46113,EngineCore,gloo_tcp_loop,0.003962,
+idle,256,server,45616,46122,EngineCore,gloo_tcp_loop,0.003962,
+idle,256,server,45616,46127,EngineCore,gloo_tcp_loop,0.003962,
+idle,256,server,45616,46137,EngineCore,gloo_tcp_loop,0.003962,
+idle,256,server,45618,45618,ApiServer_1,VLLM::APIServer,0.002971,
+idle,256,client,47405,47405,?,python,0.001981,
+idle,256,server,45616,46110,EngineCore,pt_nccl_watchdg,0.000990,
+idle,256,server,45616,46136,EngineCore,pt_nccl_watchdg,0.000990,
+idle,256,server,45616,46141,EngineCore,cuda-EvtHandlr,0.000990,
