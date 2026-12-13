@@ -10,3 +10,12 @@
 2026-12-13T11:18:05Z sd-base-code profile captured
 2026-12-13T11:18:37Z sd-base-code server stopped
 2026-12-13T11:18:42Z sd-base-code VALID
+2026-12-13T11:18:57Z sd-base-filler start: config sd-base-filler.toml
+2026-12-13T11:20:12Z sd-base-filler server healthy after 49 s, pid 15163, num_gpu_blocks 5504
+2026-12-13T11:20:15Z sd-base-filler error: RunError: load exited with 1; see logs/load.log
+2026-12-13T11:22:49Z sd-base-filler start: config sd-base-filler.toml
+2026-12-13T11:24:03Z sd-base-filler server healthy after 47 s, pid 16640, num_gpu_blocks 5504
+2026-12-13T11:27:51Z sd-base-filler load done
+2026-12-13T11:28:24Z sd-base-filler server stopped
+2026-12-13T11:28:27Z sd-base-filler VALID
+2026-12-13T11:28:43Z sd-eagle3-chat start: config sd-eagle3-chat.toml
