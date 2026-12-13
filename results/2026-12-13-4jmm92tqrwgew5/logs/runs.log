@@ -46,3 +46,8 @@
 2026-12-13T17:41:26Z sd-base-chat-mid server stopped
 2026-12-13T17:41:29Z sd-base-chat-mid VALID
 2026-12-13T17:41:29Z sd-eagle3-chat-mid start: config sd-eagle3-chat-mid.toml
+2026-12-13T17:43:16Z sd-eagle3-chat-mid server healthy after 81 s, pid 42402, num_gpu_blocks 4848
+2026-12-13T17:47:36Z sd-eagle3-chat-mid load done
+2026-12-13T17:48:11Z sd-eagle3-chat-mid server stopped
+2026-12-13T17:48:13Z sd-eagle3-chat-mid VALID
+2026-12-13T17:48:13Z sd-suffix-adaptive-chat-ctx512 start: config sd-suffix-adaptive-chat-ctx512.toml
