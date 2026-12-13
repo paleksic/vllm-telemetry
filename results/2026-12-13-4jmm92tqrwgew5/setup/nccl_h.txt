@@ -1,0 +1,4 @@
+/usr/local/lib/python3.14/dist-packages/nvidia/nccl/include/nccl.h
+/usr/local/lib/python3.14/dist-packages/torch/include/torch/csrc/cuda/nccl.h
+/usr/local/lib/python3.14/dist-packages/nvidia/nccl/include/nccl.h
+/usr/local/lib/python3.14/dist-packages/torch/include/torch/csrc/cuda/nccl.h

@@ -1,0 +1,2 @@
+/sys/fs/cgroup/memory.max:250999996416
+/sys/fs/cgroup/cpu.max:2210000 100000
