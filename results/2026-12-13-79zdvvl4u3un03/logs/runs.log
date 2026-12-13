@@ -31,3 +31,9 @@
 2026-12-13T11:43:36Z sd-eagle3-code server stopped
 2026-12-13T11:43:39Z sd-eagle3-code VALID
 2026-12-13T11:43:46Z sd-eagle3-dynamic-chat start: config sd-eagle3-dynamic-chat.toml
+2026-12-13T11:45:31Z sd-eagle3-dynamic-chat server healthy after 79 s, pid 27167, num_gpu_blocks 4920
+2026-12-13T11:50:43Z sd-eagle3-dynamic-chat load done
+2026-12-13T11:51:17Z sd-eagle3-dynamic-chat profile captured
+2026-12-13T11:51:51Z sd-eagle3-dynamic-chat server stopped
+2026-12-13T11:51:55Z sd-eagle3-dynamic-chat VALID
+2026-12-13T11:52:01Z sd-eagle3-dynamic-code start: config sd-eagle3-dynamic-code.toml
