@@ -14,3 +14,8 @@
 2026-12-13T16:58:02Z sd-suffix-edit server stopped
 2026-12-13T16:58:04Z sd-suffix-edit VALID
 2026-12-13T16:58:04Z sd-suffix-nocorpus-edit start: config sd-suffix-nocorpus-edit.toml
+2026-12-13T16:59:26Z sd-suffix-nocorpus-edit server healthy after 55 s, pid 18934, num_gpu_blocks 5368
+2026-12-13T17:05:30Z sd-suffix-nocorpus-edit load done
+2026-12-13T17:06:04Z sd-suffix-nocorpus-edit server stopped
+2026-12-13T17:06:07Z sd-suffix-nocorpus-edit VALID
+2026-12-13T17:06:07Z sd-suffix-adaptive-edit start: config sd-suffix-adaptive-edit.toml
