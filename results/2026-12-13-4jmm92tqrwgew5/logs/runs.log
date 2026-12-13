@@ -34,3 +34,8 @@
 2026-12-13T17:25:42Z sd-suffix-adaptive-filler server stopped
 2026-12-13T17:25:44Z sd-suffix-adaptive-filler VALID
 2026-12-13T17:25:44Z sd-suffix-filler-rev start: config sd-suffix-filler-rev.toml
+2026-12-13T17:27:07Z sd-suffix-filler-rev server healthy after 57 s, pid 33705, num_gpu_blocks 5360
+2026-12-13T17:29:37Z sd-suffix-filler-rev load done
+2026-12-13T17:30:12Z sd-suffix-filler-rev server stopped
+2026-12-13T17:30:13Z sd-suffix-filler-rev VALID
+2026-12-13T17:30:14Z sd-eagle3-k0-chat start: config sd-eagle3-k0-chat.toml
