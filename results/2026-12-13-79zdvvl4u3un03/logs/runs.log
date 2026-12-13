@@ -43,3 +43,9 @@
 2026-12-13T11:58:21Z sd-eagle3-dynamic-code server stopped
 2026-12-13T11:58:24Z sd-eagle3-dynamic-code VALID
 2026-12-13T11:58:29Z sd-suffix-chat start: config sd-suffix-chat.toml
+2026-12-13T12:00:24Z sd-suffix-chat server healthy after 89 s, pid 34286, num_gpu_blocks 5360
+2026-12-13T12:08:09Z sd-suffix-chat load done
+2026-12-13T12:08:47Z sd-suffix-chat profile captured
+2026-12-13T12:09:19Z sd-suffix-chat server stopped
+2026-12-13T12:09:24Z sd-suffix-chat VALID
+2026-12-13T12:09:30Z sd-suffix-code start: config sd-suffix-code.toml
