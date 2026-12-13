@@ -1,0 +1,12 @@
+# wall_anchor_unix: 1797160297.463928
+# wall_anchor_utc: 2026-12-13T11:11:37.463928+00:00
+# monotonic_anchor: 2213546.948390
+# base_url: http://127.0.0.1:8000
+# model: Qwen/Qwen3-8B
+# target_prompt_tokens: 128
+# prompt_part: question
+# prompt_tokens_max: 256
+step,purpose,request_id,filler_words,t_send,t_end,prompt_tokens,completion_tokens,finish_reason,http_status,error
+0,row_check,REQ-900000,,2213923.239967,2213923.260244,218,1,length,200,
+1,row_check,REQ-900001,,2213923.260582,2213923.282694,220,1,length,200,
+2,row_check,REQ-900002,,2213923.283046,2213923.308483,217,1,length,200,

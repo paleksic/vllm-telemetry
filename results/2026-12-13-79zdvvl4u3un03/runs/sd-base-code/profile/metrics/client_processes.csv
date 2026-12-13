@@ -1,0 +1,7 @@
+# wall_anchor_unix: 1797160297.463928
+# wall_anchor_utc: 2026-12-13T11:11:37.463928+00:00
+# monotonic_anchor: 2213546.948390
+# base_url: http://127.0.0.1:8000
+# model: Qwen/Qwen3-8B
+level,process,pid,workers,first_worker,last_worker,t_ready,t_go,t_go_seen,go_offset_ms,exitcode
+16,0,14743,16,0,15,2213923.466296,2213923.466567,2213923.466636,0.069,0

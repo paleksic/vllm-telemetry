@@ -4,3 +4,9 @@
 2026-12-13T11:10:23Z sd-base-chat profile captured
 2026-12-13T11:10:57Z sd-base-chat server stopped
 2026-12-13T11:11:01Z sd-base-chat VALID
+2026-12-13T11:11:37Z sd-base-code start: config sd-base-code.toml
+2026-12-13T11:12:52Z sd-base-code server healthy after 49 s, pid 11619, num_gpu_blocks 5504
+2026-12-13T11:17:51Z sd-base-code load done
+2026-12-13T11:18:05Z sd-base-code profile captured
+2026-12-13T11:18:37Z sd-base-code server stopped
+2026-12-13T11:18:42Z sd-base-code VALID

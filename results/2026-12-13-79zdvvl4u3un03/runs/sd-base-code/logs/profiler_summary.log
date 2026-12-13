@@ -1,0 +1,6 @@
+read rank0.1797160676250174826.pt.trace.json.gz: 102700 kernels, 1.1 s so far
+wrote results/2026-12-13-79zdvvl4u3un03/runs/sd-base-code/summary/profiler_summary.csv: 53 rows
+wrote results/2026-12-13-79zdvvl4u3un03/runs/sd-base-code/summary/profiler_pairs.csv: 197 rows
+wrote results/2026-12-13-79zdvvl4u3un03/runs/sd-base-code/summary/profiler_steps.csv: 394 rows
+wrote results/2026-12-13-79zdvvl4u3un03/runs/sd-base-code/summary/profiler_timeline.csv: 846 rows
+profiler_summary took 3.4 s
