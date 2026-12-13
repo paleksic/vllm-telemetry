@@ -1,0 +1,58 @@
+# source: bench/analyze/profiler_summary.py; profile/traces/*.pt.trace.json.gz, config/server_argv.txt, profile/metrics/requests.csv, metrics/requests.csv
+# classes (first match, else other): collective: ^ncclDevKernel_|allreduce|all_reduce|cross_device_reduce; moe_gemm: fused_moe_kernel|fp8_blockscale_gemm|moe_gemm|grouped_gemm; moe_other: moe|topkgating|cutlass_kernels::finalize|expandinputrows; attention: gated_delta|gdn|_qsa_|fmha|flash_?attn|attention|causal_conv
+# rank all: pairs annotated on every rank; a pair's tokens and gpu_dur_ms are the largest of its ranks
+# rank requests: successful measured requests of the profile load and of the sweep at the same level; nearest-rank percentiles
+rank,stat,value
+rank0,cpu_steps,85
+rank0,gpu_steps,83
+rank0,unannotated_steps,83
+rank0,window_start_us,6306035742228.702
+rank0,window_end_us,6306036559452.313
+rank0,step_ms_sum,678.285
+rank0,step_ms_median,6.612
+rank0,collective_ms,0
+rank0,moe_gemm_ms,0
+rank0,moe_other_ms,0
+rank0,attention_ms,51.180
+rank0,other_ms,576.340
+rank0,busy_ms,626.846
+rank0,idle_in_steps_ms,51.438
+rank0,gap_between_steps_ms,1.778
+rank0,unannotated_ms,137.161
+rank0,top_attention_1,"33.347 void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cute::tuple<cute::C<64>, cute::C<128>, cute::C<128> >, 128, cutlass::bfloat16_t, float, cutlass::arch::Sm90, true, false, false, true, true, false, false, false, true, true, true, true, false, cutlass::bfloat16_t, 1>, flash::CollectiveEpilogueFwd<cute::tuple<cute::C<64>, cute::C<128>, cute::C<128> >, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cutlass::bfloat16_t, cutlass::arch::Sm90, 128, true, true, true, false, 1>, flash::VarlenDynamicPersistentTileScheduler<64, 128, 128, 128, true, true, true, true, false, true> > > >(flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cute::tuple<cute::C<64>, cute::C<128>, cute::C<128> >, 128, cutlass::bfloat16_t, float, cutlass::arch::Sm90, true, false, false, true, true, false, false, false, true, true, true, true, false, cutlass::bfloat16_t, 1>, flash::CollectiveEpilogueFwd<cute::tuple<cute::C<64>, cute::C<128>, cute::C<128> >, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cutlass::bfloat16_t, cutlass::arch::Sm90, 128, true, true, true, false, 1>, flash::VarlenDynamicPersistentTileScheduler<64, 128, 128, 128, true, true, true, true, false, true> > >::Params)"
+rank0,top_attention_2,"8.512 void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cute::tuple<cute::C<128>, cute::C<128>, cute::C<128> >, 128, cutlass::bfloat16_t, float, cutlass::arch::Sm90, true, false, false, true, true, false, false, false, true, true, true, true, false, cutlass::bfloat16_t, 1>, flash::CollectiveEpilogueFwd<cute::tuple<cute::C<128>, cute::C<128>, cute::C<128> >, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cutlass::bfloat16_t, cutlass::arch::Sm90, 256, true, true, true, false, 1>, flash::VarlenDynamicPersistentTileScheduler<128, 128, 256, 128, true, true, true, true, false, true> > > >(flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cute::tuple<cute::C<128>, cute::C<128>, cute::C<128> >, 128, cutlass::bfloat16_t, float, cutlass::arch::Sm90, true, false, false, true, true, false, false, false, true, true, true, true, false, cutlass::bfloat16_t, 1>, flash::CollectiveEpilogueFwd<cute::tuple<cute::C<128>, cute::C<128>, cute::C<128> >, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cutlass::bfloat16_t, cutlass::arch::Sm90, 256, true, true, true, false, 1>, flash::VarlenDynamicPersistentTileScheduler<128, 128, 256, 128, true, true, true, true, false, true> > >::Params)"
+rank0,top_attention_3,"7.733 void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cute::C<8>, cute::C<128> >, 5, 256, 1, false, true, cutlass::bfloat16_t, float, cutlass::arch::Sm90> >(flash::FlashAttnFwdCombine<cute::tuple<cute::C<8>, cute::C<128> >, 5, 256, 1, false, true, cutlass::bfloat16_t, float, cutlass::arch::Sm90>::Params)"
+rank0,top_attention_4,"1.587 void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cute::tuple<cute::C<128>, cute::C<128>, cute::C<128> >, 128, cutlass::bfloat16_t, float, cutlass::arch::Sm90, true, false, false, true, true, false, false, false, true, true, true, false, false, cutlass::bfloat16_t, 4>, flash::CollectiveEpilogueFwd<cute::tuple<cute::C<128>, cute::C<128>, cute::C<128> >, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cutlass::bfloat16_t, cutlass::arch::Sm90, 256, true, true, false, false, 4>, flash::VarlenDynamicPersistentTileScheduler<128, 128, 256, 128, false, true, true, true, false, true> > > >(flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cute::tuple<cute::C<128>, cute::C<128>, cute::C<128> >, 128, cutlass::bfloat16_t, float, cutlass::arch::Sm90, true, false, false, true, true, false, false, false, true, true, true, false, false, cutlass::bfloat16_t, 4>, flash::CollectiveEpilogueFwd<cute::tuple<cute::C<128>, cute::C<128>, cute::C<128> >, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cutlass::bfloat16_t, cutlass::arch::Sm90, 256, true, true, false, false, 4>, flash::VarlenDynamicPersistentTileScheduler<128, 128, 256, 128, false, true, true, true, false, true> > >::Params)"
+rank0,top_other_1,95.071 nvjet_sm90_tst_192x64_64x6_2x1_v_bz_TNT
+rank0,top_other_2,52.881 nvjet_sm90_tst_64x64_64x13_2x1_v_bz_splitK_TNT
+rank0,top_other_3,32.157 nvjet_sm90_tst_192x8_64x8_2x1_v_bz_TNT
+rank0,top_other_4,28.230 nvjet_sm90_tst_48x64_64x15_2x1_v_bz_TNN
+rank0,top_other_5,26.603 nvjet_sm90_tst_192x160_64x4_1x2_h_bz_coopB_TNT
+all,pairs_complete,83
+all,max_cudagraph_capture_size,2304
+all,pairs_tokens_le_2304_n,82
+all,pairs_tokens_le_2304_gpu_dur_ms_min,6.261
+all,pairs_tokens_le_2304_gpu_dur_ms_max,31.940
+all,pairs_tokens_gt_2304_n,1
+all,pairs_tokens_gt_2304_gpu_dur_ms_min,64.961
+all,pairs_tokens_gt_2304_gpu_dur_ms_max,64.961
+all,pairs_prefill_ranks_0_n,71
+all,pairs_prefill_ranks_0_gpu_dur_ms_min,6.261
+all,pairs_prefill_ranks_0_gpu_dur_ms_max,6.727
+all,pairs_prefill_ranks_1_n,12
+all,pairs_prefill_ranks_1_gpu_dur_ms_min,7.552
+all,pairs_prefill_ranks_1_gpu_dur_ms_max,64.961
+requests,profile_level_16_n,32
+requests,profile_level_16_completion_tokens_min,64
+requests,profile_level_16_completion_tokens_max,64
+requests,profile_level_16_max_gap_ms_p50,18.740
+requests,profile_level_16_max_gap_ms_p95,30.778
+requests,profile_level_16_max_gap_ms_max,30.920
+requests,profile_level_16_median_gap_ms_p50,8.302
+requests,sweep_level_16_n,256
+requests,sweep_level_16_completion_tokens_min,256
+requests,sweep_level_16_completion_tokens_max,256
+requests,sweep_level_16_max_gap_ms_p50,19.979
+requests,sweep_level_16_max_gap_ms_p95,27.014
+requests,sweep_level_16_max_gap_ms_max,49.398
+requests,sweep_level_16_median_gap_ms_p50,8.403
