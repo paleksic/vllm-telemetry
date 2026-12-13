@@ -1,0 +1,10 @@
+=== nvidia-smi --query-gpu=index,uuid,memory.used --format=csv (exit 0)
+index, uuid, memory.used [MiB]
+0, GPU-5f9daf98-45e4-6cb6-d8a4-811d35a68ba4, 0 MiB
+=== nvidia-smi --query-compute-apps=pid,gpu_uuid,used_memory --format=csv (exit 0)
+pid, gpu_uuid, used_gpu_memory [MiB]
+=== ls -la /dev/shm (exit 0)
+total 0
+drwxrwxrwt 2 root root  40 Dec 13 12:57 .
+drwxr-xr-x 6 root root 460 Dec 13 10:45 ..
+=== pgrep -fa ^/usr/bin/python(3(\.[0-9]+)?)?( |$)|(^| )/usr/local/bin/vllm( |$)|^VLLM:: (exit 1)

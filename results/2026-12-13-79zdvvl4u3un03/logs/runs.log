@@ -77,3 +77,8 @@
 2026-12-13T12:49:06Z sd-suffix-nocorpus-chat server stopped
 2026-12-13T12:49:09Z sd-suffix-nocorpus-chat VALID
 2026-12-13T12:49:16Z sd-suffix-nocorpus-code start: config sd-suffix-nocorpus-code.toml
+2026-12-13T12:50:35Z sd-suffix-nocorpus-code server healthy after 53 s, pid 57505, num_gpu_blocks 5368
+2026-12-13T12:57:50Z sd-suffix-nocorpus-code load done
+2026-12-13T12:58:23Z sd-suffix-nocorpus-code server stopped
+2026-12-13T12:58:26Z sd-suffix-nocorpus-code VALID
+2026-12-13T12:58:33Z sd-suffix-nocorpus-filler start: config sd-suffix-nocorpus-filler.toml
