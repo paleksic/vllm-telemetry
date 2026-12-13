@@ -87,3 +87,9 @@
 2026-12-13T13:07:29Z sd-suffix-nocorpus-filler server stopped
 2026-12-13T13:07:31Z sd-suffix-nocorpus-filler VALID
 2026-12-13T13:07:36Z sd-base-chat-autoattn start: config sd-base-chat-autoattn.toml
+2026-12-13T13:09:11Z sd-base-chat-autoattn server healthy after 69 s, pid 65572, num_gpu_blocks 5504
+2026-12-13T13:15:10Z sd-base-chat-autoattn load done
+2026-12-13T13:15:44Z sd-base-chat-autoattn profile captured
+2026-12-13T13:16:17Z sd-base-chat-autoattn server stopped
+2026-12-13T13:16:22Z sd-base-chat-autoattn VALID
+2026-12-13T13:16:30Z sd-base-chat-r2 start: config sd-base-chat-r2.toml
