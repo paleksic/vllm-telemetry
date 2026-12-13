@@ -9,3 +9,8 @@
 2026-12-13T16:49:48Z sd-base-edit-r2 server stopped
 2026-12-13T16:49:51Z sd-base-edit-r2 VALID
 2026-12-13T16:49:51Z sd-suffix-edit start: config sd-suffix-edit.toml
+2026-12-13T16:51:42Z sd-suffix-edit server healthy after 85 s, pid 14833, num_gpu_blocks 5360
+2026-12-13T16:57:28Z sd-suffix-edit load done
+2026-12-13T16:58:02Z sd-suffix-edit server stopped
+2026-12-13T16:58:04Z sd-suffix-edit VALID
+2026-12-13T16:58:04Z sd-suffix-nocorpus-edit start: config sd-suffix-nocorpus-edit.toml
