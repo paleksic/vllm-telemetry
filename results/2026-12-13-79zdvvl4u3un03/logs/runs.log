@@ -93,3 +93,8 @@
 2026-12-13T13:16:17Z sd-base-chat-autoattn server stopped
 2026-12-13T13:16:22Z sd-base-chat-autoattn VALID
 2026-12-13T13:16:30Z sd-base-chat-r2 start: config sd-base-chat-r2.toml
+2026-12-13T13:17:45Z sd-base-chat-r2 server healthy after 49 s, pid 69720, num_gpu_blocks 5504
+2026-12-13T13:23:36Z sd-base-chat-r2 load done
+2026-12-13T13:24:08Z sd-base-chat-r2 profile captured
+2026-12-13T13:24:40Z sd-base-chat-r2 server stopped
+2026-12-13T13:24:45Z sd-base-chat-r2 VALID
