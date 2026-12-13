@@ -1,0 +1,6 @@
+read rank0.1797184561477285645.pt.trace.json.gz: 62526 kernels, 1.1 s so far
+wrote results/2026-12-13-4jmm92tqrwgew5/runs/sd-suffix-adaptive-chat-ctx512/summary/profiler_summary.csv: 53 rows
+wrote results/2026-12-13-4jmm92tqrwgew5/runs/sd-suffix-adaptive-chat-ctx512/summary/profiler_pairs.csv: 129 rows
+wrote results/2026-12-13-4jmm92tqrwgew5/runs/sd-suffix-adaptive-chat-ctx512/summary/profiler_steps.csv: 256 rows
+wrote results/2026-12-13-4jmm92tqrwgew5/runs/sd-suffix-adaptive-chat-ctx512/summary/profiler_timeline.csv: 13460 rows
+profiler_summary took 2.3 s
