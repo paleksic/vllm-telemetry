@@ -1,0 +1,20 @@
+0.35.0
+[90mHint: A new version of huggingface_hub (2.7.0) is available! You are using version 2.6.0.
+To update, run: hf update[0m
+[90mHint: The `hf-cli` skill is not installed. Run `hf skills add -g` to teach your AI agents how to use the `hf` CLI.[0m
+Fetching 15 files:   0%|          | 0/15 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 15 files:  27%|██▋       | 4/15 [00:00<00:00, 39.31it/s]Fetching 15 files:  53%|█████▎    | 8/15 [00:00<00:00, 38.21it/s]Fetching 15 files:  73%|███████▎  | 11/15 [00:20<00:00, 38.21it/s]Fetching 15 files:  80%|████████  | 12/15 [00:26<00:08,  2.99s/it]Fetching 15 files:  87%|████████▋ | 13/15 [00:42<00:09,  4.90s/it]Fetching 15 files:  93%|█████████▎| 14/15 [00:46<00:04,  4.68s/it]Fetching 15 files: 100%|██████████| 15/15 [00:51<00:00,  3.46s/it]
+[32m✓ Downloaded[0m
+  path: /workspace/hf-cache/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 9 files:  33%|███▎      | 3/9 [00:00<00:00, 29.50it/s]Fetching 9 files: 100%|██████████| 9/9 [00:09<00:00,  1.12s/it]Fetching 9 files: 100%|██████████| 9/9 [00:09<00:00,  1.01s/it]
+[32m✓ Downloaded[0m
+  path: /workspace/hf-cache/hub/models--RedHatAI--Qwen3-8B-speculator.eagle3/snapshots/08610ffa01dd9f16731fe8f627b85905b6aa51c4
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[32m✓ Downloaded[0m
+  path: /workspace/hf-cache/hub/datasets--HuggingFaceH4--ultrachat_200k/snapshots/8049631c405ae6576f93f445c6b8166f76f5505a/data/test_sft-00000-of-00001-f7dfac4afe5b93f4.parquet
+[32m✓ Downloaded[0m
+  path: /workspace/hf-cache/hub/datasets--ise-uiuc--Magicoder-OSS-Instruct-75K/snapshots/5f839b1f368a76b161028bb9edff055db34022b2/data-oss_instruct-decontaminated.jsonl
+Fetching 3 files:   0%|          | 0/3 [00:00<?, ?it/s]Fetching 3 files:  33%|███▎      | 1/3 [00:01<00:03,  1.82s/it]Fetching 3 files:  67%|██████▋   | 2/3 [00:02<00:01,  1.35s/it]Fetching 3 files: 100%|██████████| 3/3 [00:04<00:00,  1.32s/it]Fetching 3 files: 100%|██████████| 3/3 [00:04<00:00,  1.37s/it]
+[32m✓ Downloaded[0m
+  path: /workspace/hf-cache/hub/datasets--allenai--WildChat-1M/snapshots/f12f35c1a0a6084770f68fa40a6167d36b1984e1

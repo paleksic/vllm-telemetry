@@ -1,0 +1,2 @@
+Filesystem        1B-blocks  Used    Available Use% Mounted on
+shm            125000003584     0 125000003584   0% /dev/shm

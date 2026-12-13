@@ -1,0 +1,2 @@
+index, uuid, pci.bus_id, name, power.limit [W], enforced.power.limit [W], power.default_limit [W], power.min_limit [W], power.max_limit [W], memory.total [MiB]
+0, GPU-5f9daf98-45e4-6cb6-d8a4-811d35a68ba4, 00000000:18:00.0, NVIDIA H100 80GB HBM3, 700.00 W, 700.00 W, 700.00 W, 200.00 W, 700.00 W, 81559 MiB

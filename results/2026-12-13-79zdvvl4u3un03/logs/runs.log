@@ -1,0 +1,6 @@
+2026-12-13T11:02:39Z sd-base-chat start: config sd-base-chat.toml
+2026-12-13T11:04:11Z sd-base-chat server healthy after 53 s, pid 7383, num_gpu_blocks 5504
+2026-12-13T11:09:49Z sd-base-chat load done
+2026-12-13T11:10:23Z sd-base-chat profile captured
+2026-12-13T11:10:57Z sd-base-chat server stopped
+2026-12-13T11:11:01Z sd-base-chat VALID
